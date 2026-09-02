@@ -43,10 +43,14 @@ Si quieres usar OpenAI o Antrohopic como proveedor del LLM, sustituye `langchain
 
 ## Configuración
 
-Crea un archivo `.env` en la raíz del proyecto (a la altura de Libreria) y añade tu API key:
+Crea un archivo `.env` en la raíz del proyecto (a la altura de Libreria) y añade tu API key.
+
+Esto es lo que debes escribir en función de tu proveedor:
 
 ```
 GROQ_API_KEY=tu_api_key
+OPENAI_API_KEY=tu_api_key
+ANTHROPIC_API_KEY=tu_api_key
 ```
 
 ## Cómo ejecutar el ejemplo (funciona igual para chatbot_restaurante.py)
