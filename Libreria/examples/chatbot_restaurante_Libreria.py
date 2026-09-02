@@ -4,9 +4,13 @@ la intención es demostrar que la librería taskbot permite definir agentes simp
 """
 
 import sqlite3
+import sys
+from pathlib import Path
+# Añadimos a los PATHs del sistema la carpeta Libreria para poder importar la clases y funciones necesarias
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from taskbot import TaskBotBuilder, tool
-from taskbot.debug import revisar_memoria # Para revisar la memoria en fases de desarrollo
+from src import TaskBotBuilder, tool
+from src.debug import revisar_memoria # Para revisar la memoria en fases de desarrollo
 
 
 # ------------------------------------------------------

@@ -1,6 +1,6 @@
 """
 Sirve para visualizar en contenido de una base de datos de SQLite en tiempo real (latencia de $segundos_latencia segundos).
-Se pasa el nombre del archivo por parámetro. Por ejemplo: python3 monitor.py restaurante.db
+Se pasa el nombre del archivo por parámetro. Por ejemplo: python3 monitor.py restaurante.db.
 """
 
 import sqlite3

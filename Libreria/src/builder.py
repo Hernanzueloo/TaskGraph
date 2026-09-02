@@ -33,6 +33,7 @@ def _build_llm(
 ) -> BaseChatModel:
     """
     Construye el LLM o se usa el pasado por argumento.
+    Opciones de provider son groq, openai y anthropic.
     """
     # Si el usuario ha pasado un BaseChatModel, se usa sin modificarlo
     if isinstance(model, BaseChatModel):

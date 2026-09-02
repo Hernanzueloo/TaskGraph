@@ -1,5 +1,5 @@
 """
-En ese archivo se define la clase GraphState que sirve de memoria entre nodos, el nodo principal basado en un LLM con herramientas,
+En este archivo se define la clase GraphState que sirve de memoria entre nodos, el nodo principal basado en un LLM con herramientas,
 un nodo para resumir la cantidad de mensajes, el nodo enrutador para saber haci donde dirigir el flujo de ejecución y la clase
 pública TaskBot que representa al grafo compilado de LangGraph.
 """
