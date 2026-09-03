@@ -1,5 +1,5 @@
 """
-Sirve para visualizar en contenido de una base de datos de SQLite en tiempo real (latencia de $segundos_latencia segundos).
+Sirve para visualizar el contenido de una base de datos de SQLite en tiempo real (latencia de $segundos_latencia segundos).
 Se pasa el nombre del archivo por parámetro. Por ejemplo: python3 monitor.py restaurante.db
 """
 
@@ -9,7 +9,7 @@ import os
 import sys
 
 segundos_latencia=3
-# Función principal para imprimir el contenida
+# Función principal para imprimir el contenido
 def imprimir_contenido_db(db_path: str):
     # Comprobamos que el archivo exista
     if not os.path.exists(db_path):

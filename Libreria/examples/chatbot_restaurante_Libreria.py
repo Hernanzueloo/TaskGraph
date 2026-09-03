@@ -16,7 +16,9 @@ from src.debug import revisar_memoria # Para revisar la memoria en fases de desa
 # ------------------------------------------------------
 # DEFINIMOS LAS TOOLS (esta parte es igual a la definición sin librería)
 # ------------------------------------------------------
-
+# TODO plantear la opción de que las @tool sean sólo una instrucción SQL (más fácil y breve de instaciar)
+# TODO o permitir hacer cualquier de @tool pero que las instrucciones SQL sean un tipo de @tool
+  
 @tool
 def consultar_disponibilidad(fecha: str, hora: str) -> str:
     """

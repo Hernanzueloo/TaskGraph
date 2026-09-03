@@ -6,7 +6,3 @@ venv/
 *.db
 *.cpython-310.pyc
 __pycache__/
-*.py[cod]
-*.egg-info/
-build/
-dist/
