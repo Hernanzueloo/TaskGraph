@@ -57,7 +57,7 @@ ANTHROPIC_API_KEY=tu_api_key
 
 ```
 cd Libreria/examples
-python crear_bd.py                          # crea restaurante.db con datos de ejemplo
+python crear_bd.py                           # crea restaurante.db con datos de ejemplo
 python chatbot_restaurante_Libreria.py       # chat por consola (escribe "salir" o "exit" para terminar)
 ```
 

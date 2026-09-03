@@ -108,7 +108,9 @@ def make_summarizer_node(llm: BaseChatModel, keep_last: int):
         text_lines = []
         for msg in to_summarize:
             if hasattr(msg, "content") and isinstance(msg.content, str) and msg.content.strip():
-                role = "Usuario" if msg.type == "human" else "Asistente"
+                role = "Asistente"
+                if msg.type == "human":
+                    role = "Usuario"
                 text_lines.append(f"{role}: {msg.content}")
 
         if not text_lines:

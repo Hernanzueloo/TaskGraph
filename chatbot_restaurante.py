@@ -71,7 +71,7 @@ def realizar_reserva(nombre: str, fecha: str, hora: str, personas: int) -> str:
             return f"No se hizo la reserva porque no hay mesa libre para {personas} personas el {fecha} a las {hora}."
         
         mesa_id = mesa[0]
-        codigo_reserva = f"RES-{mesa_id}99" # Define un código de reserva
+        codigo_reserva = f"RES-{mesa_id}" # Define un código de reserva
         
         # Hace la reserva (marca la mesa como ocupada para ese momento y crear una nueva entrada con la reserva)
         cursor.execute("UPDATE mesas SET reservada = 1 WHERE id = ?", (mesa_id,))
@@ -172,7 +172,7 @@ SYSTEM_PROMPT = SystemMessage(
 )
 
 llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0) # Definición del modelo y temperatura a usar
-llm_with_tools = llm.bind_tools(tools) # Añadimos herrmientas al modelo
+llm_with_tools = llm.bind_tools(tools) # Añadimos herramientas al modelo
 
 # ------------------------------------------------------
 # Definimos los nodos
@@ -214,7 +214,9 @@ def summarize_conversation(state: State):
     conversation_text = []
     for msg in messages_to_summarize:
         if hasattr(msg, "content") and isinstance(msg.content, str) and msg.content.strip():
-            role = "Usuario" if msg.type == "human" else "Asistente"
+            role = "Asistente"
+            if msg.type == "human":
+                role = "Usuario"
             conversation_text.append(f"{role}: {msg.content}")
 
     if not conversation_text:
@@ -252,7 +254,7 @@ def chatbot_node(state: State):
     valid_messages = raw_messages[first_valid_idx:]
 
     # Limpiamos los mensajes válidos
-    cleaned_messages = []
+    cleaned_messages = [] # TODO ver si es posible no limpiarlos todos cada vez
     for msg in valid_messages:
         if hasattr(msg, "content") and isinstance(msg.content, str):
             msg.content = clean_text(msg.content)
@@ -266,6 +268,7 @@ def chatbot_node(state: State):
         messages_with_system.append(
             SystemMessage(content=f"Resumen de la conversación previa relevante: {summary}")
         )
+    
     messages_with_system.extend(cleaned_messages)
 
     # Mandamos el prompt al LLM y devolvemos la respuesta para que se añada a State
@@ -281,7 +284,7 @@ def should_continue(state: State):
     Se usa después de chatbot_node y es una función para decidir cuál es el siguiente nodo a llamar.
     """
     messages = state["messages"]
-    last_message = state["messages"][-1]
+    last_message = messages[-1]
     
     # El último mensaje incluye una llamada a las tools
     if hasattr(last_message, "tool_calls") and last_message.tool_calls:
@@ -353,6 +356,7 @@ def print_state(graph, config):
     print("Mensajes almacenados:")
     for msg in state_snapshot.values.get("messages", []):
         print(f" [{msg.type.upper()}] (ID: {getattr(msg, 'id', 'Sin ID')}): {msg.content}")
+
 
 if __name__ == "__main__":
     config = {"configurable": {"thread_id": "cliente_sesion_001"}} # config sirve para pasar metadatos (thread_id identifica la sesión de usuario)

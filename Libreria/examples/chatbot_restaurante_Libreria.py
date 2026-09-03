@@ -66,7 +66,7 @@ def realizar_reserva(nombre: str, fecha: str, hora: str, personas: int) -> str:
             return f"No se hizo la reserva porque no hay mesa libre para {personas} personas el {fecha} a las {hora}."
         
         mesa_id = mesa[0]
-        codigo_reserva = f"RES-{mesa_id}99" # Define un código de reserva
+        codigo_reserva = f"RES-{mesa_id}" # Define un código de reserva
         
         # Hace la reserva (marca la mesa como ocupada para ese momento y crear una nueva entrada con la reserva)
         cursor.execute("UPDATE mesas SET reservada = 1 WHERE id = ?", (mesa_id,))

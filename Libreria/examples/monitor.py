@@ -1,6 +1,6 @@
 """
 Sirve para visualizar el contenido de una base de datos de SQLite en tiempo real (latencia de $segundos_latencia segundos).
-Se pasa el nombre del archivo por parámetro. Por ejemplo: python3 monitor.py restaurante.db
+Se pasa el nombre del archivo por parámetro. Por ejemplo: python3 monitor.py restaurante.db.
 """
 
 import sqlite3
@@ -51,7 +51,12 @@ def imprimir_contenido_db(db_path: str):
 
                     # Imprimimos el contenido
                     for fila in filas:
-                        valores = [str(val) if val is not None else "NULL" for val in fila]
+                        valores = []
+                        for val in fila:
+                            if val is None:
+                                valores.append("NULL")
+                            else:
+                                valores.append(str(val))                                
                         print(" | ".join(valores))
 
         conn.close()
