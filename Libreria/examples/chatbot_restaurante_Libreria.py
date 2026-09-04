@@ -119,7 +119,7 @@ def sugerir_proxima_disponibilidad(personas: int) -> str:
 # ---------------------------------------------------------------------------
 # Definición del chatbot a través del patrón Factory
 # ---------------------------------------------------------------------------
-
+#TODO meter que pueda leer un documentos con FAQs e información básica del negocio (nivestigar Retrieval Augmented Generation para meterla como @tool)
 bot = (
     TaskBotBuilder(
         model="openai/gpt-oss-120b",

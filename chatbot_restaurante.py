@@ -128,7 +128,7 @@ tools = [consultar_disponibilidad, realizar_reserva, sugerir_proxima_disponibili
 # Definimos la clase State (memoria entre nodos)
 # ------------------------------------------------------
 
-class State(TypedDict):
+class State(TypedDict): # TODO meter datos de la conversación (como el nombre del que habla)
     """
     Estructura de datos que sirve de memoria entre nodos (para que se comuniquen entre sí)
 
