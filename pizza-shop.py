@@ -1,5 +1,5 @@
 """
-Se busca crear un chatbot con una estructura y propósito igual a la del definido en pizza-shop.py de Taskyto.
+Se busca crear un chatbot con una estructura y propósito igual a la del definido en pizza-shop de Taskyto.
 En este casa se usa LangGraph con la intención de adaptarlo posteriormente a la Libreria personalizada.
 """
 
@@ -435,7 +435,6 @@ def print_state(graph, config):
     state_snapshot = graph.get_state(config)
 
     print("--- ESTADO ACTUAL ---")
-    print("Summary:", state_snapshot.values.get("summary"))
     print("Mensajes almacenados:")
     for msg in state_snapshot.values.get("messages", []):
         print(f" [{msg.type.upper()}] (ID: {getattr(msg, 'id', 'NULL')}): {msg.content}")

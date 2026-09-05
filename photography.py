@@ -1,0 +1,424 @@
+"""
+Se busca crear un chatbot con una estructura y propósito igual a la del definido en photography de Taskyto.
+En este casa se usa LangGraph con la intención de adaptarlo posteriormente a la Libreria personalizada.
+"""
+
+import sqlite3
+from typing import Annotated, Literal
+from typing_extensions import TypedDict
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field
+
+from langchain_groq import ChatGroq
+from langchain_openai import ChatOpenAI
+from langchain_core.tools import tool, InjectedToolCallId
+from langchain_core.messages import SystemMessage, ToolMessage
+from langgraph.graph import StateGraph, START, END
+from langgraph.graph.message import add_messages
+from langgraph.prebuilt import ToolNode
+from langgraph.types import Command
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+load_dotenv() # Lo usamos para cargar la API Key desde el archivo .env
+
+# ------------------------------------------------------
+# Definimos la clase State (memoria entre nodos)
+# ------------------------------------------------------
+
+class State(TypedDict):
+    """
+    Estructura de datos que sirve de memoria entre nodos (para que se comuniquen entre sí)
+
+    Attributes:
+        messages (list): Historial de mensajes (se usa add_messages para que los nuevos mensajes se añadan al final).
+        obtener_cita (bool): Vale True si y sólo si el cliente está en proceso de pedir una cita.
+        name (str): nombre del cliente.
+        phone_number (str): número de teléfono del cliente.
+        email (str): email del cliente.
+        date (str): fecha de la cita.
+    """
+    messages: Annotated[list, add_messages] # Se usa Annotated para que el nuevo mensaje de un nodo se añada la final de la lista.
+    pedir_cita: bool
+    name: str
+    phone_number: str
+    email: str
+    date: str
+
+# ------------------------------------------------------
+# DEFINIMOS LAS TOOLS
+# ------------------------------------------------------
+# Para modificar State desde una @tool se usa Command con update.
+
+@tool
+def guardar_name(name: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> Command:
+    """
+    Guarda el nombre del cliente para poder pedir cita.
+    """
+    return Command(update={
+        "name": name,
+        "messages": [ToolMessage(content=f"Se ha guardado que el nombre del cliente es {name}.", tool_call_id=tool_call_id)]
+    })
+
+@tool
+def guardar_phone_number(phone_number: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> Command:
+    """
+    Guarda el número de teléfono del cliente para poder pedir cita.
+    """
+    return Command(update={
+        "phone_number": phone_number,
+        "messages": [ToolMessage(content=f"Se ha guardado que el número de teléfono del cliente es {phone_number}.", tool_call_id=tool_call_id)]
+    })
+
+@tool
+def guardar_email(email: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> Command:
+    """
+    Guarda el email del cliente para poder pedir cita.
+    """
+    return Command(update={
+        "email": email,
+        "messages": [ToolMessage(content=f"Se ha guardado que el email del cliente es {email}.", tool_call_id=tool_call_id)]
+    })
+
+@tool
+def guardar_date(date: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> Command:
+    """
+    Guarda la fecha de la cita que quiere pedir el cliente.
+    """
+    return Command(update={
+        "date": date,
+        "messages": [ToolMessage(content=f"Se ha guardado que el cliente quiere cita para el {date}.", tool_call_id=tool_call_id)]
+    })
+
+# ------------------------------------------------------
+# Inicialización del modelo basado en LLM
+# ------------------------------------------------------
+
+llm = ChatOpenAI(model="gpt-4o-mini", temperature=0) # Definición del modelo y temperatura a usar
+
+# Añadimos las herramientas a cada modelo.
+# parallel_tool_calls=False sirve para que los modelos no llamen a la misma tool varias veces en un mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError).
+llm_chatbot = llm
+llm_QandA = llm
+llm_info_call_appointment = llm.bind_tools([guardar_name, guardar_phone_number, guardar_email, guardar_date])
+llm_session_details = llm
+llm_estimate_price = llm
+
+# ------------------------------------------------------
+# Clasificación de intención (enrutamiento inicial del grafo)
+# ------------------------------------------------------
+
+class IntentClassification(BaseModel):
+    """Clase para estructurar la salida del router que identifica la intención del último mensaje del cliente (para dirigir el flujo al nodo adecuado)."""
+    intent: Literal["QA", "appointment", "price_estimate", "unknown"] = Field(
+        description=(
+            "Categoría de la intención del cliente: "
+            "'QA' si pregunta algo general sobre la tienda (horarios, ubicación, portfolio, soportes de trabajo ...). "
+            "'appointment' si quiere pedir, cambiar o cancelar una cita para una sesión. "
+            "'price_estimate' si quiere una estimación de precio para un trabajo concreto. "
+            "'unknown' si no encaja claramente en ninguna de las anteriores."
+        )
+    )
+
+llm_router = llm.with_structured_output(IntentClassification)
+
+# ------------------------------------------------------
+# Definimos los nodos
+# ------------------------------------------------------
+#TODO pensar si quiero añadir summary o dejarlo así al ser sólo una recreación de Taskyto
+
+def clean_text(text: str) -> str:
+    """
+    Limpia strings para evitar que los modelos fallen por caracteres no reconocidos.
+
+    Args:
+        text (str): string que va a ser limpiado.
+
+    Returns:
+        str: string sin caracteres fuera del UTF-8.
+    """
+    if not isinstance(text, str):
+        return text
+    return text.encode("utf-8", errors="ignore").decode("utf-8")
+
+def chatbot_node(state: State):
+    """
+    Nodo principal: se redirige aquí todo mensaje sin intención clara.
+    """
+    cleaned_messages = []
+    for msg in state["messages"]:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            msg.content = clean_text(msg.content)
+        cleaned_messages.append(msg)
+
+    bot_prompt = [SystemMessage(content=(
+        "Eres un chatbot de una tienda de fotografía llamad ArtClicks, especializada en fotografías para galerías de arte. \n"
+        "La tienda también trabaja con otros productos como vídeo y rendereizado 3D.\n"
+        "Tu función es ayudar a los clientes a pedir cita para una sesión, dar estimaciones de precios y responder a problemas relacionados con la tienda.\n"
+        "Si te saludan, da la bienvenida a la la tienda, explica que estamos especializados en fotografías para galerías de arte y pregunta en qué puedes ayudar.\n\n"
+        )
+    )]
+    bot_prompt.extend(cleaned_messages)
+
+    response = llm_chatbot.invoke(bot_prompt)
+    response.content = "[BOT_PRINCIPAL]" + clean_text(response.content)
+
+    return {"messages": [response]}
+
+def chatbot_QandA_node(state: State): #TODO hacerlo con RAG
+    """
+    Nodo encargado de responder a las preguntas del cliente basándose en un conjunto de FAQs.
+    """
+    cleaned_messages = []
+    for msg in state["messages"]:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            msg.content = clean_text(msg.content)
+        cleaned_messages.append(msg)
+
+    bot_prompt = [SystemMessage(content=(
+        "Eres el encargado de responder a las preguntas del cliente basándose en un conjunto de FAQs.\n"
+        "NUNCA te inventes una respuesta. Si no la puedes responder con la información siguiente, di que no tienes esa información.\n"
+        "Este es el conjunto de preguntas que debes saber responder con su respuesta:\n\n"
+        "- Pregunta: ¿Qué horario tenéis? Respuesta: Realizamos sesiones fotográficas artísticas tanto en exteriores como en nuestro estudio del SoHo. Estamos abiertos de lunes a viernes, de 9:00 a 17:00.\n"
+        "- Pregunta: ¿Dónde está la tienda? Respuesta: La tienda está en el SoHo, en el número 14 de Wooster Street.\n"
+        "- Pregunta: Habladme de vuestro portfolio, ¿en qué proyectos importantes habéis trabajado? Respuesta: Recientemente hemos trabajado en grandes proyectos de digitalización in situ para el Taller del Prado, en Madrid (España), y el Museo de Arte del Centro Cultural Eduardo León Jiménez, en Santiago (República Dominicana).\n"
+        "- Pregunta: ¿Cobráis por hora o por número de fotos? Respuesta: Cobramos 200 $ por hora.\n"
+        "- Pregunta: ¿En qué soportes trabajáis? Respuesta: Principalmente en fotografías, pero también en vídeo y en renderización virtual/3D."
+        )
+    )]
+    bot_prompt.extend(cleaned_messages)
+
+    response = llm_QandA.invoke(bot_prompt)
+    response.content = "[BOT_QA]" + clean_text(response.content)
+
+    return {"messages": [response]}
+
+def get_info_call_appointment_node(state: State):
+    """
+    Nodo encargado de obtener la información de la cita y de reservarla.
+    """
+    cleaned_messages = []
+    for msg in state["messages"]:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            msg.content = clean_text(msg.content)
+        cleaned_messages.append(msg)
+
+    bot_prompt = [SystemMessage(content=(
+        "Eres el encargado de obtener toda la información necesaria para reservar una cita.\n"
+        "Es OBLIGATORIO para hacer una reserva saber el nombre del cliente, número de teléfono del cliente, email del cliente y fecha de la cita.\n"
+        "Cuando sepas el nombre del cliente usa la herramienta 'guardar_name' para almacenarlo en el estado.\n"
+        "Cuando sepas el número de teléfono del cliente usa la herramienta 'guardar_phone_number' para almacenarlo en el estado.\n"
+        "Cuando sepas el email del cliente usa la herramienta 'guardar_email' para almacenarlo en el estado.\n"
+        "Cuando sepas la fecha en la que quiere tener la cita usa la herramienta 'guardar_date' para almacenarlo en el estado.\n"
+        )
+    )]
+    bot_prompt.extend(cleaned_messages)
+
+    response = llm_info_call_appointment.invoke(bot_prompt)
+    response.content = "[BOT_INFO_CALL_APPOINTMENT]" + clean_text(response.content)
+
+    return {"pedir_cita": True, "messages": [response]}
+
+def create_call_appointment_node(state: State):
+    """
+    Nodo encargado de reservar la cita una vez toda la información ya se ha obtenido.
+    """
+
+    print(
+        f"Cita reservada para el '{state.get('date')}' para '{state.get('name')}'."
+        f"Se le mandará toda la información relacionada con la cita al teléfono '{state.get('phone_number')}' y al email '{state.get('email')}'."
+    )
+
+    return {"pedir_cita": False, "name": None, "phone_number": None, "email": None, "date": None}
+
+def chatbot_session_details_node(state: State): #TODO completar nodo
+    """
+    Nodo encargado de identificar el topping de la pizza que quiere el cliente y guardarlo en el State.
+    """
+    cleaned_messages = []
+    for msg in state["messages"]:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            msg.content = clean_text(msg.content)
+        cleaned_messages.append(msg)
+
+    bot_prompt = [SystemMessage(content=(
+        ""# TODO rellenar esta función
+        )
+    )]
+    bot_prompt.extend(cleaned_messages)
+
+    response = llm_session_details.invoke(bot_prompt)
+    response.content = "[BOT_SESSION_DETAILS]" + clean_text(response.content)
+
+    return {"messages": [response]}
+
+def chatbot_estimate_price_node(state: State): #TODO completar nodo
+    """
+    Nodo encargado de identificar el topping de la pizza que quiere el cliente y guardarlo en el State.
+    """
+    cleaned_messages = []
+    for msg in state["messages"]:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            msg.content = clean_text(msg.content)
+        cleaned_messages.append(msg)
+
+    bot_prompt = [SystemMessage(content=(
+        ""# TODO rellenar esta función
+        )
+    )]
+    bot_prompt.extend(cleaned_messages)
+
+    response = llm_estimate_price.invoke(bot_prompt)
+    response.content = "[BOT_ESTIMATE_PRICE]" + clean_text(response.content)
+
+    return {"messages": [response]}
+
+def route_entry(state: State):
+    """
+    Router basado en LLM para identificar la intención del último mensaje del cliente (para dirgir el flujo al nodo adecuado).
+    """
+    
+    if state.get("pedir_cita", False) == True: # Si pedir_cita en State está marcado, es porque el usuario está en proceso de reservar una cita
+        return "appointment"
+    
+    last_message = state["messages"][-1]
+
+    router_prompt = [
+        SystemMessage(content=(
+            "Eres el encargado de identificar la intención de un cliente de ArtClicks, una tienda de fotografía "
+            "especializada en fotografías para galerías de arte (también ofrece vídeo y renderizado 3D).\n"
+            "Clasifica ÚNICAMENTE el último mensaje del cliente en una de estas categorías:\n"
+            "- QA: pregunta general sobre la tienda (horarios, ubicación, portfolio, precios generales, soportes de trabajo, etc.).\n"
+            "- appointment: quiere pedir, cambiar o cancelar una cita para una sesión.\n"
+            "- price_estimate: quiere una estimación de precio para un trabajo concreto.\n"
+            "- unknown: no encaja claramente en ninguna de las anteriores (saludos, mensajes ambiguos, etc.)."
+        )),
+        last_message,
+    ]
+
+    result = llm_router.invoke(router_prompt)
+
+    return result.intent
+
+def route_info_call_appointment(state: State):
+    """
+    Decide el flujo del grafo tras info_call_appointment_node.
+    """
+
+    last_message = state["messages"][-1]
+    
+    if getattr(last_message, "tool_calls", None):
+        return "tools_node_info_call_appointment"
+
+    if state.get("pedir_cita") == True and state.get("name") != None and state.get("phone_number") != None and state.get("email") != None and state.get("date") != None:
+        return "create_call_appointment_node"
+
+    return END
+
+# Creamos los nodos de las tools
+tools_node_info_call_appointment = ToolNode([guardar_name, guardar_phone_number, guardar_email, guardar_date])
+
+# ------------------------------------------------------
+# Construimos el grafo del agente
+# ------------------------------------------------------
+
+builder = StateGraph(State) # Indicamos que la estructura State es la que usaremos de memoria entre nodos
+
+# Añadimos los nodos
+builder.add_node("chatbot_node", chatbot_node)
+
+builder.add_node("chatbot_QandA_node", chatbot_QandA_node)
+
+builder.add_node("get_info_call_appointment", get_info_call_appointment_node)
+builder.add_node("tools_node_info_call_appointment", tools_node_info_call_appointment)
+
+builder.add_node("create_call_appointment_node", create_call_appointment_node)
+
+builder.add_node("chatbot_session_details_node", chatbot_session_details_node)
+#TODO definir y hacer todo lo relacionado con la estimación de precios incluyendo los nodos chatbot_session_details_node y chatbot_estimate_price_node, y sus edges
+builder.add_node("chatbot_estimate_price_node", chatbot_estimate_price_node)
+
+
+# Definimos las aristas
+builder.add_conditional_edges(
+    START,
+    route_entry,
+    {
+        "unknown": "chatbot_node",
+        "QA": "chatbot_QandA_node",
+        "appointment": "get_info_call_appointment",
+        "price_estimate": "chatbot_session_details_node",
+    }
+)
+
+builder.add_edge("chatbot_node", END)
+
+builder.add_edge("chatbot_QandA_node", END)
+
+builder.add_conditional_edges(
+    "get_info_call_appointment",
+    route_info_call_appointment,
+    {
+        "tools_node_info_call_appointment" : "tools_node_info_call_appointment",
+        "create_call_appointment_node": "create_call_appointment_node",
+        END: END
+    }
+)
+builder.add_edge("tools_node_info_call_appointment", "get_info_call_appointment") # Después de ejecutar la tool vuelve a get_info_call_appointment
+
+builder.add_edge("create_call_appointment_node", END)
+
+builder.add_edge("chatbot_session_details_node", END)
+
+# Guarda la conversación a través de SQLiteSaver por si se cerrara el programa de forma repentina.
+conexion_memory = sqlite3.connect("photography_memory.sqlite", check_same_thread=False)
+memory = SqliteSaver(conexion_memory)
+
+# Compilamos el grafo
+graph = builder.compile(checkpointer=memory)
+
+# Hacemos el diagrama de la estructura del sistema
+graph.get_graph().draw_mermaid_png(output_file_path='photography_graph.png') 
+
+# ------------------------------------------------------
+# Interacción con el agente por terminal
+# ------------------------------------------------------
+
+def print_state(graph, config):
+    """
+    Función para imprimir la memoria de tipo State.
+
+    Args:
+        graph (CompiledStateGraph): Grafo compilado de LangGraph.
+        config (dict): Configuración (contiene el thread_id).
+    """
+    state_snapshot = graph.get_state(config)
+
+    print("--- ESTADO ACTUAL ---")
+    print("Mensajes almacenados:")
+    for msg in state_snapshot.values.get("messages", []):
+        print(f" [{msg.type.upper()}] (ID: {getattr(msg, 'id', 'NULL')}): {msg.content}")
+
+
+if __name__ == "__main__":
+    config = {"configurable": {"thread_id": "cliente_sesion_001"}} # config sirve para pasar metadatos (thread_id identifica la sesión de usuario)
+    print("Bienvenido a ArtClicks, estamos especializados en fotografías para galerías de arte. ¿Qué puedo hacer por ti?. Escribe 'salir' o 'exit' para terminar.\n")
+
+    while True:
+        user_input = input("Usuario: ")
+        # Acaba la ejecución si el usuario escribe "salir" o "exit"
+        if user_input.lower() in ["salir", "exit"]:
+            break
+            
+        # Transmitimos el mensaje a través del grafo usando el thread_id configurado (state_final es un generador)
+        state_final = graph.invoke(
+            {"messages": [("user", user_input)]},
+            config=config
+        )
+        last_message = state_final['messages'][-1]
+        
+        # Mostramos la respuesta por consola si proviene de la IA y tiene contenido legible
+        if last_message.type == "ai" and last_message.content:
+            print(f"Bot: {last_message.content}\n")
+
+        # Imprimimos el State
+        # print_state(graph, config)
