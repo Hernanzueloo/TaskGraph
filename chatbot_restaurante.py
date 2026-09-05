@@ -31,15 +31,15 @@ def consultar_disponibilidad(fecha: str, hora: str) -> str:
     Formatos obligatorios: fecha (YYYY-MM-DD), hora (HH:MM).
     """
     try:
-        conn = sqlite3.connect("restaurante.db")
-        cursor = conn.cursor()
+        conexion = sqlite3.connect("restaurante.db")
+        cursor = conexion.cursor()
         
         cursor.execute(
             "SELECT capacidad FROM mesas WHERE fecha = ? AND hora = ? AND reservada = 0",
             (fecha, hora)
         )
         mesas_libres = cursor.fetchall()
-        conn.close()
+        conexion.close()
         
         if not mesas_libres:
             return f"No hay mesas disponibles para el {fecha} a las {hora}."
@@ -56,8 +56,8 @@ def realizar_reserva(nombre: str, fecha: str, hora: str, personas: int) -> str:
     Formatos obligatorios: nombre, fecha (YYYY-MM-DD), hora (HH:MM) y número de personas.
     """
     try:
-        conn = sqlite3.connect("restaurante.db")
-        cursor = conn.cursor()
+        conexion = sqlite3.connect("restaurante.db")
+        cursor = conexion.cursor()
         
         # Busca una mesa disponible para ese momento
         cursor.execute(
@@ -67,7 +67,7 @@ def realizar_reserva(nombre: str, fecha: str, hora: str, personas: int) -> str:
         mesa = cursor.fetchone()
         
         if not mesa:
-            conn.close()
+            conexion.close()
             return f"No se hizo la reserva porque no hay mesa libre para {personas} personas el {fecha} a las {hora}."
         
         mesa_id = mesa[0]
@@ -80,8 +80,8 @@ def realizar_reserva(nombre: str, fecha: str, hora: str, personas: int) -> str:
             (codigo_reserva, nombre, fecha, hora, personas)
         )
         
-        conn.commit()
-        conn.close()
+        conexion.commit()
+        conexion.close()
         
         return f"Reserva realizada: Código {codigo_reserva} a nombre de {nombre} para {personas} personas el {fecha} a las {hora}."
     
@@ -94,8 +94,8 @@ def sugerir_proxima_disponibilidad(personas: int) -> str:
     Propone las opciones disponibles más próximas en la BBDD cuando el usuario no sabe qué fecha y hora elegir.
     """
     try:
-        conn = sqlite3.connect("restaurante.db")
-        cursor = conn.cursor()
+        conexion = sqlite3.connect("restaurante.db")
+        cursor = conexion.cursor()
         
         cursor.execute(
             """
@@ -108,7 +108,7 @@ def sugerir_proxima_disponibilidad(personas: int) -> str:
             (personas,)
         )
         mesas = cursor.fetchmany(5)
-        conn.close()
+        conexion.close()
         
         if not mesas:
             return "No hay mesas libres disponibles en el sistema en este momento."
@@ -245,13 +245,13 @@ def chatbot_node(state: State):
     """
     Nodo principal que gestiona el uso de tools y procesa los mensajes del usuario.
     """
-    raw_messages = state["messages"]
+    state_messages = state["messages"]
     
     # Para evitar errores, controla que el primer mensaje no sea un ToolMessage
     first_valid_idx = 0
-    while first_valid_idx < len(raw_messages) and getattr(raw_messages[first_valid_idx], "type", None) == "tool":
+    while first_valid_idx < len(state_messages) and getattr(state_messages[first_valid_idx], "type", None) == "tool":
         first_valid_idx += 1
-    valid_messages = raw_messages[first_valid_idx:]
+    valid_messages = state_messages[first_valid_idx:]
 
     # Limpiamos los mensajes válidos
     cleaned_messages = [] # TODO ver si es posible no limpiarlos todos cada vez
@@ -261,18 +261,18 @@ def chatbot_node(state: State):
         cleaned_messages.append(msg)
 
     # Construimos el prompt (SYSTEM_PROMPT+summary+menssages)
-    messages_with_system = [SYSTEM_PROMPT]
+    bot_prompt = [SYSTEM_PROMPT]
     
     summary = state.get("summary", "")
     if summary:
-        messages_with_system.append(
+        bot_prompt.append(
             SystemMessage(content=f"Resumen de la conversación previa relevante: {summary}")
         )
     
-    messages_with_system.extend(cleaned_messages)
+    bot_prompt.extend(cleaned_messages)
 
     # Mandamos el prompt al LLM y devolvemos la respuesta para que se añada a State
-    response = llm_with_tools.invoke(messages_with_system)
+    response = llm_with_tools.invoke(bot_prompt)
     
     if hasattr(response, "content") and isinstance(response.content, str):
         response.content = clean_text(response.content)
@@ -328,8 +328,8 @@ builder.add_edge("tools", "chatbot") # Tras una herramienta siempre se vuelve al
 builder.add_edge("summarize_conversation", END) # Después de resumir se acaba la ejecución
 
 # Guarda la conversación a través de SQLiteSaver por si se cerrara el programa de forma repentina.
-conn_memory = sqlite3.connect("chat_memory.sqlite", check_same_thread=False)
-memory = SqliteSaver(conn_memory)
+conexion_memory = sqlite3.connect("chat_memory.sqlite", check_same_thread=False)
+memory = SqliteSaver(conexion_memory)
 
 # Compilamos el grafo
 graph = builder.compile(checkpointer=memory)
@@ -355,7 +355,7 @@ def print_state(graph, config):
     print("Summary:", state_snapshot.values.get("summary"))
     print("Mensajes almacenados:")
     for msg in state_snapshot.values.get("messages", []):
-        print(f" [{msg.type.upper()}] (ID: {getattr(msg, 'id', 'Sin ID')}): {msg.content}")
+        print(f" [{msg.type.upper()}] (ID: {getattr(msg, 'id', 'NULL')}): {msg.content}")
 
 
 if __name__ == "__main__":
@@ -368,13 +368,12 @@ if __name__ == "__main__":
         if user_input.lower() in ["salir", "exit"]:
             break
             
-        # Transmitimos el mensaje a través del grafo usando el thread_id configurado (events es un generador)
-        events = graph.invoke(
+        # Transmitimos el mensaje a través del grafo usando el thread_id configurado (state_final es un generador)
+        state_final = graph.invoke(
             {"messages": [("user", user_input)]},
             config=config
         )
-
-        last_message = events['messages'][-1]
+        last_message = state_final['messages'][-1]
         
         # Mostramos la respuesta por consola si proviene de la IA y tiene contenido legible
         if last_message.type == "ai" and last_message.content:

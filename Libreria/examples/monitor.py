@@ -17,8 +17,8 @@ def imprimir_contenido_db(db_path: str):
         return
 
     try:
-        conn = sqlite3.connect(db_path)
-        cursor = conn.cursor()
+        conexion = sqlite3.connect(db_path)
+        cursor = conexion.cursor()
 
         # Limpiamos la pantalla
         os.system('cls' if os.name == 'nt' else 'clear')
@@ -59,7 +59,7 @@ def imprimir_contenido_db(db_path: str):
                                 valores.append(str(val))                                
                         print(" | ".join(valores))
 
-        conn.close()
+        conexion.close()
 
     except sqlite3.Error as e:
         print(f"Error en imprimir_contenido_db: {e}")

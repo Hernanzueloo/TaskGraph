@@ -5,8 +5,8 @@ Crea la base de datos sobre la que trabaja el agente definido en chatbot_restaur
 import sqlite3
 
 
-conn = sqlite3.connect("restaurante.db")    # Conexión (crea el archivo si no existe)
-cursor = conn.cursor()  # Cursor para ejecutar comandos SQL
+conexion = sqlite3.connect("restaurante.db")    # Conexión (crea el archivo si no existe)
+cursor = conexion.cursor()  # Cursor para ejecutar comandos SQL
     
 #Tabla mesas (para la disponibilidad)
 cursor.execute("""
@@ -81,5 +81,5 @@ if cursor.fetchone()[0] == 0:
         ("RES-1999", "Laura Martínez", "2026-09-05", "20:30", 2)
     ])
     
-conn.commit() # Guardar cambios
-conn.close() # Cerrar conexión
+conexion.commit() # Guardar cambios
+conexion.close() # Cerrar conexión

@@ -26,15 +26,15 @@ def consultar_disponibilidad(fecha: str, hora: str) -> str:
     Formatos obligatorios: fecha (YYYY-MM-DD), hora (HH:MM).
     """
     try:
-        conn = sqlite3.connect("restaurante.db")
-        cursor = conn.cursor()
+        conexion = sqlite3.connect("restaurante.db")
+        cursor = conexion.cursor()
         
         cursor.execute(
             "SELECT capacidad FROM mesas WHERE fecha = ? AND hora = ? AND reservada = 0",
             (fecha, hora)
         )
         mesas_libres = cursor.fetchall()
-        conn.close()
+        conexion.close()
         
         if not mesas_libres:
             return f"No hay mesas disponibles para el {fecha} a las {hora}."
@@ -51,8 +51,8 @@ def realizar_reserva(nombre: str, fecha: str, hora: str, personas: int) -> str:
     Formatos obligatorios: nombre, fecha (YYYY-MM-DD), hora (HH:MM) y número de personas.
     """
     try:
-        conn = sqlite3.connect("restaurante.db")
-        cursor = conn.cursor()
+        conexion = sqlite3.connect("restaurante.db")
+        cursor = conexion.cursor()
         
         # Busca una mesa disponible para ese momento
         cursor.execute(
@@ -62,7 +62,7 @@ def realizar_reserva(nombre: str, fecha: str, hora: str, personas: int) -> str:
         mesa = cursor.fetchone()
         
         if not mesa:
-            conn.close()
+            conexion.close()
             return f"No se hizo la reserva porque no hay mesa libre para {personas} personas el {fecha} a las {hora}."
         
         mesa_id = mesa[0]
@@ -75,8 +75,8 @@ def realizar_reserva(nombre: str, fecha: str, hora: str, personas: int) -> str:
             (codigo_reserva, nombre, fecha, hora, personas)
         )
         
-        conn.commit()
-        conn.close()
+        conexion.commit()
+        conexion.close()
         
         return f"Reserva realizada: Código {codigo_reserva} a nombre de {nombre} para {personas} personas el {fecha} a las {hora}."
     
@@ -89,8 +89,8 @@ def sugerir_proxima_disponibilidad(personas: int) -> str:
     Propone las opciones disponibles más próximas en la BBDD cuando el usuario no sabe qué fecha y hora elegir.
     """
     try:
-        conn = sqlite3.connect("restaurante.db")
-        cursor = conn.cursor()
+        conexion = sqlite3.connect("restaurante.db")
+        cursor = conexion.cursor()
         
         cursor.execute(
             """
@@ -103,7 +103,7 @@ def sugerir_proxima_disponibilidad(personas: int) -> str:
             (personas,)
         )
         mesas = cursor.fetchmany(5)
-        conn.close()
+        conexion.close()
         
         if not mesas:
             return "No hay mesas libres disponibles en el sistema en este momento."

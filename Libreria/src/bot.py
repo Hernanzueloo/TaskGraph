@@ -242,13 +242,13 @@ class TaskBot:
         Se usa si sólo se quiere la respuesta a un único mensaje.
         """
         config = {"configurable": {"thread_id": thread_id}}
-        events = self._graph.stream(
+        state_final = self._graph.stream(
             {"messages": [("user", message)]},
             config=config,
             stream_mode="values",
         )
         last = None
-        for event in events:
+        for event in state_final:
             last = event["messages"][-1]
         
         if last is not None and getattr(last, "type", None) == "ai":
