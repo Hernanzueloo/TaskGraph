@@ -107,20 +107,42 @@ def guardar_drink(drink: str, tool_call_id: Annotated[str, InjectedToolCallId]) 
 
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0) # Definición del modelo y temperatura a usar
 
-# Añadimos las herramientas a cada modelo
-llm_chatbot = llm.bind_tools([iniciar_pedido])
-llm_pizza_size = llm.bind_tools([guardar_pizza_size])
-llm_topping = llm.bind_tools([guardar_topping])
-llm_drink = llm.bind_tools([guardar_drink])
+# Añadimos las herramientas a cada modelo.
+# parallel_tool_calls=False sirve para que los modelos no llamen a la misma tool varias veces en un mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError).
+llm_chatbot = llm.bind_tools([iniciar_pedido], parallel_tool_calls=False)
+llm_pizza_size = llm.bind_tools([guardar_pizza_size], parallel_tool_calls=False)
+llm_topping = llm.bind_tools([guardar_topping], parallel_tool_calls=False)
+llm_drink = llm.bind_tools([guardar_drink], parallel_tool_calls=False)
 
 # ------------------------------------------------------
 # Definimos los nodos
 # ------------------------------------------------------
 #TODO pensar si quiero añadir summary o dejarlo así al ser sólo una recreación del pizza-shop.py de Taskyto
-def chatbot_node(state: State): # TODO añadir clean_text
+
+def clean_text(text: str) -> str:
+    """
+    Limpia strings para evitar que los modelos fallen por caracteres no reconocidos.
+
+    Args:
+        text (str): string que va a ser limpiado.
+
+    Returns:
+        str: string sin caracteres fuera del UTF-8.
+    """
+    if not isinstance(text, str):
+        return text
+    return text.encode("utf-8", errors="ignore").decode("utf-8")
+
+def chatbot_node(state: State):
     """
     Nodo principal: responde a las preguntas del cliente y detecta si quiere hacer un pedido.
     """
+    cleaned_messages = []
+    for msg in state["messages"]:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            msg.content = clean_text(msg.content)
+        cleaned_messages.append(msg)
+
     bot_prompt = [SystemMessage(content=(
         "Eres un chatbot de una pizzería y tu función es ayudar a los clientes a pedir pizzas y resolver dudas.\n"
         "Si preguntan por las horas de apertura, responde que está abierta todos los días de 13:00 a 23:30.\n"
@@ -128,10 +150,10 @@ def chatbot_node(state: State): # TODO añadir clean_text
         "En cuanto el cliente exprese que quiere hacer un pedido (por ejemplo 'quiero pedir una pizza'), llama a la herramienta 'iniciar_pedido'."
         )
     )]
-    bot_prompt.extend(state["messages"])
+    bot_prompt.extend(cleaned_messages)
 
     response = llm_chatbot.invoke(bot_prompt)
-    response.content = "[BOT_PRINCIPAL]" + response.content
+    response.content = "[BOT_PRINCIPAL]" + clean_text(response.content)
 
     return {"messages": [response]}
 
@@ -139,18 +161,24 @@ def chatbot_pizza_size_node(state: State):
     """
     Nodo encargado de identificar el tamaño de pizza que quiere el cliente y guardarlo en el State.
     """
+    cleaned_messages = []
+    for msg in state["messages"]:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            msg.content = clean_text(msg.content)
+        cleaned_messages.append(msg)
+
     bot_prompt = [SystemMessage(content=(
         "Eres el encargado de averiguar el tamaño de pizza que quiere un cliente que ya ha decidido hacer un pedido.\n"
         "Los tamaños válidos son: small, medium, big o huge.\n"
-        "Si en la conversación el cliente ya ha mencionado el tamaño (aunque lo diga con otras palabras, como 'pequeña'," 
+        "Si en la conversación el cliente ya ha mencionado el tamaño (aunque lo diga con otras palabras, como 'pequeña',"
         "'mediana', 'grande' o 'familiar'), llama a la herramienta 'guardar_pizza_size' con el tamaño correspondiente en inglés.\n"
         "Si todavía no lo ha dicho, pregúntale amablemente qué tamaño de pizza quiere."
         )
     )]
-    bot_prompt.extend(state["messages"])
+    bot_prompt.extend(cleaned_messages)
 
     response = llm_pizza_size.invoke(bot_prompt)
-    response.content = "[BOT_SIZE]" + response.content
+    response.content = "[BOT_SIZE]" + clean_text(response.content)
 
     return {"messages": [response]}
 
@@ -158,6 +186,12 @@ def chatbot_topping_node(state: State):
     """
     Nodo encargado de identificar el topping de la pizza que quiere el cliente y guardarlo en el State.
     """
+    cleaned_messages = []
+    for msg in state["messages"]:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            msg.content = clean_text(msg.content)
+        cleaned_messages.append(msg)
+
     bot_prompt = [SystemMessage(content=(
         "Eres el encargado de averiguar el topping (ingrediente) que quiere el cliente en su pizza. Sólo se admite UNO por pizza.\n"
         "Los toppings válidos son: cheese, mushrooms, pepper, ham, bacon, pepperoni, olives, corn o chicken.\n"
@@ -167,10 +201,10 @@ def chatbot_topping_node(state: State):
         "Si todavía no ha elegido ninguno, pregúntale amablemente que qué topping quiere."
         )
     )]
-    bot_prompt.extend(state["messages"])
+    bot_prompt.extend(cleaned_messages)
 
     response = llm_topping.invoke(bot_prompt)
-    response.content = "[BOT_TOPPING]" + response.content
+    response.content = "[BOT_TOPPING]" + clean_text(response.content)
 
     return {"messages": [response]}
 
@@ -178,6 +212,12 @@ def chatbot_drink_node(state: State):
     """
     Nodo encargado de identificar la bebida que quiere el cliente y guardarla en el State.
     """
+    cleaned_messages = []
+    for msg in state["messages"]:
+        if hasattr(msg, "content") and isinstance(msg.content, str):
+            msg.content = clean_text(msg.content)
+        cleaned_messages.append(msg)
+
     bot_prompt = [SystemMessage(
     content=(
         "Eres el encargado de averiguar la bebida que quiere el cliente para acompañar su pedido.\n"
@@ -187,10 +227,10 @@ def chatbot_drink_node(state: State):
         "Si todavía no lo ha dicho, pregúntale amablemente qué bebida quiere."
         )
     )]
-    bot_prompt.extend(state["messages"])
+    bot_prompt.extend(cleaned_messages)
 
     response = llm_drink.invoke(bot_prompt)
-    response.content = "[BOT_DRINK]" + response.content
+    response.content = "[BOT_DRINK]" + clean_text(response.content)
 
     return {"messages": [response]}
 
@@ -378,7 +418,7 @@ memory = SqliteSaver(conexion_memory)
 graph = builder.compile(checkpointer=memory)
 
 # Hacemos el diagrama de la estructura del sistema
-graph.get_graph().draw_mermaid_png(output_file_path='pizza-shop_graph.png') 
+# graph.get_graph().draw_mermaid_png(output_file_path='pizza-shop_graph.png') 
 
 # ------------------------------------------------------
 # Interacción con el agente por terminal
