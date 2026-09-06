@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool, InjectedToolCallId
-from langchain_core.messages import SystemMessage, ToolMessage
+from langchain_core.messages import SystemMessage, ToolMessage, AIMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -32,7 +32,7 @@ class State(TypedDict):
         messages (list): Historial de mensajes (se usa add_messages para que los nuevos mensajes se añadan al final).
         order (bool): Vale True si y sólo si el cliente está haciendo un pedido.
         pizza_size (str): Indica el tamaño de la pizza del pedido que se está haciendo. Las opciones son small, medium, big o huge.
-        topping (str): Topping añadido a la pizza del pedido que se está haciendo (UNO por pizza). Las opciones son cheese, mushrooms, pepper, ham, bacon, pepperoni, olives, corn o chicken.
+        topping (str): Topping añadido a la pizza del pedido que se está haciendo (UNO por pizza). Las opciones son queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo.
         drink (str): Bebida del pedido que se está haciendo. Las opciones son Coca Cola, Sprite o agua.
     """
     messages: Annotated[list, add_messages] # Se usa Annotated para que el nuevo mensaje de un nodo se añada la final de la lista.
@@ -75,11 +75,11 @@ def guardar_pizza_size(pizza_size: str, tool_call_id: Annotated[str, InjectedToo
 def guardar_topping(topping: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> Command:
     """
     Guarda el topping (ingrediente) que quiere el cliente en su pizza. Solo se admite UNO por pizza.
-    Los toppings válidos son: cheese, mushrooms, pepper, ham, bacon, pepperoni, olives, corn o chicken.
+    Los toppings válidos son: queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo.
     """
-    toppings_validos = ("cheese", "mushrooms", "pepper", "ham", "bacon", "pepperoni", "olives", "corn", "chicken")
+    toppings_validos = ("queso", "champiñones", "pimiento", "jamón", "bacon", "pepperoni", "aceitunas", "maíz", "pollo")
     if topping not in toppings_validos:
-        return f"{topping} no es un topping válido. Los toppings posibles son: cheese, mushrooms, pepper, ham, bacon, pepperoni, olives, corn o chicken"
+        return f"{topping} no es un topping válido. Los toppings posibles son: queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo"
 
     return Command(update={
         "topping": topping,
@@ -196,9 +196,9 @@ def chatbot_topping_node(state: State):
 
     bot_prompt = [SystemMessage(content=(
         "Eres el encargado de averiguar el topping (ingrediente) que quiere el cliente en su pizza. Sólo se admite UNO por pizza.\n"
-        "Los toppings válidos son: cheese, mushrooms, pepper, ham, bacon, pepperoni, olives, corn o chicken.\n"
-        "Si en la conversación el cliente ya ha mencionado el topping (aunque lo diga en español, como 'queso', "
-        "'champiñones', 'pimiento', 'jamón', 'bacon', 'pepperoni', 'aceitunas', 'maíz' o 'pollo'), llama UNA SOLA VEZ a la herramienta 'guardar_topping' con el topping correspondiente en inglés.\n"
+        "Los toppings válidos son: queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo.\n"
+        "Si en la conversación el cliente ya ha mencionado el topping (aunque lo diga con sinónimos o de forma distinta, como 'setas' para champiñones)"
+        ", llama UNA SOLA VEZ a la herramienta 'guardar_topping' con el topping correspondiente.\n"
         "Si el cliente menciona más de un topping a la vez, NO llames a ninguna herramienta: explícale que solo se admite un topping por pizza y pídele que elija uno.\n"
         "Si todavía no ha elegido ninguno, pregúntale amablemente que qué topping quiere."
         )
@@ -242,12 +242,14 @@ def place_order_node(state: State):
     """
     Nodo encargado de realizar el pedido y se resetear el State (por si el cliente quiere hacer un nuevo pedido).
     """
-    print(
-        f"[PEDIDO] Pizza de tamaño '{state.get('pizza_size')}' con topping '{state.get('topping')}' "
-        f"y bebida '{state.get('drink')}'."
-    )
+    pedido = AIMessage(
+            content=(
+                f"[PEDIDO] Pizza de tamaño '{state.get('pizza_size')}' con topping '{state.get('topping')}' "
+                f"y bebida '{state.get('drink')}'."
+            )
+        )
 
-    return {"order": False, "pizza_size": None, "topping": None, "drink": None}
+    return {"order": False, "pizza_size": None, "topping": None, "drink": None, "messages": pedido}
 
 def route_entry(state: State):
     """
