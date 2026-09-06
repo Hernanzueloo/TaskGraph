@@ -252,7 +252,8 @@ def chatbot_node(state: State):
     bot_prompt.extend(cleaned_messages)
 
     response = llm_chatbot.invoke(bot_prompt)
-    response.content = "[BOT_PRINCIPAL]" + clean_text(response.content)
+    response.content = clean_text(response.content)
+    response.response_metadata["bot_name"] = "BOT_PRINCIPAL"
 
     return {"messages": [response]}
 
@@ -283,7 +284,8 @@ def chatbot_QandA_node(state: State):
     bot_prompt.extend(cleaned_messages)
 
     response = llm_QandA.invoke(bot_prompt)
-    response.content = "[BOT_QA]" + clean_text(response.content)
+    response.content = clean_text(response.content)
+    response.response_metadata["bot_name"] = "BOT_QA"
 
     return {"messages": [response]}
 
@@ -309,7 +311,8 @@ def get_info_call_appointment_node(state: State):
     bot_prompt.extend(cleaned_messages)
 
     response = llm_info_call_appointment.invoke(bot_prompt)
-    response.content = "[BOT_INFO_CALL_APPOINTMENT]" + clean_text(response.content)
+    response.content = clean_text(response.content)
+    response.response_metadata["bot_name"] = "BOT_INFO_CALL_APPOINTMENT"
 
     return {"pedir_cita": True, "messages": [response]}
 
@@ -318,11 +321,13 @@ def create_call_appointment_node(state: State):
     Nodo encargado de reservar la cita una vez toda la información ya se ha obtenido.
     """
 
-    confirmation = AIMessage(content=(
-        "[BOT_CREATE_CALL_APPOINTMENT]"
-        f"Cita reservada para el '{state.get('date')}' para '{state.get('name')}'. "
-        f"Se le mandará toda la información relacionada con la cita al teléfono '{state.get('phone_number')}' y al email '{state.get('email')}'."
-    ))
+    confirmation = AIMessage(
+        content=(
+            f"Cita reservada para el '{state.get('date')}' para '{state.get('name')}'. "
+            f"Se le mandará toda la información relacionada con la cita al teléfono '{state.get('phone_number')}' y al email '{state.get('email')}'."
+        ),
+        response_metadata={"bot_name": "BOT_CREATE_CALL_APPOINTMENT"}
+    )
 
     return {"pedir_cita": False, "name": None, "phone_number": None, "email": None, "date": None, "messages": [confirmation]}
 
@@ -347,7 +352,8 @@ def chatbot_session_details_node(state: State):
     bot_prompt.extend(cleaned_messages)
 
     response = llm_session_details.invoke(bot_prompt)
-    response.content = "[BOT_SESSION_DETAILS]" + clean_text(response.content)
+    response.content = clean_text(response.content)
+    response.response_metadata["bot_name"] = "BOT_SESSION_DETAILS"
 
     return {"pedir_estimacion_sesion": True, "messages": [response]}
 
@@ -368,10 +374,10 @@ def chatbot_estimate_price_node(state: State):
     }
     price = artwork_prices[state["type_artworks"]]*media_prices[state["media"]]
 
-    estimate = AIMessage(content=(
-        "[BOT_ESTIMATE_PRICE]"
-        f"El precio rondará los {state['number_artworks']*price}€, pero puede depender de otros factores, como el tamaño de las obras."
-    ))
+    estimate = AIMessage(
+        content=f"El precio rondará los {state['number_artworks']*price}€, pero puede depender de otros factores, como el tamaño de las obras.",
+        response_metadata={"bot_name": "BOT_ESTIMATE_PRICE"}
+    )
 
     return {"pedir_estimacion_sesion": False, "type_artworks": None, "media": None, "number_artworks": None, "messages": [estimate]}
 
@@ -559,7 +565,11 @@ if __name__ == "__main__":
         
         # Mostramos la respuesta por consola si proviene de la IA y tiene contenido legible
         if last_message.type == "ai" and last_message.content:
-            print(f"Bot: {last_message.content}\n")
+            bot_name = last_message.response_metadata.get("bot_name")
+            if bot_name:
+                print(f"Bot: [{bot_name}] {last_message.content}\n")
+            else:
+                print(f"Bot: {last_message.content}\n")
 
         # Imprimimos el State
         # print_state(graph, config)

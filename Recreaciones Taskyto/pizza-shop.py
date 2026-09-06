@@ -153,7 +153,8 @@ def chatbot_node(state: State):
     bot_prompt.extend(cleaned_messages)
 
     response = llm_chatbot.invoke(bot_prompt)
-    response.content = "[BOT_PRINCIPAL]" + clean_text(response.content)
+    response.content = clean_text(response.content)
+    response.response_metadata["bot_name"] = "BOT_PRINCIPAL"
 
     return {"messages": [response]}
 
@@ -178,7 +179,8 @@ def chatbot_pizza_size_node(state: State):
     bot_prompt.extend(cleaned_messages)
 
     response = llm_pizza_size.invoke(bot_prompt)
-    response.content = "[BOT_SIZE]" + clean_text(response.content)
+    response.content = clean_text(response.content)
+    response.response_metadata["bot_name"] = "BOT_SIZE"
 
     return {"messages": [response]}
 
@@ -204,7 +206,8 @@ def chatbot_topping_node(state: State):
     bot_prompt.extend(cleaned_messages)
 
     response = llm_topping.invoke(bot_prompt)
-    response.content = "[BOT_TOPPING]" + clean_text(response.content)
+    response.content = clean_text(response.content)
+    response.response_metadata["bot_name"] = "BOT_TOPPING"
 
     return {"messages": [response]}
 
@@ -230,7 +233,8 @@ def chatbot_drink_node(state: State):
     bot_prompt.extend(cleaned_messages)
 
     response = llm_drink.invoke(bot_prompt)
-    response.content = "[BOT_DRINK]" + clean_text(response.content)
+    response.content = clean_text(response.content)
+    response.response_metadata["bot_name"] = "BOT_DRINK"
 
     return {"messages": [response]}
 
@@ -462,7 +466,11 @@ if __name__ == "__main__":
         
         # Mostramos la respuesta por consola si proviene de la IA y tiene contenido legible
         if last_message.type == "ai" and last_message.content:
-            print(f"Bot: {last_message.content}\n")
+            bot_name = last_message.response_metadata.get("bot_name")
+            if bot_name:
+                print(f"Bot: [{bot_name}] {last_message.content}\n")
+            else:
+                print(f"Bot: {last_message.content}\n")
 
         # Imprimimos el State
         # print_state(graph, config)
