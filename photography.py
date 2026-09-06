@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from langchain_groq import ChatGroq
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool, InjectedToolCallId
-from langchain_core.messages import SystemMessage, ToolMessage
+from langchain_core.messages import SystemMessage, ToolMessage, AIMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -31,18 +31,30 @@ class State(TypedDict):
 
     Attributes:
         messages (list): Historial de mensajes (se usa add_messages para que los nuevos mensajes se añadan al final).
-        obtener_cita (bool): Vale True si y sólo si el cliente está en proceso de pedir una cita.
+        
+        pedir_cita (bool): vale True si y sólo si el cliente está en proceso de pedir una cita.
         name (str): nombre del cliente.
         phone_number (str): número de teléfono del cliente.
         email (str): email del cliente.
         date (str): fecha de la cita.
+
+        pedir_estimacion_sesion (bool): vale True si y sólo si el cliente está en proceso de pedir una estimación de precios.
+        media (str): tipo de medio de las obras de arte.
+        number_artworks (int): número de obras de arte.
+        type_artworks (str): tipo de obras de arte.
     """
     messages: Annotated[list, add_messages] # Se usa Annotated para que el nuevo mensaje de un nodo se añada la final de la lista.
+
     pedir_cita: bool
     name: str
     phone_number: str
     email: str
     date: str
+
+    pedir_estimacion_sesion: bool
+    media: str                  # Los únicos valores aceptados en 'media' son: `fotografía`, `video` y `renderizado 3D`.
+    number_artworks: int        # El valor de "number_artworks" debe ser un entero estrictamente positivo.
+    type_artworks: str          # Los únicos valores aceptados en 'type_artworks' son: "imagen", "escultura" y "ceramica".
 
 # ------------------------------------------------------
 # DEFINIMOS LAS TOOLS
@@ -89,6 +101,47 @@ def guardar_date(date: str, tool_call_id: Annotated[str, InjectedToolCallId]) ->
         "messages": [ToolMessage(content=f"Se ha guardado que el cliente quiere cita para el {date}.", tool_call_id=tool_call_id)]
     })
 
+
+@tool
+def guardar_media(media: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> Command:
+    """
+    Guarda el medio de las obras de arte para la estimación de precio de la sesión.
+    Los únicos valores aceptados en 'media' son: "fotografía", "video" y "renderizado 3D".
+    """
+    if media != "fotografía" and media != "video" and media != "renderizado 3D":
+        return "Medio no soportado. Los únicos valores aceptados en 'media' son: `fotografía`, `video` y `renderizado 3D`."
+    return Command(update={
+        "media": media,
+        "messages": [ToolMessage(content=f"Se ha guardado que el medio de las obras de arte es {media}.", tool_call_id=tool_call_id)]
+    })
+
+@tool
+def guardar_number_artworks(number_artworks: int, tool_call_id: Annotated[str, InjectedToolCallId]) -> Command:
+    """
+    Guarda el número de las obras de arte para la estimación de precio de la sesión.
+    El valor de "number_artworks" debe ser un entero estrictamente positivo.
+    """
+    if number_artworks <= 0:
+        return "Error al guardar. El valor de 'number_artworks' debe ser un entero estrictamente positivo."
+    return Command(update={
+        "number_artworks": number_artworks,
+        "messages": [ToolMessage(content=f"Se ha guardado que el número de obras de arte es {number_artworks}.", tool_call_id=tool_call_id)]
+    })
+
+@tool
+def guardar_type_artworks(type_artworks: str, tool_call_id: Annotated[str, InjectedToolCallId]) -> Command:
+    """
+    Guarda el tipo de las obras de arte para la estimación de precio de la sesión.
+    Los únicos valores aceptados en 'type_artworks' son: "imagen", "escultura" y "ceramica".
+    """
+    if type_artworks != "imagen" and type_artworks != "escultura" and type_artworks != "ceramica":
+        return "Tipo de obra de arte no soportado. Los únicos valores aceptados en 'type_artworks' son: `imagen`, `escultura` y `ceramica`."
+    return Command(update={
+        "type_artworks": type_artworks,
+        "messages": [ToolMessage(content=f"Se ha guardado que el tipo de las obras de arte es {type_artworks}.", tool_call_id=tool_call_id)]
+    })
+
+
 # ------------------------------------------------------
 # Inicialización del modelo basado en LLM
 # ------------------------------------------------------
@@ -96,18 +149,17 @@ def guardar_date(date: str, tool_call_id: Annotated[str, InjectedToolCallId]) ->
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0) # Definición del modelo y temperatura a usar
 
 # Añadimos las herramientas a cada modelo.
-# parallel_tool_calls=False sirve para que los modelos no llamen a la misma tool varias veces en un mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError).
+# parallel_tool_calls=False sirve para que los modelos no hagan más de una llamada de @tool en un mismo mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError).
 llm_chatbot = llm
 llm_QandA = llm
-llm_info_call_appointment = llm.bind_tools([guardar_name, guardar_phone_number, guardar_email, guardar_date])
-llm_session_details = llm
-llm_estimate_price = llm
+llm_info_call_appointment = llm.bind_tools([guardar_name, guardar_phone_number, guardar_email, guardar_date], parallel_tool_calls=False)
+llm_session_details = llm.bind_tools([guardar_media, guardar_number_artworks, guardar_type_artworks], parallel_tool_calls=False)
 
 # ------------------------------------------------------
 # Clasificación de intención (enrutamiento inicial del grafo)
 # ------------------------------------------------------
 
-class IntentClassification(BaseModel):
+class tiposIntencion(BaseModel):
     """Clase para estructurar la salida del router que identifica la intención del último mensaje del cliente (para dirigir el flujo al nodo adecuado)."""
     intent: Literal["QA", "appointment", "price_estimate", "unknown"] = Field(
         description=(
@@ -119,7 +171,7 @@ class IntentClassification(BaseModel):
         )
     )
 
-llm_router = llm.with_structured_output(IntentClassification)
+llm_router = llm.with_structured_output(tiposIntencion)
 
 # ------------------------------------------------------
 # Definimos los nodos
@@ -223,16 +275,17 @@ def create_call_appointment_node(state: State):
     Nodo encargado de reservar la cita una vez toda la información ya se ha obtenido.
     """
 
-    print(
-        f"Cita reservada para el '{state.get('date')}' para '{state.get('name')}'."
+    confirmation = AIMessage(content=(
+        "[BOT_CREATE_CALL_APPOINTMENT]"
+        f"Cita reservada para el '{state.get('date')}' para '{state.get('name')}'. "
         f"Se le mandará toda la información relacionada con la cita al teléfono '{state.get('phone_number')}' y al email '{state.get('email')}'."
-    )
+    ))
 
-    return {"pedir_cita": False, "name": None, "phone_number": None, "email": None, "date": None}
+    return {"pedir_cita": False, "name": None, "phone_number": None, "email": None, "date": None, "messages": [confirmation]}
 
-def chatbot_session_details_node(state: State): #TODO completar nodo
+def chatbot_session_details_node(state: State):
     """
-    Nodo encargado de identificar el topping de la pizza que quiere el cliente y guardarlo en el State.
+    Nodo encargado de obtener los detalles de la sesión, incluyendo el tipo de medio, el número y tipo de obras de arte.
     """
     cleaned_messages = []
     for msg in state["messages"]:
@@ -241,44 +294,54 @@ def chatbot_session_details_node(state: State): #TODO completar nodo
         cleaned_messages.append(msg)
 
     bot_prompt = [SystemMessage(content=(
-        ""# TODO rellenar esta función
-        )
+            "Eres el encargado de obtener toda la información necesaria para estimar el precio de una sesión.\n"
+            "Es OBLIGATORIO para estimar el precio de una sesión saber el tipo de medio, el número y tipo de obras de arte.\n"
+            "Cuando sepas tipo de medio de las obras de arte usa la herramienta 'guardar_media' para almacenarlo en el estado.\n"
+            "Cuando sepas el número de obras de arte usa la herramienta 'guardar_number_artworks' para almacenarlo en el estado.\n"
+            "Cuando sepas el tipo de las obras de arte usa la herramienta 'guardar_type_artworks' para almacenarlo en el estado.\n"
+            )
     )]
     bot_prompt.extend(cleaned_messages)
 
     response = llm_session_details.invoke(bot_prompt)
     response.content = "[BOT_SESSION_DETAILS]" + clean_text(response.content)
 
-    return {"messages": [response]}
+    return {"pedir_estimacion_sesion": True, "messages": [response]}
 
-def chatbot_estimate_price_node(state: State): #TODO completar nodo
+def chatbot_estimate_price_node(state: State):
     """
-    Nodo encargado de identificar el topping de la pizza que quiere el cliente y guardarlo en el State.
+    Nodo encargado de hacer la estimación de precios una vez toda la información ya se ha obtenido.
     """
-    cleaned_messages = []
-    for msg in state["messages"]:
-        if hasattr(msg, "content") and isinstance(msg.content, str):
-            msg.content = clean_text(msg.content)
-        cleaned_messages.append(msg)
 
-    bot_prompt = [SystemMessage(content=(
-        ""# TODO rellenar esta función
-        )
-    )]
-    bot_prompt.extend(cleaned_messages)
+    artwork_prices = {
+        "escultura": 10,
+        "imagen": 1,
+        "ceramica": 5,
+    }
+    media_prices = {
+        "fotografía": 50,
+        "video": 200,
+        "renderizado 3D": 290,
+    }
+    price = artwork_prices[state["type_artworks"]]*media_prices[state["media"]]
 
-    response = llm_estimate_price.invoke(bot_prompt)
-    response.content = "[BOT_ESTIMATE_PRICE]" + clean_text(response.content)
+    estimate = AIMessage(content=(
+        "[BOT_ESTIMATE_PRICE]"
+        f"El precio rondará los {state['number_artworks']*price}€, pero puede depender de otros factores, como el tamaño de las obras."
+    ))
 
-    return {"messages": [response]}
+    return {"pedir_estimacion_sesion": False, "type_artworks": None, "media": None, "number_artworks": None, "messages": [estimate]}
 
 def route_entry(state: State):
     """
     Router basado en LLM para identificar la intención del último mensaje del cliente (para dirgir el flujo al nodo adecuado).
     """
     
-    if state.get("pedir_cita", False) == True: # Si pedir_cita en State está marcado, es porque el usuario está en proceso de reservar una cita
+    if state.get("pedir_cita", False) == True: # Si pedir_cita en State está marcado, es porque el usuario está en proceso de reservar una cita.
         return "appointment"
+
+    if state.get("pedir_estimacion_sesion", False) == True: # Si pedir_estimacion_sesion en State está marcado, es porque el usuario está en pedir una estimación de precio.
+            return "price_estimate"
     
     last_message = state["messages"][-1]
 
@@ -314,8 +377,24 @@ def route_info_call_appointment(state: State):
 
     return END
 
+def route_session_details(state: State):
+    """
+    Decide el flujo del grafo tras session_details_node.
+    """
+
+    last_message = state["messages"][-1]
+    
+    if getattr(last_message, "tool_calls", None):
+        return "tools_node_session_details"
+
+    if state.get("pedir_estimacion_sesion") == True and state.get("media") != None and state.get("number_artworks") != None and state.get("type_artworks") != None :
+        return "chatbot_estimate_price_node"
+
+    return END
+
 # Creamos los nodos de las tools
 tools_node_info_call_appointment = ToolNode([guardar_name, guardar_phone_number, guardar_email, guardar_date])
+tools_node_session_details = ToolNode([guardar_media, guardar_number_artworks, guardar_type_artworks])
 
 # ------------------------------------------------------
 # Construimos el grafo del agente
@@ -334,11 +413,13 @@ builder.add_node("tools_node_info_call_appointment", tools_node_info_call_appoin
 builder.add_node("create_call_appointment_node", create_call_appointment_node)
 
 builder.add_node("chatbot_session_details_node", chatbot_session_details_node)
-#TODO definir y hacer todo lo relacionado con la estimación de precios incluyendo los nodos chatbot_session_details_node y chatbot_estimate_price_node, y sus edges
+builder.add_node("tools_node_session_details", tools_node_session_details)
+
 builder.add_node("chatbot_estimate_price_node", chatbot_estimate_price_node)
 
 
-# Definimos las aristas
+# DEFINIMOS LAS ARISTAS
+# Enrutador inicial
 builder.add_conditional_edges(
     START,
     route_entry,
@@ -350,10 +431,13 @@ builder.add_conditional_edges(
     }
 )
 
+# Flujo por defecto
 builder.add_edge("chatbot_node", END)
 
+# Flujo de QandA
 builder.add_edge("chatbot_QandA_node", END)
 
+# Flujo para pedir cita
 builder.add_conditional_edges(
     "get_info_call_appointment",
     route_info_call_appointment,
@@ -364,10 +448,21 @@ builder.add_conditional_edges(
     }
 )
 builder.add_edge("tools_node_info_call_appointment", "get_info_call_appointment") # Después de ejecutar la tool vuelve a get_info_call_appointment
-
 builder.add_edge("create_call_appointment_node", END)
 
-builder.add_edge("chatbot_session_details_node", END)
+# Flujo para pedir una estimación de sesión
+builder.add_conditional_edges(
+    "chatbot_session_details_node",
+    route_session_details,
+    {
+        "tools_node_session_details" : "tools_node_session_details",
+        "chatbot_estimate_price_node": "chatbot_estimate_price_node",
+        END: END
+    }
+)
+builder.add_edge("tools_node_session_details", "chatbot_session_details_node") # Después de ejecutar la tool vuelve a get_info_call_appointment
+builder.add_edge("chatbot_estimate_price_node", END)
+
 
 # Guarda la conversación a través de SQLiteSaver por si se cerrara el programa de forma repentina.
 conexion_memory = sqlite3.connect("photography_memory.sqlite", check_same_thread=False)

@@ -108,7 +108,7 @@ def guardar_drink(drink: str, tool_call_id: Annotated[str, InjectedToolCallId]) 
 llm = ChatOpenAI(model="gpt-4o-mini", temperature=0) # Definición del modelo y temperatura a usar
 
 # Añadimos las herramientas a cada modelo.
-# parallel_tool_calls=False sirve para que los modelos no llamen a la misma tool varias veces en un mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError).
+# parallel_tool_calls=False sirve para que los modelos no hagan más de una llamada de @tool en un mismo mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError).
 llm_chatbot = llm.bind_tools([iniciar_pedido], parallel_tool_calls=False)
 llm_pizza_size = llm.bind_tools([guardar_pizza_size], parallel_tool_calls=False)
 llm_topping = llm.bind_tools([guardar_topping], parallel_tool_calls=False)
