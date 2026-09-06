@@ -9,10 +9,11 @@ from typing_extensions import TypedDict
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
-from langchain_groq import ChatGroq
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool, InjectedToolCallId
 from langchain_core.messages import SystemMessage, ToolMessage, AIMessage
+from langchain_community.embeddings import FastEmbedEmbeddings
+from langchain_core.vectorstores import InMemoryVectorStore
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -174,6 +175,45 @@ class tiposIntencion(BaseModel):
 llm_router = llm.with_structured_output(tiposIntencion)
 
 # ------------------------------------------------------
+# Lista de FAQs para el RAG del nodo chatbot_QandA_node 
+# ------------------------------------------------------
+
+# Almacenamos las FAQs en una lista
+FAQs = [
+    "Pregunta: ¿Qué horario tenéis?\nRespuesta: Realizamos sesiones fotográficas artísticas tanto en exteriores como en nuestro estudio del SoHo. Estamos abiertos de lunes a viernes, de 9:00 a 17:00.",
+    "Pregunta: ¿Dónde está la tienda?\nRespuesta: La tienda está en el SoHo, en el número 14 de Wooster Street.",
+    "Pregunta: Habladme de vuestro portfolio, ¿en qué proyectos importantes habéis trabajado?\nRespuesta: Recientemente hemos trabajado en grandes proyectos de digitalización in situ para el Taller del Prado, en Madrid (España), y el Museo de Arte del Centro Cultural Eduardo León Jiménez, en Santiago (República Dominicana).",
+    "Pregunta: ¿Cobráis por hora o por número de fotos?\nRespuesta: Cobramos 200 $ por hora.",
+    "Pregunta: ¿En qué soportes trabajáis?\nRespuesta: Principalmente en fotografías, pero también en vídeo y en renderización virtual/3D.",
+]
+
+# Almacenamos las FAQS en una estructura de datos vectorial + embedding
+embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2") #TODO cambiar a un modelo de OpenAI (de momento hago el embedding en local porque no tengo permiso para acceder a un embedding de OpenAI)
+vector_store_FAQs = InMemoryVectorStore(embeddings_model)
+vector_store_FAQs.add_texts(FAQs)
+
+def get_FAQs_parecidas(query: str, numero_FAQs: int = 3) -> list[str]:
+    """
+    Devuelve las 'numero_FAQs' FAQs que más se parecen a query.
+
+    Args:
+        query (str): string a comparar con las FAQs.
+        numero_FAQs (int): número de FAQs parecidas que se quieren devolver.
+
+    Returns:
+        list[str]: lista de FAQs más parecidas a query ordenadas de más similitud a menos (están formateadas como "Pregunta: ...\nRespuesta: ...").
+    """
+    # Hace la búsqueda/comparación.
+    FAQs_devueltas = vector_store_FAQs.similarity_search(query, k=numero_FAQs) # Es de tipo list[Document]
+
+    # Guardamos el texto de las FAQs devueltas en una lista
+    FAQs_parecidas = []
+    for faq in FAQs_devueltas:
+        FAQs_parecidas.append(faq.page_content)
+    
+    return FAQs_parecidas
+
+# ------------------------------------------------------
 # Definimos los nodos
 # ------------------------------------------------------
 #TODO pensar si quiero añadir summary o dejarlo así al ser sólo una recreación de Taskyto
@@ -216,9 +256,10 @@ def chatbot_node(state: State):
 
     return {"messages": [response]}
 
-def chatbot_QandA_node(state: State): #TODO hacerlo con RAG
+def chatbot_QandA_node(state: State):
     """
-    Nodo encargado de responder a las preguntas del cliente basándose en un conjunto de FAQs.
+    Nodo encargado de responder a las preguntas del cliente.
+    Se usa RAG para que tenga una base de FAQs sobre la que basar sus respuestas.
     """
     cleaned_messages = []
     for msg in state["messages"]:
@@ -226,15 +267,17 @@ def chatbot_QandA_node(state: State): #TODO hacerlo con RAG
             msg.content = clean_text(msg.content)
         cleaned_messages.append(msg)
 
+    last_message = state["messages"][-1] # Obtenemos el mensaje con la pregunta
+
+    # Obtenemos las FAQs parecidas a la pregunta del cliente
+    FAQs_parecidas = get_FAQs_parecidas(last_message.content)
+    FAQs_parecidas_str = "\n\n".join(FAQs_parecidas)
+
     bot_prompt = [SystemMessage(content=(
-        "Eres el encargado de responder a las preguntas del cliente basándose en un conjunto de FAQs.\n"
+        "Eres el encargado de responder a las preguntas del cliente basándote ÚNICAMENTE en las FAQs recuperadas a continuación.\n"
         "NUNCA te inventes una respuesta. Si no la puedes responder con la información siguiente, di que no tienes esa información.\n"
-        "Este es el conjunto de preguntas que debes saber responder con su respuesta:\n\n"
-        "- Pregunta: ¿Qué horario tenéis? Respuesta: Realizamos sesiones fotográficas artísticas tanto en exteriores como en nuestro estudio del SoHo. Estamos abiertos de lunes a viernes, de 9:00 a 17:00.\n"
-        "- Pregunta: ¿Dónde está la tienda? Respuesta: La tienda está en el SoHo, en el número 14 de Wooster Street.\n"
-        "- Pregunta: Habladme de vuestro portfolio, ¿en qué proyectos importantes habéis trabajado? Respuesta: Recientemente hemos trabajado en grandes proyectos de digitalización in situ para el Taller del Prado, en Madrid (España), y el Museo de Arte del Centro Cultural Eduardo León Jiménez, en Santiago (República Dominicana).\n"
-        "- Pregunta: ¿Cobráis por hora o por número de fotos? Respuesta: Cobramos 200 $ por hora.\n"
-        "- Pregunta: ¿En qué soportes trabajáis? Respuesta: Principalmente en fotografías, pero también en vídeo y en renderización virtual/3D."
+        "Estas son las FAQs recuperadas por ser las más relevantes para la pregunta del cliente:\n\n"
+        f"{FAQs_parecidas_str}"
         )
     )]
     bot_prompt.extend(cleaned_messages)
