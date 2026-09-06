@@ -417,8 +417,11 @@ memory = SqliteSaver(conexion_memory)
 # Compilamos el grafo
 graph = builder.compile(checkpointer=memory)
 
-# Hacemos el diagrama de la estructura del sistema
-# graph.get_graph().draw_mermaid_png(output_file_path='pizza-shop_graph.png') 
+# Hacemos el diagrama de la estructura del sistema 
+try:
+    graph.get_graph().draw_mermaid_png(output_file_path='pizza-shop_graph.png')
+except Exception as e:
+    print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 
 # ------------------------------------------------------
 # Interacción con el agente por terminal

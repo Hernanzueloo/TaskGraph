@@ -204,9 +204,9 @@ def chatbot_node(state: State):
 
     bot_prompt = [SystemMessage(content=(
         "Eres un chatbot de una tienda de fotografía llamad ArtClicks, especializada en fotografías para galerías de arte. \n"
-        "La tienda también trabaja con otros productos como vídeo y rendereizado 3D.\n"
+        "La tienda también trabaja con otros productos como vídeo y renderizado 3D.\n"
         "Tu función es ayudar a los clientes a pedir cita para una sesión, dar estimaciones de precios y responder a problemas relacionados con la tienda.\n"
-        "Si te saludan, da la bienvenida a la la tienda, explica que estamos especializados en fotografías para galerías de arte y pregunta en qué puedes ayudar.\n\n"
+        "Si te saludan, da la bienvenida a la tienda, explica que estamos especializados en fotografías para galerías de arte y pregunta en qué puedes ayudar.\n\n"
         )
     )]
     bot_prompt.extend(cleaned_messages)
@@ -472,7 +472,10 @@ memory = SqliteSaver(conexion_memory)
 graph = builder.compile(checkpointer=memory)
 
 # Hacemos el diagrama de la estructura del sistema
-graph.get_graph().draw_mermaid_png(output_file_path='photography_graph.png') 
+try:
+    graph.get_graph().draw_mermaid_png(output_file_path='photography_graph.png')
+except Exception as e:
+    print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 
 # ------------------------------------------------------
 # Interacción con el agente por terminal

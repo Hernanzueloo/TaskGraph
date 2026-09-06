@@ -232,7 +232,10 @@ class TaskBot:
         Args:
             output_path: PATH donde se creará la imagen.
         """
-        self._graph.get_graph().draw_mermaid_png(output_file_path=output_path)
+        try:
+            self._graph.get_graph().draw_mermaid_png(output_file_path=output_path)
+        except Exception as e:
+            print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 
     # ------------------------------------------------------------------
     # Definición de los métodos auxiliares a los que llama la función chat.
