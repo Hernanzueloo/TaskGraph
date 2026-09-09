@@ -336,7 +336,7 @@ graph = builder.compile(checkpointer=memory)
 
 # Hacemos el diagrama de la estructura del sistema
 try:
-    graph.get_graph().draw_mermaid_png(output_file_path='chatbot_ex1_graph.png')
+    graph.get_graph().draw_mermaid_png(output_file_path='chatbot_restaurante_graph.png')
 except Exception as e:
     print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 # ------------------------------------------------------
