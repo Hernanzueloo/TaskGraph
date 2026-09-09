@@ -1,0 +1,253 @@
+"""
+En este archivo se definen los tipos de nodo que puede tener un chatbot. Los tipos son:
+- ChatbotNode: basado en un LLM, puede tener herramientas.
+- ActionNode: redacta un mensaje a partir del estado y reinicia los campos que se le indiquen.
+- SummaryNode: si los resúmenes están activados, se crea automáticamente y es el encargado de resumir la conversación.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Callable, Dict, List, Optional
+
+from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, SystemMessage
+from langchain_core.tools import BaseTool
+
+from .knowledge import KnowledgeBase
+
+
+# ------------------------------------------------------
+# Definición de los nodos 
+# ------------------------------------------------------
+# TODO hacer un nodo sin estructura fija a definir por el usuario
+class ChatbotNode:
+    """
+    Descripción del nodo que conversa con el usuario apoyándose en un LLM, puede tener herramientas.
+
+    Attributes:
+        name (str): nombre del nodo dentro del grafo.
+        prompt (str): prompt de sistema para el LLM del nodo.
+        tools (List[BaseTool]): lista de tools que puede usar el nodo.
+        requires (List[str]): campos del estado que tienen que estar rellenos para que se pase el flujo de ejecución a goto.
+        goto (str): nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
+        sets (Dict[str, Any]): campos del estado en los que se guarda el valor dado al pasar por el nodo.
+        knowledge (KnowledgeBase): base de conocimiento (RAG) sobre la que responder.
+        knowledge_top_k (int): número de líneas que se recuperan de la base de conocimiento (RAG).
+        parallel_tool_calls (bool): si vale False el LLM no podrá llamar a varias tools en un mismo mensaje (si dos escribieran el mismo campo a la vez LangGraph lanzaría un InvalidUpdateError).
+    """
+
+    def __init__(
+        self,
+        name: str,
+        prompt: str,
+        tools: List[BaseTool] = [],
+        requires: List[str] = [],
+        goto: str = "",
+        sets: Dict[str, Any] = {},
+        knowledge: Optional[KnowledgeBase] = None,
+        knowledge_top_k: int = 3,
+        parallel_tool_calls: bool = True,
+    ):
+        self.name = name
+        self.prompt = prompt
+
+        self.tools = list(tools)
+        self.requires = list(requires)
+        self.sets = dict(sets)
+
+        self.goto = goto
+        self.knowledge = knowledge
+        self.knowledge_top_k = knowledge_top_k
+        self.parallel_tool_calls = parallel_tool_calls
+
+
+class ActionNode:
+    """
+    Descripción del nodo que redacta un mensaje a partir del estado y reinicia los campos que se le indiquen.
+
+    Attributes:
+        name (str): nombre del nodo dentro del grafo.
+        message (Callable): función que recibe el estado y devuelve el texto con el que responde el nodo.
+        resets (Dict[str, Any]): con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo.
+        goto (str): nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        message: Callable[[Dict[str, Any]], str] = lambda state: "",
+        resets: Dict[str, Any] = {},
+        goto: str = "",
+    ):
+        self.name = name
+        self.message = message
+
+        self.resets = dict(resets)
+
+        self.goto = goto
+
+
+# ------------------------------------------------------
+# Definición de las funciones builder
+# ------------------------------------------------------
+
+def _clean_text(text: Any) -> Any:
+    """
+        Limpia strings para evitar que los modelos fallen por caracteres no reconocidos.
+    
+        Args:
+            text (str): string que va a ser limpiado.
+    
+        Returns:
+            str: string sin caracteres fuera del UTF-8.
+        """
+    if not isinstance(text, str):
+        return text
+    return text.encode("utf-8", errors="ignore").decode("utf-8")
+
+
+def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel) -> Callable:
+    """
+    Siguiendo el patrón Factory, es el builder que crea un ChatbotNode.
+
+    Args:
+        chatbot_node (ChatbotNode): descripción del nodo que conversa con el usuario apoyándose en un LLM.
+        llm (BaseChatModel): modelo del nodo (si necesita herramientas, ya están vinculadas).
+
+    Returns:
+        Callable: nodo listo para añadirlo al grafo.
+    """
+
+    def node(state):
+        # Limpiamos los mensajes que se le pasan al modelo
+        messages = state["messages"]
+        for msg in messages:
+            if hasattr(msg, "content") and isinstance(msg.content, str):
+                msg.content = _clean_text(msg.content)
+
+        prompt = chatbot_node.prompt
+
+        # Si el nodo tiene base de conocimiento (RAG), buscamos los documentos relevantes + añadirlos al prompt
+        if chatbot_node.knowledge is not None:
+            # Se usa el último mensaje escrito por el usuario como consulta
+            consulta = None
+            for msg in messages:
+                if getattr(msg, "type", None) == "human" and isinstance(msg.content, str):
+                    consulta = msg.content
+
+            # Si no hay ningún mensaje del usuario no se hace la búsqueda
+            if consulta is not None:
+                recuperado = chatbot_node.knowledge.search(consulta, chatbot_node.knowledge_top_k)
+                prompt = prompt + f"\n\nEsta es la información de la base de conocimiento más relevante para la pregunta del cliente:\n\n{recuperado}"
+
+        # Añadimos el resumen al final del prompt
+        summary = state.get("summary")
+        if summary:
+            prompt = prompt + f"\n\nResumen de la conversación previa relevante: {summary}"
+
+        # El prompt es un mensaje de sistema y el historial
+        bot_prompt = [SystemMessage(content=prompt)] + list(messages)
+
+        # Mandamos el prompt al LLM y devolvemos la respuesta para que se añada a State
+        response = llm.invoke(bot_prompt)
+        response.content = _clean_text(response.content)
+
+        # Guardamos el nombre del nodo en los metadatos para saber después quién ha respondido
+        response.response_metadata["bot_name"] = chatbot_node.name
+
+        cambios = dict(chatbot_node.sets) # Diccionario de los campos del estado en los que hay que guardar el valor dado
+        cambios["messages"] = [response]
+
+        return cambios
+
+    return node
+
+
+def make_action_node(action_node: ActionNode) -> Callable:
+    """
+    Siguiendo el patrón Factory, es el builder que crea un ActionNode.
+
+    Args:
+        action_node (ActionNode): descripción del nodo que redacta un mensaje a partir del estado y reinicia los campos que se le indiquen.
+
+    Returns:
+        Callable: nodo listo para añadirlo al grafo.
+    """
+
+    def node(state):
+        cambios = dict(action_node.resets)  # Diccionario de los campos del estado que hay que reiniciar
+
+        # Construimos el mensaje del nodo a partir de lo que haya en el estado
+        contenido = action_node.message(state)
+        if contenido:
+            mensaje = AIMessage(content=_clean_text(contenido), response_metadata={"bot_name": action_node.name}) # Guardamos el retorno de la función y el nombre del nodo
+            cambios["messages"] = [mensaje]
+
+        return cambios
+
+    return node
+
+
+def make_summarizer_node(llm: BaseChatModel, keep_last: int) -> Callable:
+    """
+    Siguiendo el patrón Factory, es el builder que crea el nodo para resumir los mensajes.
+
+    Args:
+        llm (BaseChatModel): modelo con el que se redacta el resumen.
+        keep_last (int): número de mensajes que se mantienen en memoria y no se resumen.
+
+    Returns:
+        Callable: nodo listo para añadirlo al grafo.
+    """
+
+    def node(state):
+        summary = state.get("summary", "")  # Si summary no existe, devuelve ""
+        messages = state["messages"]
+
+        # Se dejan keep_last mensajes (pueden ser más si el primero que se iba a dejar era un ToolMessage)
+        if keep_last <= 0:
+            cut_index = len(messages) - 1
+        else:
+            cut_index = len(messages) - keep_last
+
+        # Si el primer mensaje es un ToolMessage, cortamos en el AIMessage original (si no LangGraph fallaría)
+        while cut_index > 0 and getattr(messages[cut_index], "type", None) == "tool":
+            cut_index -= 1
+
+        # Comprobamos que haya mensajes que resumir
+        if cut_index <= 0:
+            return {}
+
+        # Guardamos el contenido de los mensajes en conversation_text
+        messages_to_summarize = messages[:cut_index]
+        conversation_text = []
+        for msg in messages_to_summarize:
+            if hasattr(msg, "content") and isinstance(msg.content, str) and msg.content.strip():
+                role = "Asistente"
+                if msg.type == "human":
+                    role = "Usuario"
+                conversation_text.append(f"{role}: {msg.content}")
+
+        if not conversation_text:
+            return {}
+
+        # Creamos el prompt para que el LLM pueda hacer el resumen
+        summary_prompt = (
+            f"Resumen previo: {summary}\n\nActualiza el resumen incorporando este fragmento:" 
+            if summary else "Crea un resumen conciso de la siguiente conversación:"
+        )
+        full_prompt = f"{summary_prompt}\n\n" + "\n".join(conversation_text)
+
+        # Obtenemos el resumen
+        response = llm.invoke([HumanMessage(content=full_prompt)])
+        new_summary = _clean_text(response.content)
+
+        # Usamos RemoveMessage par eliminar los mensajes resumidos (hay que hacerlo así porque messages es de tipo Annotated[list, add_messages])
+        delete_messages = [
+            RemoveMessage(id=m.id) for m in messages_to_summarize
+            if hasattr(m, "id") and m.id is not None
+        ]
+
+        return {"summary": new_summary, "messages": delete_messages}
+
+    return node

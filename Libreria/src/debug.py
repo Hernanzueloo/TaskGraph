@@ -1,20 +1,19 @@
 """
-Define una herramienta que imprime la memoria almacenada en la estructura GraphState. En principio no se debería usar en el agente final,
+Define una herramienta que imprime la memoria almacenada en el estado del chatbot. En principio no se debería usar en el agente final,
 está pensada para ser usada durante el desarrollo para ayudar al programador a depurar.
 """
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any, Dict
 
 from langgraph.prebuilt import InjectedState
 
-from .bot import GraphState
 from .tools import tool
 
 
 @tool
-def revisar_memoria(state: Annotated[GraphState, InjectedState]) -> str:
+def revisar_memoria(state: Annotated[Dict[str, Any], InjectedState]) -> str:
     """
     Herramienta de depuración. Úsala cuando el usuario pida ver, revisar,
     inspeccionar o depurar la memoria, el historial o el estado interno

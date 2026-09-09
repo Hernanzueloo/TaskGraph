@@ -5,20 +5,23 @@ En este archivo se define la clase TaskBotBuilder que sirve para construir un ob
 from __future__ import annotations
 
 import sqlite3
-from typing import List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from dotenv import load_dotenv
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import SystemMessage
 from langchain_core.tools import BaseTool
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from .bot import GraphState, TaskBot, make_chatbot_node, make_router, make_summarizer_node
+from .bot import TaskBot
+from .knowledge import KnowledgeBase
+from .nodes import ActionNode, ChatbotNode, make_action_node, make_chatbot_node, make_summarizer_node
+from .routers import make_flow_entry_router, make_flow_router, make_intent_router, make_simple_router
+from .state import build_state_schema
+from .tools import STATE_FIELD_KEY
 
-DEFAULT_SYSTEM_PROMPT = "Eres un asistente útil." # Prompt del sistema por defecto
 load_dotenv()  # Lo usamos para cargar la API Key desde el archivo .env
 
 # ------------------------------------------------------
@@ -28,7 +31,7 @@ load_dotenv()  # Lo usamos para cargar la API Key desde el archivo .env
 def _build_llm(
     model: str | BaseChatModel,
     provider: str = "groq", # Groq es el proveedor por defecto
-    api_key: Optional[str] = None,
+    api_key: str = "",
     temperature: float = 0.0,
 ) -> BaseChatModel:
     """
@@ -58,9 +61,7 @@ def _build_llm(
         return ChatAnthropic(**kwargs)
 
     # Lanzamos una excepción si en provider no hay uno de los valores anteriores
-    raise ValueError(
-        f"'{provider}' no soportado como proveedor. "
-    )
+    raise ValueError(f"'{provider}' no soportado como proveedor. ")
 
 
 # ------------------------------------------------------
@@ -76,7 +77,7 @@ class TaskBotBuilder:
         self,
         model: str | BaseChatModel,
         provider: str = "groq",
-        api_key: Optional[str] = None,
+        api_key: str = "",
         temperature: float = 0.0,
     ):
         """
@@ -91,33 +92,36 @@ class TaskBotBuilder:
         # Construimos el LLM
         self._llm = _build_llm(model, provider, api_key, temperature)
 
-        # Almacenamos las características del agente
-        self._system_prompt = SystemMessage(content=DEFAULT_SYSTEM_PROMPT)
-        self._tools: List[BaseTool] = []                        # El usuario debe vincular las tools con add_tools.
+        # Almacenamos las características del chatbot
+        self._nodes: Dict[str, Any] = {}                        # Nodos almacenados en el orden en el que se han añadido.
+        self._state_fields: List[str] = []                      # Campos extra para añadir a la memoria (aparte de messages y summary).
+        self._entry_node = ""                                   # Nodo al que se redirigen los mensajes del usuario.
+        self._entry_mode = "node"                               # Forma de enrutar la entrada (puede ser node, flow o intent).
+        self._intent_config: Dict[str, Any] = {}                # Configuración del intent router.
+
+        # Almacenamos las características de la memoria
         self._summarize_enabled = False                         # Por defecto no se resumen mensajes.
         self._summarize_threshold = 6                           # Por defecto se empieza a resumir a partir de 6 (si sea activan los resúmenes).
         self._summarize_keep = 4                                # Por defecto cada vez que se resumese mantiene 4 mensajes en memoria (si sea activan los resúmenes).
         self._checkpointer = MemorySaver()                      # Por defecto no hay persistencia en disco.
         self._connection: Optional[sqlite3.Connection] = None   # Conexión con la bd donde se guarda la memoria.
 
-    def with_system_prompt(self, system_prompt: str) -> "TaskBotBuilder":
+    # ------------------------------------------------------
+    # Configuración de la memoria
+    # ------------------------------------------------------
+
+    def with_state(self, *fields: str) -> "TaskBotBuilder":
         """
-        Modificar el prompt inicial en el que se definen las funciones y reglas del bot.
+        Añade los campos extra especificados a la memoria.
+        
+        No puede haber 2 campos en memoria con el mismo nombre, ni se puede crear un campo extra llamado "messages" o "summary".
 
         Args:
-            system_prompt: prompt donde se definen las funciones y reglas del bot.
+            *fields: nombres de los campos extra.
         """
-        self._system_prompt = SystemMessage(content=system_prompt)
-        return self
-
-    def add_tools(self, tools: List[BaseTool]) -> "TaskBotBuilder":
-        """
-        Añade una lista de tools al repertorio del agente.
-
-        Args:
-            tools: lista de tools (funciones con el decorador @tool).
-        """
-        self._tools.extend(tools)
+        for campo in fields:
+            if campo not in self._state_fields:
+                self._state_fields.append(campo)
         return self
 
     def with_summarization(self, threshold: int = 6, keep: int = 4) -> "TaskBotBuilder":
@@ -128,7 +132,7 @@ class TaskBotBuilder:
             threshold: número de mensajes a partir del cual se empieza a resumir.
             keep: número de mensajes que se mantienen en memoria tras resumir (si es mayor o igual que threshold no se resumirá).
         """
-        
+
         self._summarize_enabled = True
         self._summarize_threshold = threshold
         self._summarize_keep = keep
@@ -145,47 +149,305 @@ class TaskBotBuilder:
         self._checkpointer = SqliteSaver(self._connection)
         return self
 
+    # ------------------------------------------------------
+    # Declaración de los nodos
+    # ------------------------------------------------------
+
+    def add_chatbot_node(
+        self,
+        name: str,
+        prompt: str,
+        tools: List[BaseTool] = [],
+        required_fields: List[str] = [],
+        goto: str = "",
+        sets: Dict[str, Any] = {},
+        knowledge: Optional[KnowledgeBase] = None,
+        knowledge_top_k: int = 3,
+        parallel_tool_calls: bool = True,
+        entry: bool = False,
+    ) -> "TaskBotBuilder":
+        """
+        Añade un nodo basado en un LLM.
+
+        Args:
+            name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni se pueden crear nodos llamados "summarize", 
+                "START", "END", "__start__" ni"__end__", ni puede empezar el nombre por "tools_" porque son nombres internos.
+            prompt: prompt de sistema para el LLM del nodo.
+            tools: lista de tools que puede usar el nodo.
+            required_fields: campos del estado que tienen que estar rellenos para que se pase el flujo de ejecución a goto.
+            goto: nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
+            sets: campos del estado en los que se guarda el valor dado al pasar por el nodo.
+            knowledge: base de conocimiento (RAG) sobre la que responder.
+            knowledge_top_k: número de líneas que se recuperan de la base de conocimiento (RAG).
+            parallel_tool_calls: si vale False el LLM no podrá llamar a varias tools en un mismo mensaje (si dos escribieran el mismo campo a la vez LangGraph lanzaría un InvalidUpdateError).
+            entry: para que el nodo sea el noo de entrada del chatbot.
+
+        Raises:
+            ValueError: si el nodo declara required_fields pero no goto, porque entonces nunca avanzaría.
+        """
+        # Pedir campos sin decir el goto (error de definición)
+        if required_fields and not goto:
+            raise ValueError(f"El nodo '{name}' declara required_fields pero no goto.")
+
+        self._register_node(ChatbotNode(
+            name=name,
+            prompt=prompt,
+            tools=tools,
+            required_fields=required_fields,
+            goto=goto,
+            sets=sets,
+            knowledge=knowledge,
+            knowledge_top_k=knowledge_top_k,
+            parallel_tool_calls=parallel_tool_calls,
+        ), entry)
+        return self
+
+    def add_action_node(
+        self,
+        name: str,
+        message: Callable[[Dict[str, Any]], str] = lambda state: "",
+        resets: Dict[str, Any] = {},
+        goto: str = "",
+        entry: bool = False,
+    ) -> "TaskBotBuilder":
+        """
+        Añade un nodo que devuelve un mensaje usando los valores del estado.
+
+        Args:
+            name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni se pueden crear nodos llamados "summarize", 
+                "START", "END", "__start__" ni"__end__", ni puede empezar el nombre por "tools_" porque son nombres internos.
+            message: función que recibe el estado y devuelve el texto con el que responde el nodo.
+            resets: con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo.
+            goto: nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
+            entry: para que el nodo sea el noo de entrada del chatbot.
+        """
+        self._register_node(ActionNode(
+            name=name,
+            message=message,
+            resets=resets,
+            goto=goto,
+        ), entry)
+        return self
+
+    # ------------------------------------------------------
+    # Enrutadores de entrada
+    # ------------------------------------------------------
+
+    def with_flow_router(self) -> "TaskBotBuilder":
+        """
+        El mensaje del usuario se redirige al primer nodo del flujo que todavía tenga algo que rellenar.
+        """
+        self._entry_mode = "flow"
+        return self
+
+    def with_intent_router(
+        self,
+        intents: Dict[str, str],
+        prompt: str = "Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.",
+        sticky: Dict[str, str] = {},
+    ) -> "TaskBotBuilder":
+        """
+        El LLM clasifica la intención del usuario y redirige el mensaje.
+
+        Args:
+            intents: opciones de intención en formato {intención: nodo}.
+            prompt: prompt que explica su rol al LLM y cada categoría.
+            sticky: con el formato {campo: intención}, indica los campos del estado que si están marcados redirigen directamente el mensaje a su nodo asociado.
+        """
+        self._entry_mode = "intent"
+        self._intent_config = {
+            "intents": dict(intents),
+            "prompt": prompt,
+            "sticky": dict(sticky),
+        }
+        return self
+
+    # ------------------------------------------------------
+    # Construcción del chatbot
+    # ------------------------------------------------------
+
     def build(self) -> TaskBot:
         """
         Crea el objeto TaskBot con las características definidas.
 
         Returns:
             TaskBot: objeto de la clase TaskBot listo para interactuar con el usuario.
+
+        Raises:
+            ValueError: si hay problemas en la definición del chatbot.
         """
-        # Añade las tools al modelo
-        llm_with_tools = self._llm
-        if self._tools:
-            llm_with_tools = self._llm.bind_tools(self._tools)
-        graph_builder = StateGraph(GraphState) # Inicializa el grafo
+        if not self._nodes:
+            raise ValueError("El chatbot no tiene nodos.")
 
-        # Añade el nodo principal
-        graph_builder.add_node("chatbot", make_chatbot_node(llm_with_tools, self._system_prompt))
-        graph_builder.add_edge(START, "chatbot")
+        self._validate()
 
-        routes = {"END": END} # Diccionario con los posibles destinos para el enrutador
+        # Indicamos que la estructura State es la que usaremos de memoria entre nodos
+        graph_builder = StateGraph(build_state_schema(self._state_fields))
 
-        # Si hay tools, se añade el nodo para usarlas y los edges
-        if self._tools:
-            graph_builder.add_node("tools", ToolNode(tools=self._tools))
-            graph_builder.add_edge("tools", "chatbot")
-            routes["tools"] = "tools"
-
-        # Si los resúmenes están activados, se añade el nodo para resumir y los edges
-        if self._summarize_enabled:
-            graph_builder.add_node(
-                "summarize", make_summarizer_node(self._llm, self._summarize_keep)
-            )
-            graph_builder.add_edge("summarize", END)
-            routes["summarize"] = "summarize"
-
-        # Añade el nodo enrutador con las características del modelo (controla el flujo de ejecución al acabar el nodo principal)
-        router = make_router(
-            tools_enabled=bool(self._tools),
-            summarize_enabled=self._summarize_enabled,
-            threshold=self._summarize_threshold,
-        )
-        graph_builder.add_conditional_edges("chatbot", router, routes)
+        # Añadimos los nodos
+        self._add_nodes(graph_builder)
+        self._add_edges(graph_builder)
+        self._add_entry(graph_builder)
 
         # Compilamos el grafo añadiendo el gestor de persistencia y lo devolvemos en un objeto TaskBot
         compiled = graph_builder.compile(checkpointer=self._checkpointer)
         return TaskBot(compiled, connection=self._connection)
+
+    # ------------------------------------------------------
+    # Funciones auxiliares
+    # ------------------------------------------------------
+
+    def _register_node(self, node: Any, entry: bool) -> None:
+        """
+        Registra un nodo y define el nodo de entrada del chatbot.
+        """
+        self._nodes[node.name] = node
+
+        if entry or not self._entry_node:
+            self._entry_node = node.name # Si no se marca ningún nodo de entrada es el primero que registró
+
+    def _validate(self) -> None:
+        """
+        Comprueba que la definición del chatbot sea correcta.
+        """
+        for name, node in self._nodes.items():
+            if node.goto and node.goto not in self._nodes:  # Se comprueba que todos los saltos apunten a un nodo registrado
+                raise ValueError(f"El nodo '{name}' salta a '{node.goto}', que no está declarado.")
+
+            if isinstance(node, ChatbotNode): # Se comprueba que los fields y las tools que usa el nodo estén registrados
+                self._check_fields(node.required_fields, f"required_fields del nodo '{name}'")
+                self._check_fields(node.sets, f"sets del nodo '{name}'")
+                self._check_tools(node.tools, name)
+
+            if isinstance(node, ActionNode):
+                self._check_fields(node.resets, f"resets del nodo '{name}'")
+
+        # Se comprueba que el intent router apunte a nodos registrados
+        if self._entry_mode == "intent":
+            self._validate_intents()
+
+    def _check_fields(self, fields, contexto: str) -> None:
+        """
+        Comprueba que los fields estén registrados en el estado.
+        """
+        for campo in fields:
+            if campo not in self._state_fields:
+                raise ValueError(f"El campo '{campo}' de {contexto} no está declarado. ")
+
+    def _check_tools(self, tools: List[BaseTool], node_name: str) -> None:
+        """
+        Comprueba que los fields en los que escriben las tools estén registrados.
+        """
+        for herramienta in tools:
+            metadata = herramienta.metadata
+            if not metadata:
+                metadata = {}
+
+            campo = metadata.get(STATE_FIELD_KEY)
+            if campo is not None:
+                self._check_fields([campo], f"la tool '{herramienta.name}' del nodo '{node_name}'")
+
+    def _validate_intents(self) -> None:
+        """
+        Comprueba que el intent router esté bien definido.
+        """
+        intents = self._intent_config["intents"]
+
+        if not intents:
+            raise ValueError("El intent router no tiene intenciones resgistradas.")
+
+        for intent, nodo in intents.items():
+            if nodo not in self._nodes:
+                raise ValueError(f"'{intent}' redirige al nodo '{nodo}' que no está registrado.")
+
+        for campo, intent in self._intent_config["sticky"].items():
+            self._check_fields([campo], "el sticky de with_intent_router")
+            if intent not in intents:
+                raise ValueError(f"El sticky de '{campo}' usa la intención '{intent}' que no está declarada.")
+
+    def _bind_tools(self, tools: List[BaseTool], parallel_tool_calls: bool) -> BaseChatModel:
+        """
+        Vincula las tools a un LLM.
+        """
+        if not tools:
+            return self._llm
+
+        return self._llm.bind_tools(tools, parallel_tool_calls=parallel_tool_calls)
+
+    def _add_nodes(self, graph_builder: StateGraph) -> None:
+        """
+        Añade los nodos al grafo.
+        """
+        for name, node in self._nodes.items():
+            if isinstance(node, ChatbotNode):
+                graph_builder.add_node(name, make_chatbot_node(node, self._bind_tools(node.tools, node.parallel_tool_calls)))
+
+                # Si un nodo tiene tools, se crea el nodo necesario y se añade al grafo
+                if node.tools:
+                    graph_builder.add_node(f"tools_{name}", ToolNode(tools=node.tools))
+                    graph_builder.add_edge(f"tools_{name}", name) # Tras una tool se redirige el flujo al nodo que la llamó
+
+            else:
+                graph_builder.add_node(name, make_action_node(node))
+
+        # Si los resúmenes están activados, se añade el nodo summarize
+        if self._summarize_enabled:
+            graph_builder.add_node("summarize", make_summarizer_node(self._llm, self._summarize_keep))
+            graph_builder.add_edge("summarize", END)
+
+    def _add_edges(self, graph_builder: StateGraph) -> None:
+        """
+        Añade al grafo las aristas de salida de cada nodo.
+        """
+        for name, node in self._nodes.items():
+            routes = {"END": END} # Posibles destinos del enrutador del nodo
+            if self._summarize_enabled:
+                routes["summarize"] = "summarize"
+            if node.goto:
+                routes[node.goto] = node.goto
+
+            if isinstance(node, ChatbotNode):
+                if node.tools:
+                    routes[f"tools_{name}"] = f"tools_{name}"
+
+                graph_builder.add_conditional_edges(
+                    name,
+                    make_flow_router(node, self._summarize_enabled, self._summarize_threshold),
+                    routes,
+                )
+            elif self._summarize_enabled: # Aristas de nodos sin LLM
+                graph_builder.add_conditional_edges(
+                    name,
+                    make_simple_router(node.goto, self._summarize_enabled, self._summarize_threshold),
+                    routes,
+                )
+            elif node.goto:
+                graph_builder.add_edge(name, node.goto)
+            else:
+                graph_builder.add_edge(name, END)
+
+    def _add_entry(self, graph_builder: StateGraph) -> None:
+        """
+        Crea el enrutador de entrada del tipo que se haya elegido.
+        """
+        dict_nodos = {} # Diccionario con el formato {valor que devuelve el enrutador: nodo al que lleva}
+        for name in self._nodes:
+            dict_nodos[name] = name
+
+        if self._entry_mode == "flow":
+            graph_builder.add_conditional_edges(START, make_flow_entry_router(self._nodes, self._entry_node), dict_nodos)
+        elif self._entry_mode == "intent":
+            intents = self._intent_config["intents"]
+            graph_builder.add_conditional_edges(
+                START,
+                make_intent_router(
+                    self._llm,
+                    intents,
+                    self._intent_config["prompt"],
+                    self._intent_config["sticky"],
+                ),
+                {nodo: nodo for nodo in intents.values()} , # Diccionario con el formato {valor que devuelve el enrutador: nodo al que lleva}
+            )
+            
+        else: # Si no hay enrutador, se redirigen lo mensajes del usuario al no de entrada
+            graph_builder.add_edge(START, self._entry_node)

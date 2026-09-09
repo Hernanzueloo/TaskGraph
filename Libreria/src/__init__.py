@@ -1,11 +1,12 @@
 """
-Este archivo sirve para hacer que la carpeta taskbot sea un archivo importable y es el punto de entrada público de taskbot como librería.
+Este archivo sirve para hacer que la carpeta src sea un archivo importable y es el punto de entrada público de taskbot como librería.
 """
 
 # Importación de las clases desde los archivos donde están definidas
 from .bot import TaskBot
 from .builder import TaskBotBuilder
-from .tools import tool
+from .knowledge import KnowledgeBase
+from .tools import flag_tool, state_tool, tool
 
-__all__ = ["TaskBot", "TaskBotBuilder", "tool"] #Lista de lo que se importa al hacer "from taskbot import *"
-__version__ = "0.1.0"
+__all__ = ["TaskBot", "TaskBotBuilder", "KnowledgeBase", "tool", "state_tool", "flag_tool"] #Lista de lo que se importa al hacer "from src import *"
+__version__ = "0.2.0"

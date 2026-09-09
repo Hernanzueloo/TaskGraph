@@ -1,167 +1,14 @@
 """
-En este archivo se define la clase GraphState que sirve de memoria entre nodos, el nodo principal basado en un LLM con herramientas,
-un nodo para resumir la cantidad de mensajes, el nodo enrutador para saber haci donde dirigir el flujo de ejecución y la clase
-pública TaskBot que representa al grafo compilado de LangGraph.
+En este archivo se define la clase pública TaskBot que representa al grafo compilado de LangGraph.
 """
 
 from __future__ import annotations
 
 import sqlite3
-from typing import Annotated, Any, List, Optional
-from typing_extensions import TypedDict
+from typing import Any, Dict, List, Optional
 
-from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import BaseMessage, HumanMessage, RemoveMessage, SystemMessage
-from langgraph.graph.message import add_messages
+from langchain_core.messages import BaseMessage
 
-
-# ------------------------------------------------------
-# Definición de los métodos y clases auxiliares
-# ------------------------------------------------------
-
-def _clean_text(text):
-    """
-        Limpia strings para evitar que los modelos fallen por caracteres no reconocidos.
-    
-        Args:
-            text (str): string que va a ser limpiado.
-    
-        Returns:
-            str: string sin caracteres fuera del UTF-8.
-        """
-    if not isinstance(text, str):
-        return text
-    return text.encode("utf-8", errors="ignore").decode("utf-8")
-
-
-class GraphState(TypedDict):
-    """
-    Estructura de datos que sirve de memoria entre nodos (para que se comuniquen entre sí)
-    
-        Attributes:
-            messages (list): Historial de mensajes (se usa add_messages para que los nuevos mensajes se añadan al final).
-            summary (str): Resumen de los mensajes (para ahorrar tokens)
-    """
-    messages: Annotated[list, add_messages]
-    summary: str
-
-
-def make_chatbot_node(llm_with_tools: BaseChatModel, system_prompt: SystemMessage):
-    """
-    Siguiendo el patrón factory, esta función crea el nodo principal que gestiona el uso de tools y procesa los mensajes del usuario.
-    """
-
-    def node(state: GraphState):
-        raw_messages = state["messages"]
-
-        # Para evitar errores, controla que el primer mensaje no sea un ToolMessage
-        idx = 0
-        while idx < len(raw_messages) and getattr(raw_messages[idx], "type", None) == "tool":
-            idx += 1
-        valid_messages = raw_messages[idx:]
-
-        # Limpiamos los mensajes válidos
-        for msg in valid_messages:
-            if hasattr(msg, "content") and isinstance(msg.content, str):
-                msg.content = _clean_text(msg.content)
-
-        # Construimos el prompt (SYSTEM_PROMPT+summary+messages)
-        messages: List[BaseMessage] = [system_prompt]
-        
-        summary = state.get("summary", "")
-        if summary:
-            messages.append(SystemMessage(content=f"Resumen de la conversación previa relevante: {summary}"))
-        messages.extend(valid_messages)
-
-        # Mandamos el prompt al LLM y devolvemos la respuesta para que se añada a State
-        response = llm_with_tools.invoke(messages)
-
-        if hasattr(response, "content") and isinstance(response.content, str):
-            response.content = _clean_text(response.content)
-            
-        return {"messages": [response]}
-
-    return node
-
-
-def make_summarizer_node(llm: BaseChatModel, keep_last: int):
-    """
-    Siguiendo el patrón factory, esta función crea el nodo para resumir los mensajes cuando se supera un límite preestablecido,
-    dejando sólo unos pocos mensajes en la memoria.
-    """
-
-    def node(state: GraphState):
-        summary = state.get("summary", "") # Si summary no existe, devuelve ""
-        messages = state["messages"]
-        cut_index = len(messages) - keep_last # Se dejan $keep_last mensajes (pueden ser más si el primero que se iba a dejar era un ToolMessage)
-        
-        # Si el primer mensaje es un ToolMessage, cortamos en el AIMessage original (si no LangGraph fallaría).
-        while cut_index > 0 and getattr(messages[cut_index], "type", None) == "tool":
-            cut_index -= 1
-
-        # Comprobamos que haya mensajes que resumir
-        if cut_index <= 0:
-            return {}
-
-        # Guardamos el contenido de los mensajes en conversation_text
-        to_summarize = messages[:cut_index]
-        text_lines = []
-        for msg in to_summarize:
-            if hasattr(msg, "content") and isinstance(msg.content, str) and msg.content.strip():
-                role = "Asistente"
-                if msg.type == "human":
-                    role = "Usuario"
-                text_lines.append(f"{role}: {msg.content}")
-
-        if not text_lines:
-            return {}
-
-        # Creamos el prompt para que el LLM pueda hacer el resumen
-        prefix = (
-            f"Resumen previo: {summary}\n\nActualiza el resumen incorporando este fragmento:"
-            if summary
-            else "Crea un resumen conciso de la siguiente conversación:"
-        )
-        full_prompt = f"{prefix}\n\n" + "\n".join(text_lines)
-
-        # Obtenemos el resumen
-        response = llm.invoke([HumanMessage(content=full_prompt)])
-        new_summary = _clean_text(response.content)
-
-        # Usamos RemoveMessage par eliminar los mensajes resumidos (hay que hacerlo así porque messages en de tipo Annotated[list, add_messages])
-        delete_messages = [
-            RemoveMessage(id=m.id) for m in to_summarize if getattr(m, "id", None) is not None
-        ]
-        return {"summary": new_summary, "messages": delete_messages}
-
-    return node
-
-
-def make_router(tools_enabled: bool, summarize_enabled: bool, threshold: int):
-    """
-    Siguiendo el patrón factory, esta función crea la función para decidir cuál es el siguiente nodo a llamar.
-    """
-
-    def router(state: GraphState):
-        last = state["messages"][-1]
-        
-        # Si el último mensaje incluye una llamada a las tools
-        if tools_enabled and getattr(last, "tool_calls", None):
-            return "tools"
-            
-        # Si no hay llamada a tools pero hay demasiados mensajes en memoria
-        if summarize_enabled and len(state["messages"]) > threshold:
-            return "summarize"
-            
-        # Si no hay llamada a tools ni hay demasiados mensajes en memoria
-        return "END"
-
-    return router
-
-
-# ------------------------------------------------------
-# Definición de la clase pública TaskBot
-# ------------------------------------------------------
 
 class TaskBot:
     """
@@ -183,25 +30,43 @@ class TaskBot:
 
     def chat(
         self,
-        message: Optional[str] = None,
+        message: str = "",
         thread_id: str = "default",
         console: bool = False,
         welcome_message: str = "Chatbot conectado.\n",
-        exit_words: Optional[List[str]] = ["salir", "exit"], #TODO decidir si quiero dejar estas palabras de salida por defecto
-    ) -> Optional[str]:
+        exit_words: List[str] = ["salir", "exit"],  # TODO decidir si quiero dejar estas palabras de salida por defecto
+        show_names: bool = True,
+    ) -> str:
         """
         Función para interactuar con el chatbot. 2 modos:
-        -Mensaje puntual (console=False y message!=None): llama a la función _invoke, se usa si sólo se quiere la respuesta a un único mensaje.
-        -Modo consola (console=True o message=None): llama a la función _run_console, se usa para tener una conversación hasta que se introduzca una de las exit_words.
+        -Mensaje puntual (console=False y message con texto): llama a la función _invoke, se usa si sólo se quiere la respuesta a un único mensaje.
+        -Modo consola (console=True o message vacío): llama a la función _run_console, se usa para tener una conversación hasta que se introduzca una de las exit_words.
+
+        Args:
+            message: mensaje del usuario para el modo Mensaje puntual.
+            thread_id: identifica la sesión del usuario.
+            console: activa el modo consola.
+            welcome_message: mensaje de introducción en el Modo consola.
+            exit_words: palabras para salir den Modo consola.
+            show_names: enseña el nombre del nodo que responde si y sólo si vale True.
+
+        Returns:
+            str: en el modo Mensaje puntual, la respuesta del chatbot (si no, la cadena vacía).
         """
-        if console or message is None:
+        if console or not message:
             self._run_console(
                 thread_id=thread_id,
                 welcome_message=welcome_message,
                 exit_words=exit_words,
+                show_names=show_names,
             )
-            return None
-        return self._invoke(message, thread_id)
+            return ""
+
+        respuesta = self._invoke(message, thread_id)
+        if respuesta is None:
+            return ""
+
+        return respuesta.content
 
     def history(self, thread_id: str = "default") -> List[BaseMessage]:
         """
@@ -209,10 +74,11 @@ class TaskBot:
         
         Args:
             thread_id: Identificador de la sesión del usuario.
+
+        Returns:
+            List[BaseMessage]: lista de los mensaje almacenados de la sesión.
         """
-        config = {"configurable": {"thread_id": thread_id}}
-        snapshot = self._graph.get_state(config)
-        return snapshot.values.get("messages", [])
+        return self.state(thread_id).get("messages", [])
 
     def summary(self, thread_id: str = "default") -> str:
         """
@@ -220,10 +86,25 @@ class TaskBot:
         
         Args:
             thread_id: Identificador de la sesión del usuario.
+
+        Returns:
+            str: resumen almacenado de la sesión.
+        """
+        return self.state(thread_id).get("summary", "")
+
+    def state(self, thread_id: str = "default") -> Dict[str, Any]:
+        """
+        Devuelve la memoria completa de la sesión.
+
+        Args:
+            thread_id: Identificador de la sesión del usuario.
+
+        Returns:
+            Dict[str, Any]: memoria completa de la sesión.
         """
         config = {"configurable": {"thread_id": thread_id}}
         snapshot = self._graph.get_state(config)
-        return snapshot.values.get("summary", "")
+        return snapshot.values
 
     def draw(self, output_path: str = "chatbot_graph.png") -> None:
         """
@@ -237,29 +118,31 @@ class TaskBot:
         except Exception as e:
             print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 
+    def close(self) -> None:
+        """
+        Cierra la conexión con la base de datos de la memoria (útil si se llamó a with_sqlite_memory).
+        """
+        if self._connection is not None:
+            self._connection.close()
+            self._connection = None
+
     # ------------------------------------------------------------------
     # Definición de los métodos auxiliares a los que llama la función chat.
     # ------------------------------------------------------------------
-    def _invoke(self, message: str, thread_id: str) -> str:
+    def _invoke(self, message: str, thread_id: str) -> Optional[BaseMessage]:
         """
         Se usa si sólo se quiere la respuesta a un único mensaje.
         """
         config = {"configurable": {"thread_id": thread_id}}
-        state_final = self._graph.stream(
-            {"messages": [("user", message)]},
-            config=config,
-            stream_mode="values",
-        )
-        last = None
-        for event in state_final:
-            last = event["messages"][-1]
-        
-        if last is not None and getattr(last, "type", None) == "ai":
-            return last.content
-        else:
-            return ""
+        state_final = self._graph.invoke({"messages": [("user", message)]}, config=config)
+        last = state_final["messages"][-1]
 
-    def _run_console(self, thread_id: str, welcome_message: str, exit_words: List[str]) -> None:
+        if last is not None and getattr(last, "type", None) == "ai":
+            return last # Se devuelve el mensaje entero por si se quiere imprimir el nombre del nodo
+        else:
+            return None
+
+    def _run_console(self, thread_id: str, welcome_message: str, exit_words: List[str], show_names: bool = True) -> None:
         """
         Se usa para tener una conversación hasta que se introduzca una de las exit_words.
         """
@@ -269,5 +152,9 @@ class TaskBot:
             if user_input.lower() in exit_words:
                 break
             respuesta = self._invoke(user_input, thread_id)
-            if respuesta:
-                print(f"Bot: {respuesta}\n")
+            if respuesta is not None and respuesta.content:
+                nombre = respuesta.response_metadata.get("bot_name") # Obtenemos el nombre del nodo que mandó el último mensaje
+                if show_names and nombre:
+                    print(f"Bot: [{nombre}] {respuesta.content}\n")
+                else:
+                    print(f"Bot: {respuesta.content}\n")
