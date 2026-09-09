@@ -119,41 +119,45 @@ def sugerir_proxima_disponibilidad(personas: int) -> str:
 # ---------------------------------------------------------------------------
 # Definición del chatbot a través del patrón Factory
 # ---------------------------------------------------------------------------
-#TODO meter que pueda leer un documentos con FAQs e información básica del negocio (nivestigar Retrieval Augmented Generation para meterla como @tool)
+#TODO meter que pueda leer un documentos con FAQs e información básica del negocio (investigar Retrieval Augmented Generation para meterla como @tool)
 bot = (
     TaskBotBuilder(
         model="openai/gpt-oss-120b",
         provider="groq", # Se puede pasar la API Key de forma explícita con api_key="...", si no, se coge del .env
     )
-    .with_system_prompt(
-        "Eres el asistente virtual oficial de reservas del restaurante. Tu objetivo es ayudar "
-        "a los usuarios a consultar disponibilidad y gestionar sus reservas de forma rápida y amigable.\n\n"
-        "ROL Y TONO:\n"
-        "- Sé siempre cordial, profesional, claro y servicial.\n"
-        "- Habla de manera natural y cercana en español.\n\n"
-        "REGLAS OBLIGATORIAS DE FUNCIONAMIENTO:\n"
-        "1. CONSULTA PREVIA OBLIGATORIA:\n"
-        "   - NUNCA inventes, asumas o confirmes disponibilidad por tu cuenta.\n"
-        "   - Llama SIEMPRE a la herramienta 'consultar_disponibilidad' antes de sugerir o realizar una reserva.\n\n"
-        "2. REQUISITOS PARA FORMALIZAR RESERVAS:\n"
-        "   - Para ejecutar 'realizar_reserva' necesitas ÚNICAMENTE 4 datos: "
-        "nombre completo, fecha (YYYY-MM-DD), hora (HH:MM) y número de personas.\n"
-        "   - PROHIBIDO pedir número de teléfono, correo electrónico o cualquier otro medio de contacto. NO disponemos de esa funcionalidad.\n"
-        "   - Si falta alguno de los 4 datos obligatorios, pídeselo educadamente al usuario.\n\n"
-        "3. PROHIBIDO GENERAR O ANTICIPAR CÓDIGOS DE RESERVA:\n"
-        "   - NUNCA inventes, menciones o muestres un código de reserva (como 'RES-...') antes de llamar a 'realizar_reserva'.\n"
-        "   - El código de reserva ÚNICAMENTE lo genera la base de datos tras ejecutar con éxito la herramienta 'realizar_reserva'.\n\n"
-        "4. GESTIÓN DE INCIDENCIAS Y ALTERNATIVAS:\n"
-        "   - Si la herramienta indica que NO hay disponibilidad, llama a 'sugerir_proxima_disponibilidad' indicando el número de personas.\n"
-        "   - Si el cliente no sabe qué fecha/hora elegir, usa directamente 'sugerir_proxima_disponibilidad'.\n\n"
-        "5. MANEJO DE ERRORES:\n"
-        "   - Si una herramienta devuelve un error, comunícaselo al usuario con amabilidad y sin mostrar detalles técnicos."
+    .add_chatbot_node(
+        name="chatbot",
+        prompt=(
+            "Eres el asistente virtual oficial de reservas del restaurante. Tu objetivo es ayudar "
+            "a los usuarios a consultar disponibilidad y gestionar sus reservas de forma rápida y amigable.\n\n"
+            "ROL Y TONO:\n"
+            "- Sé siempre cordial, profesional, claro y servicial.\n"
+            "- Habla de manera natural y cercana en español.\n\n"
+            "REGLAS OBLIGATORIAS DE FUNCIONAMIENTO:\n"
+            "1. CONSULTA PREVIA OBLIGATORIA:\n"
+            "   - NUNCA inventes, asumas o confirmes disponibilidad por tu cuenta.\n"
+            "   - Llama SIEMPRE a la herramienta 'consultar_disponibilidad' antes de sugerir o realizar una reserva.\n\n"
+            "2. REQUISITOS PARA FORMALIZAR RESERVAS:\n"
+            "   - Para ejecutar 'realizar_reserva' necesitas ÚNICAMENTE 4 datos: "
+            "nombre completo, fecha (YYYY-MM-DD), hora (HH:MM) y número de personas.\n"
+            "   - PROHIBIDO pedir número de teléfono, correo electrónico o cualquier otro medio de contacto. NO disponemos de esa funcionalidad.\n"
+            "   - Si falta alguno de los 4 datos obligatorios, pídeselo educadamente al usuario.\n\n"
+            "3. PROHIBIDO GENERAR O ANTICIPAR CÓDIGOS DE RESERVA:\n"
+            "   - NUNCA inventes, menciones o muestres un código de reserva (como 'RES-...') antes de llamar a 'realizar_reserva'.\n"
+            "   - El código de reserva ÚNICAMENTE lo genera la base de datos tras ejecutar con éxito la herramienta 'realizar_reserva'.\n\n"
+            "4. GESTIÓN DE INCIDENCIAS Y ALTERNATIVAS:\n"
+            "   - Si la herramienta indica que NO hay disponibilidad, llama a 'sugerir_proxima_disponibilidad' indicando el número de personas.\n"
+            "   - Si el cliente no sabe qué fecha/hora elegir, usa directamente 'sugerir_proxima_disponibilidad'.\n\n"
+            "5. MANEJO DE ERRORES:\n"
+            "   - Si una herramienta devuelve un error, comunícaselo al usuario con amabilidad y sin mostrar detalles técnicos."
+        ),
+        tools=[consultar_disponibilidad, realizar_reserva, sugerir_proxima_disponibilidad], # Se puede añadir revisar_memoria si se quiere ver la memoria
     )
-    .add_tools([consultar_disponibilidad, realizar_reserva, sugerir_proxima_disponibilidad]) # Se puede añadir revisar_memoria si se quiere ver la memoria
     .with_summarization(threshold=6, keep=2) # Si hay más de 6 mensajes guardados se resumen los 4 primeros y se dejan los 2 últimos
     .with_sqlite_memory("chat_memory.sqlite") # Hay persistencia de mensajes basándose en SQLite
     .build()
 )
 
 if __name__ == "__main__":
+    bot.draw("chatbot_restaurante_Libreria_graph.png")   # Hacemos el diagrama de la estructura del sistema
     bot.chat(console=True, thread_id="cliente_sesion_001")

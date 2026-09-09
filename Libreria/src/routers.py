@@ -14,7 +14,7 @@ from pydantic import Field, create_model
 
 from .nodes import ChatbotNode
 
-
+# TODO pensar como hacer menus para que el usuario decida que acción tomar (como un intent router pero algorítmico)
 # ------------------------------------------------------
 # Enrutadores de entrada
 # ------------------------------------------------------

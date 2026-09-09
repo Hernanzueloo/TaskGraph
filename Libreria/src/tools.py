@@ -24,7 +24,7 @@ STATE_FIELD_KEY = "taskbot_state_field"
 # ------------------------------------------------------
 # Definición de las funciones builder
 # ------------------------------------------------------
-
+# TODO permitir tools personalizadas (o hacer más como la que ejecuta comandos en bases de datos)
 def state_tool(
     field: str,
     description: str,
