@@ -28,7 +28,7 @@ class ChatbotNode:
         name (str): nombre del nodo dentro del grafo.
         prompt (str): prompt de sistema para el LLM del nodo.
         tools (List[BaseTool]): lista de tools que puede usar el nodo.
-        requires (List[str]): campos del estado que tienen que estar rellenos para que se pase el flujo de ejecución a goto.
+        required_fields (List[str]): campos del estado que tienen que estar rellenos para que se pase el flujo de ejecución a goto.
         goto (str): nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
         sets (Dict[str, Any]): campos del estado en los que se guarda el valor dado al pasar por el nodo.
         knowledge (KnowledgeBase): base de conocimiento (RAG) sobre la que responder.
@@ -41,7 +41,7 @@ class ChatbotNode:
         name: str,
         prompt: str,
         tools: List[BaseTool] = [],
-        requires: List[str] = [],
+        required_fields: List[str] = [],
         goto: str = "",
         sets: Dict[str, Any] = {},
         knowledge: Optional[KnowledgeBase] = None,
@@ -52,7 +52,7 @@ class ChatbotNode:
         self.prompt = prompt
 
         self.tools = list(tools)
-        self.requires = list(requires)
+        self.required_fields = list(required_fields)
         self.sets = dict(sets)
 
         self.goto = goto

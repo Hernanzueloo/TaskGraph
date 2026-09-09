@@ -39,10 +39,10 @@ def make_flow_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Calla
             actual_node = nodes_dict.get(actual)
 
             # Para continuar la búsqueda al goto, tiene que ser un ChatbotNode tener goto, que existan condiciones y estén cumplidas
-            if not isinstance(actual_node, ChatbotNode) or not actual_node.goto or not actual_node.requires:
+            if not isinstance(actual_node, ChatbotNode) or not actual_node.goto or not actual_node.required_fields:
                 return actual
 
-            for campo in actual_node.requires:
+            for campo in actual_node.required_fields:
                 if not state.get(campo): # Comprueba si la condición está cumplida
                     return actual
 
@@ -125,7 +125,7 @@ def make_flow_router(chatbot_node: ChatbotNode, summarize_enabled: bool, thresho
 
         # Comprobamos si todos los requisitos están cumplidos
         requisitos_cumplidos = True
-        for campo in chatbot_node.requires:
+        for campo in chatbot_node.required_fields:
             valor_campo = state.get(campo)
             if not valor_campo: # Comprueba si la condición está cumplida
                 requisitos_cumplidos = False
