@@ -67,8 +67,7 @@ class ActionNode:
 
     Attributes:
         name (str): nombre del nodo dentro del grafo.
-        action (Callable): función que recibe el estado, ejecuta la acción definida y devuelve el texto con el que responde
-            (si devuelve una cadena vacía, el nodo no añade ningún mensaje a.
+        action (Callable): función que recibe el estado, ejecuta la acción definida y devuelve el texto con el que responde el nodo.
         resets (Dict[str, Any]): con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo.
         goto (str): nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
     """
@@ -178,7 +177,7 @@ def make_action_node(action_node: ActionNode) -> Callable:
     def node(state):
         cambios = dict(action_node.resets)  # Diccionario de los campos del estado que hay que reiniciar
 
-        # Ejecutamos la acción del nodo, que devuelve el mensaje construido a partir de lo que haya en el estado
+        # Ejecutamos la acción del nodo y construimos el mensaje a partir de lo que haya en el estado
         contenido = action_node.action(state)
         if contenido:
             mensaje = AIMessage(content=_clean_text(contenido), response_metadata={"bot_name": action_node.name}) # Guardamos el retorno de la función y el nombre del nodo
