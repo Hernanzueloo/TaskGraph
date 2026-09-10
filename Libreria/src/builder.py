@@ -19,7 +19,7 @@ from .bot import TaskBot
 from .knowledge import KnowledgeBase
 from .nodes import ActionNode, ChatbotNode, make_action_node, make_chatbot_node, make_summarizer_node
 from .routers import make_flow_entry_router, make_flow_router, make_intent_router, make_simple_router
-from .state import build_state_schema
+from .state import FIXED_FIELDS, build_state_schema
 from .tools import STATE_FIELD_KEY
 
 load_dotenv()  # Lo usamos para cargar la API Key desde el archivo .env
@@ -94,7 +94,7 @@ class TaskBotBuilder:
 
         # Almacenamos las características del chatbot
         self._nodes: Dict[str, Any] = {}                        # Nodos almacenados en el orden en el que se han añadido.
-        self._state_fields: List[str] = []                      # Campos extra para añadir a la memoria (aparte de messages y summary).
+        self._state_fields: List[str] = []                      # Campos extra para añadir a la memoria (aparte de messages, summary y resume).
         self._entry_node = ""                                   # Nodo al que se redirigen los mensajes del usuario.
         self._entry_mode = "node"                               # Forma de enrutar la entrada (puede ser node, flow o intent).
         self._intent_config: Dict[str, Any] = {}                # Configuración del intent router.
@@ -114,12 +114,18 @@ class TaskBotBuilder:
         """
         Añade los campos extra especificados a la memoria.
         
-        No puede haber 2 campos en memoria con el mismo nombre, ni se puede crear un campo extra llamado "messages" o "summary".
+        No puede haber 2 campos en memoria con el mismo nombre, ni se puede crear un campo extra llamado "messages", "summary" o "resume".
 
         Args:
             *fields: nombres de los campos extra.
+
+        Raises:
+            ValueError: si el nombre del campo es uno de los que ya crea la librería.
         """
         for campo in fields:
+            if campo in FIXED_FIELDS:
+                raise ValueError(f"El nombre de campo '{campo}' está reservado por la librería.")
+
             if campo not in self._state_fields:
                 self._state_fields.append(campo)
         return self
@@ -175,7 +181,7 @@ class TaskBotBuilder:
             tools: lista de tools que puede usar el nodo.
             required_fields: campos del estado que tienen que estar rellenos para que se pase el flujo de ejecución a goto.
             goto: nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
-            sets: campos del estado en los que se guarda el valor dado al pasar por el nodo.
+            sets: campos del estado en los que se guarda el valor dado al pasar por el nodo (se puede poner "resume", para elegir el nodo en el que continuará la conversación).
             knowledge: base de conocimiento (RAG) sobre la que responder.
             knowledge_top_k: número de líneas que se recuperan de la base de conocimiento (RAG).
             parallel_tool_calls: si vale False el LLM no podrá llamar a varias tools en un mismo mensaje (si dos escribieran el mismo campo a la vez LangGraph lanzaría un InvalidUpdateError).
@@ -215,7 +221,7 @@ class TaskBotBuilder:
         Args:
             name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni pueden empezar por "_".
             action: función que recibe el estado ejecuta la acción definida y devuelve el texto con el que responde el nodo.
-            resets: con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo.
+            resets: con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo (se puede poner "resume", para elegir el nodo en el que continuará la conversación).
             goto: nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
             entry: para que el nodo sea el noo de entrada del chatbot.
         """
@@ -242,21 +248,18 @@ class TaskBotBuilder:
         self,
         intents: Dict[str, str],
         prompt: str = "Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.",
-        continue_intent: Dict[str, str] = {},
     ) -> "TaskBotBuilder":
         """
-        El LLM clasifica la intención del usuario y redirige el mensaje.
+        Primero revisa si hay algún nodo en resume, y si no el LLM clasifica la intención del usuario y redirige el mensaje.
 
         Args:
             intents: opciones de intención en formato {intención: nodo}.
             prompt: prompt que explica su rol al LLM y cada categoría.
-            continue_intent: con el formato {campo: intención}, indica los campos del estado que si están marcados redirigen directamente el mensaje a su nodo asociado.
         """
         self._entry_mode = "intent"
         self._intent_config = {
             "intents": dict(intents),
             "prompt": prompt,
-            "continue_intent": dict(continue_intent),
         }
         return self
 
@@ -329,10 +332,10 @@ class TaskBotBuilder:
 
     def _check_fields(self, fields, contexto: str) -> None:
         """
-        Comprueba que los fields estén registrados en el estado.
+        Comprueba que los fields estén registrados en el estado (resume vale siempre, porque lo declara la propia librería).
         """
         for campo in fields:
-            if campo not in self._state_fields:
+            if campo not in FIXED_FIELDS and campo not in self._state_fields:
                 raise ValueError(f"El campo '{campo}' de {contexto} no está declarado. ")
 
     def _check_tools(self, tools: List[BaseTool], node_name: str) -> None:
@@ -360,11 +363,6 @@ class TaskBotBuilder:
         for intent, nodo in intents.items():
             if nodo not in self._nodes:
                 raise ValueError(f"'{intent}' redirige al nodo '{nodo}' que no está registrado.")
-
-        for campo, intent in self._intent_config["continue_intent"].items():
-            self._check_fields([campo], "el continue_intent de with_intent_router")
-            if intent not in intents:
-                raise ValueError(f"El continue_intent de '{campo}' usa la intención '{intent}' que no está declarada.")
 
     def _bind_tools(self, tools: List[BaseTool], parallel_tool_calls: bool) -> BaseChatModel:
         """
@@ -439,15 +437,21 @@ class TaskBotBuilder:
             graph_builder.add_conditional_edges(START, make_flow_entry_router(self._nodes, self._entry_node), dict_nodos)
         elif self._entry_mode == "intent":
             intents = self._intent_config["intents"]
+
+            destinos = {nodo: nodo for nodo in intents.values()} # Diccionario con el formato {valor que devuelve el enrutador: nodo al que lleva}
+            for name, node in self._nodes.items():
+                if isinstance(node, ChatbotNode) and node.required_fields:
+                    destinos[name] = name
+
             graph_builder.add_conditional_edges(
                 START,
                 make_intent_router(
                     self._llm,
                     intents,
                     self._intent_config["prompt"],
-                    self._intent_config["continue_intent"],
+                    self._nodes,
                 ),
-                {nodo: nodo for nodo in intents.values()} , # Diccionario con el formato {valor que devuelve el enrutador: nodo al que lleva}
+                destinos,
             )
             
         else: # Si no hay enrutador, se redirigen lo mensajes del usuario al no de entrada

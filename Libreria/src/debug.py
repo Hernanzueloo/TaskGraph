@@ -18,11 +18,12 @@ def revisar_memoria(state: Annotated[Dict[str, Any], InjectedState]) -> str:
     Herramienta de depuración. Úsala cuando el usuario pida ver, revisar,
     inspeccionar o depurar la memoria, el historial o el estado interno
     del bot: qué mensajes conserva en memoria activa y qué resumen
-    acumulado tiene generado hasta ahora.
+    acumulado tiene generado hasta ahora y qué flujo está en proceso.
     """
     try:
         summary = state.get("summary", "")  # Si summary no existe, devuelve ""
         messages = state.get("messages", [])  # Si messages no existe, devuelve []
+        resume = state.get("resume", "")  # Si resume no existe, devuelve ""
 
         # Obtenemos el resumen
         if summary:
@@ -30,8 +31,15 @@ def revisar_memoria(state: Annotated[Dict[str, Any], InjectedState]) -> str:
         else:
             resumen_texto = "Resumen acumulado: (vacío, aún no se ha generado ninguno)"
 
+        # Obtenemos el nodo por el que se retomará la conversación
+        if resume:
+            pendiente_texto = f"Se continuará por el nodo: {resume}"
+        else:
+            pendiente_texto = "Se continuará por el nodo inicial"
+
         lines = [
             resumen_texto,
+            pendiente_texto,
             "",
             f"Mensajes en memoria activa ({len(messages)}):",
         ]

@@ -53,20 +53,45 @@ def make_flow_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Calla
     return router
 
 
+def find_pending_node(nodes_dict: Dict[str, Any], state) -> str:
+    """
+    Busca el nodo desde el que se debe inciar el flujo de ejecución.
+
+    Args:
+        nodes_dict (Dict[str, Any]): diccionario con todos los nodos registrados.
+        state: estado del chatbot.
+
+    Returns:
+        str: nombre del nodo desde el que se debe inciar (si devuelve la cadena vacía se sigue desde el inicio).
+    """
+    name = state.get("resume")
+    node = nodes_dict.get(name)
+
+    # Sólo se acepta si es un nodo con requisitos sin cumplir
+    if not isinstance(node, ChatbotNode) or not node.required_fields:
+        return ""
+
+    for campo in node.required_fields:
+        if not state.get(campo):
+            return name
+
+    return ""
+
 def make_intent_router(
     llm: BaseChatModel,
     intents: Dict[str, str],
     prompt: str,
-    continue_intent: Dict[str, str] = {},
+    nodes_dict: Dict[str, Any] = {},
 ) -> Callable:
     """
     Siguiendo el patrón Factory, es el builder que crea el enrutador de tipo "intent basado en un LLM".
+    Si hay un nodo en resume el mensaje va directo al nodo que lo dejó pendiente sin pasar por el LLM.
 
     Args:
         llm (BaseChatModel): modelo con el que se clasifica la intención.
         intents (Dict[str, str]): opciones de intención en formato {intención: nodo}.
         prompt (str): prompt que explica su rol al LLM y cada categoría.
-        continue_intent (Dict[str, str]): con el formato {campo: intención}, indica los campos del estado que si están marcados redirigen directamente el mensaje a su nodo asociado.
+        nodes_dict (Dict[str, Any]): diccionario con todos los nodos registrados.
 
     Returns:
         Callable: enrutador listo para usarlo en un conditional edge desde START.
@@ -82,10 +107,10 @@ def make_intent_router(
     llm_router = llm.with_structured_output(tiposIntencion)
 
     def router(state):
-        # Se usa continue_intent para ir directamente a un nodo sin pasar por el LLM (para procesos a medias)
-        for campo, intent in continue_intent.items():
-            if state.get(campo):
-                return intents[intent]
+        # Si hay un nodo en resume el mensaje va directo al nodo que lo dejó pendiente sin pasar por el LLM
+        pendiente = find_pending_node(nodes_dict, state)
+        if pendiente:
+            return pendiente
 
         router_prompt = [SystemMessage(content=prompt), state["messages"][-1]]
 

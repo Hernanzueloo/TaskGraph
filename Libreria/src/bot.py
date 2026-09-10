@@ -92,6 +92,18 @@ class TaskBot:
         """
         return self.state(thread_id).get("summary", "")
 
+    def resume(self, thread_id: str = "default") -> str:
+        """
+        Devuelve el nodo al que se mandará el mensaje del usuario.
+
+        Args:
+            thread_id: Identificador de la sesión del usuario.
+
+        Returns:
+            str: nombre del nodo al que se mandará el mensaje del usuario.
+        """
+        return self.state(thread_id).get("resume", "")
+
     def state(self, thread_id: str = "default") -> Dict[str, Any]:
         """
         Devuelve la memoria completa de la sesión.
