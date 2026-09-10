@@ -170,8 +170,7 @@ class TaskBotBuilder:
         Añade un nodo basado en un LLM.
 
         Args:
-            name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni se pueden crear nodos llamados "summarize", 
-                "START", "END", "__start__" ni"__end__", ni puede empezar el nombre por "tools_" porque son nombres internos.
+            name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni pueden empezar por "_".
             prompt: prompt de sistema para el LLM del nodo.
             tools: lista de tools que puede usar el nodo.
             required_fields: campos del estado que tienen que estar rellenos para que se pase el flujo de ejecución a goto.
@@ -205,25 +204,24 @@ class TaskBotBuilder:
     def add_action_node(
         self,
         name: str,
-        message: Callable[[Dict[str, Any]], str] = lambda state: "",
+        action: Callable[[Dict[str, Any]], str] = lambda state: "",
         resets: Dict[str, Any] = {},
         goto: str = "",
         entry: bool = False,
     ) -> "TaskBotBuilder":
         """
-        Añade un nodo que devuelve un mensaje usando los valores del estado.
+        Añade un nodo que ejecuta una acción usando los valores del estado.
 
         Args:
-            name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni se pueden crear nodos llamados "summarize", 
-                "START", "END", "__start__" ni"__end__", ni puede empezar el nombre por "tools_" porque son nombres internos.
-            message: función que recibe el estado y devuelve el texto con el que responde el nodo.
+            name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni pueden empezar por "_".
+            action: función que recibe el estado ejecuta la acción definida y devuelve el texto con el que responde el nodo.
             resets: con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo.
             goto: nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
             entry: para que el nodo sea el noo de entrada del chatbot.
         """
         self._register_node(ActionNode(
             name=name,
-            message=message,
+            action=action,
             resets=resets,
             goto=goto,
         ), entry)
@@ -244,7 +242,7 @@ class TaskBotBuilder:
         self,
         intents: Dict[str, str],
         prompt: str = "Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.",
-        sticky: Dict[str, str] = {},
+        continue_intent: Dict[str, str] = {},
     ) -> "TaskBotBuilder":
         """
         El LLM clasifica la intención del usuario y redirige el mensaje.
@@ -252,13 +250,13 @@ class TaskBotBuilder:
         Args:
             intents: opciones de intención en formato {intención: nodo}.
             prompt: prompt que explica su rol al LLM y cada categoría.
-            sticky: con el formato {campo: intención}, indica los campos del estado que si están marcados redirigen directamente el mensaje a su nodo asociado.
+            continue_intent: con el formato {campo: intención}, indica los campos del estado que si están marcados redirigen directamente el mensaje a su nodo asociado.
         """
         self._entry_mode = "intent"
         self._intent_config = {
             "intents": dict(intents),
             "prompt": prompt,
-            "sticky": dict(sticky),
+            "continue_intent": dict(continue_intent),
         }
         return self
 
@@ -301,6 +299,9 @@ class TaskBotBuilder:
         """
         Registra un nodo y define el nodo de entrada del chatbot.
         """
+        if node.name.startswith("_"):
+            raise ValueError(f"El nombre de nodo '{node.name}' no es válido porque empieza por '_'.")
+
         self._nodes[node.name] = node
 
         if entry or not self._entry_node:
@@ -360,10 +361,10 @@ class TaskBotBuilder:
             if nodo not in self._nodes:
                 raise ValueError(f"'{intent}' redirige al nodo '{nodo}' que no está registrado.")
 
-        for campo, intent in self._intent_config["sticky"].items():
-            self._check_fields([campo], "el sticky de with_intent_router")
+        for campo, intent in self._intent_config["continue_intent"].items():
+            self._check_fields([campo], "el continue_intent de with_intent_router")
             if intent not in intents:
-                raise ValueError(f"El sticky de '{campo}' usa la intención '{intent}' que no está declarada.")
+                raise ValueError(f"El continue_intent de '{campo}' usa la intención '{intent}' que no está declarada.")
 
     def _bind_tools(self, tools: List[BaseTool], parallel_tool_calls: bool) -> BaseChatModel:
         """
@@ -384,16 +385,16 @@ class TaskBotBuilder:
 
                 # Si un nodo tiene tools, se crea el nodo necesario y se añade al grafo
                 if node.tools:
-                    graph_builder.add_node(f"tools_{name}", ToolNode(tools=node.tools))
-                    graph_builder.add_edge(f"tools_{name}", name) # Tras una tool se redirige el flujo al nodo que la llamó
+                    graph_builder.add_node(f"_tools_{name}", ToolNode(tools=node.tools))
+                    graph_builder.add_edge(f"_tools_{name}", name) # Tras una tool se redirige el flujo al nodo que la llamó
 
             else:
                 graph_builder.add_node(name, make_action_node(node))
 
-        # Si los resúmenes están activados, se añade el nodo summarize
+        # Si los resúmenes están activados, se añade el nodo interno _summarize
         if self._summarize_enabled:
-            graph_builder.add_node("summarize", make_summarizer_node(self._llm, self._summarize_keep))
-            graph_builder.add_edge("summarize", END)
+            graph_builder.add_node("_summarize", make_summarizer_node(self._llm, self._summarize_keep))
+            graph_builder.add_edge("_summarize", END)
 
     def _add_edges(self, graph_builder: StateGraph) -> None:
         """
@@ -402,13 +403,13 @@ class TaskBotBuilder:
         for name, node in self._nodes.items():
             routes = {"END": END} # Posibles destinos del enrutador del nodo
             if self._summarize_enabled:
-                routes["summarize"] = "summarize"
+                routes["_summarize"] = "_summarize"
             if node.goto:
                 routes[node.goto] = node.goto
 
             if isinstance(node, ChatbotNode):
                 if node.tools:
-                    routes[f"tools_{name}"] = f"tools_{name}"
+                    routes[f"_tools_{name}"] = f"_tools_{name}"
 
                 graph_builder.add_conditional_edges(
                     name,
@@ -444,7 +445,7 @@ class TaskBotBuilder:
                     self._llm,
                     intents,
                     self._intent_config["prompt"],
-                    self._intent_config["sticky"],
+                    self._intent_config["continue_intent"],
                 ),
                 {nodo: nodo for nodo in intents.values()} , # Diccionario con el formato {valor que devuelve el enrutador: nodo al que lleva}
             )

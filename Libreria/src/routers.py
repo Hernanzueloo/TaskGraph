@@ -19,7 +19,7 @@ from .nodes import ChatbotNode
 # Enrutadores de entrada
 # ------------------------------------------------------
 
-def make_flow_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Callable:
+def make_flow_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Callable: # TODO revisar si esto es necesario
     """
     Siguiendo el patrón Factory, es el builder que crea el enrutador de tipo "flow".
 
@@ -57,7 +57,7 @@ def make_intent_router(
     llm: BaseChatModel,
     intents: Dict[str, str],
     prompt: str,
-    sticky: Dict[str, str] = {},
+    continue_intent: Dict[str, str] = {},
 ) -> Callable:
     """
     Siguiendo el patrón Factory, es el builder que crea el enrutador de tipo "intent basado en un LLM".
@@ -66,7 +66,7 @@ def make_intent_router(
         llm (BaseChatModel): modelo con el que se clasifica la intención.
         intents (Dict[str, str]): opciones de intención en formato {intención: nodo}.
         prompt (str): prompt que explica su rol al LLM y cada categoría.
-        sticky (Dict[str, str]): con el formato {campo: intención}, indica los campos del estado que si están marcados redirigen directamente el mensaje a su nodo asociado.
+        continue_intent (Dict[str, str]): con el formato {campo: intención}, indica los campos del estado que si están marcados redirigen directamente el mensaje a su nodo asociado.
 
     Returns:
         Callable: enrutador listo para usarlo en un conditional edge desde START.
@@ -82,8 +82,8 @@ def make_intent_router(
     llm_router = llm.with_structured_output(tiposIntencion)
 
     def router(state):
-        # Se usa sticky para ir directamente a un nodo sin pasar por el LLM (para procesos a medias)
-        for campo, intent in sticky.items():
+        # Se usa continue_intent para ir directamente a un nodo sin pasar por el LLM (para procesos a medias)
+        for campo, intent in continue_intent.items():
             if state.get(campo):
                 return intents[intent]
 
@@ -121,7 +121,7 @@ def make_flow_router(chatbot_node: ChatbotNode, summarize_enabled: bool, thresho
 
         # Si en el último mensaje se llama se llama a una herramienta (prioridad máxima) 
         if chatbot_node.tools and getattr(last, "tool_calls", None):
-            return f"tools_{chatbot_node.name}"
+            return f"_tools_{chatbot_node.name}"
 
         # Comprobamos si todos los requisitos están cumplidos
         requisitos_cumplidos = True
@@ -137,7 +137,7 @@ def make_flow_router(chatbot_node: ChatbotNode, summarize_enabled: bool, thresho
 
         # Si hace falta resumir se resume y si no, se acaba el flujo de ejecución
         if summarize_enabled and len(state["messages"]) > threshold:
-            return "summarize"
+            return "_summarize"
 
         return "END"
 
@@ -163,7 +163,7 @@ def make_simple_router(goto: str, summarize_enabled: bool, threshold: int) -> Ca
 
         # Si hace falta resumir se resume y si no, se acaba el flujo de ejecución
         if summarize_enabled and len(state["messages"]) > threshold:
-            return "summarize"
+            return "_summarize"
 
         return "END"
 

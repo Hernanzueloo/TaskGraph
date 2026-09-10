@@ -2,7 +2,7 @@
 Vuelve a exportar el decorador @tool de LangGraph para que el usuario lo pueda importar desde esta libreria personalizada
 en lugar de tener que usar el de LangGraph (se puede hacer "from src import tool").
 
-También define state_tool y flag_tool que son tools para escribir en el estado del chatbot.
+También define tool_save y tool_set que son tools para escribir en el estado del chatbot.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from langgraph.types import Command
 from pydantic import Field, create_model
 
 
-__all__ = ["tool", "state_tool", "flag_tool", "STATE_FIELD_KEY"]
+__all__ = ["tool", "tool_save", "tool_set", "STATE_FIELD_KEY"]
 
 # Clave con la que las herramientas creadas aquí anotan qué campo del estado escriben (el builder la usa para validar)
 STATE_FIELD_KEY = "taskbot_state_field"
@@ -25,13 +25,13 @@ STATE_FIELD_KEY = "taskbot_state_field"
 # Definición de las funciones builder
 # ------------------------------------------------------
 # TODO permitir tools personalizadas (o hacer más como la que ejecuta comandos en bases de datos)
-def state_tool(
+def tool_save(
     field: str,
     description: str,
     name: str,
     tipo: type = str,
     options: List[Any] = [],
-    validator: Optional[Callable[[Any], Optional[str]]] = None,
+    validator: Optional[Callable[[Any], str]] = None,
 ) -> BaseTool:
     """
     Siguiendo el patrón Factory, es el builder que crea la tool para almacenar datos en el estado.
@@ -81,7 +81,7 @@ def state_tool(
     )
 
 
-def flag_tool( # TODO pensar si quiero fusionarlo con state_tool (simplemente poniendo una opción en options)
+def tool_set(
     field: str,
     description: str,
     name: str,

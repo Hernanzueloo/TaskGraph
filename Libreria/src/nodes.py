@@ -1,7 +1,7 @@
 """
 En este archivo se definen los tipos de nodo que puede tener un chatbot. Los tipos son:
 - ChatbotNode: basado en un LLM, puede tener herramientas.
-- ActionNode: redacta un mensaje a partir del estado y reinicia los campos que se le indiquen.
+- ActionNode: ejecuta una acción y devuelve un mensaje a partir del estado y reinicia los campos que se le indiquen.
 - SummaryNode: si los resúmenes están activados, se crea automáticamente y es el encargado de resumir la conversación.
 """
 
@@ -63,11 +63,12 @@ class ChatbotNode:
 
 class ActionNode:
     """
-    Descripción del nodo que redacta un mensaje a partir del estado y reinicia los campos que se le indiquen.
+    Descripción del nodo que ejecuta una acción y devuelve un mensaje a partir del estado y reinicia los campos que se le indiquen.
 
     Attributes:
         name (str): nombre del nodo dentro del grafo.
-        message (Callable): función que recibe el estado y devuelve el texto con el que responde el nodo.
+        action (Callable): función que recibe el estado, ejecuta la acción definida y devuelve el texto con el que responde
+            (si devuelve una cadena vacía, el nodo no añade ningún mensaje a.
         resets (Dict[str, Any]): con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo.
         goto (str): nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
     """
@@ -75,12 +76,12 @@ class ActionNode:
     def __init__(
         self,
         name: str,
-        message: Callable[[Dict[str, Any]], str] = lambda state: "",
+        action: Callable[[Dict[str, Any]], str] = lambda state: "",
         resets: Dict[str, Any] = {},
         goto: str = "",
     ):
         self.name = name
-        self.message = message
+        self.action = action
 
         self.resets = dict(resets)
 
@@ -168,7 +169,7 @@ def make_action_node(action_node: ActionNode) -> Callable:
     Siguiendo el patrón Factory, es el builder que crea un ActionNode.
 
     Args:
-        action_node (ActionNode): descripción del nodo que redacta un mensaje a partir del estado y reinicia los campos que se le indiquen.
+        action_node (ActionNode): descripción del nodo que ejecuta una acción a partir del estado y reinicia los campos que se le indiquen.
 
     Returns:
         Callable: nodo listo para añadirlo al grafo.
@@ -177,8 +178,8 @@ def make_action_node(action_node: ActionNode) -> Callable:
     def node(state):
         cambios = dict(action_node.resets)  # Diccionario de los campos del estado que hay que reiniciar
 
-        # Construimos el mensaje del nodo a partir de lo que haya en el estado
-        contenido = action_node.message(state)
+        # Ejecutamos la acción del nodo, que devuelve el mensaje construido a partir de lo que haya en el estado
+        contenido = action_node.action(state)
         if contenido:
             mensaje = AIMessage(content=_clean_text(contenido), response_metadata={"bot_name": action_node.name}) # Guardamos el retorno de la función y el nombre del nodo
             cambios["messages"] = [mensaje]

@@ -8,35 +8,35 @@ from pathlib import Path
 # Añadimos a los PATHs del sistema la carpeta Libreria para poder importar la clases y funciones necesarias
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src import TaskBotBuilder, flag_tool, state_tool
+from src import TaskBotBuilder, tool_save, tool_set
 
 # ------------------------------------------------------
 # DEFINIMOS LAS TOOLS
 # ------------------------------------------------------
 # Para modificar el estado desde una tool se usan las tools de la librería
 
-iniciar_pedido = flag_tool(
+iniciar_pedido = tool_set(
     "order",
     "Marca en el estado que el cliente quiere hacer un pedido de pizza. Llama a esta herramienta en cuanto el cliente exprese que quiere pedir una pizza.",
     "iniciar_pedido",
     True,
 )
 
-guardar_pizza_size = state_tool(
+guardar_pizza_size = tool_save(
     "pizza_size",
     "Guarda el tamaño de la pizza que quiere el cliente para poder completar el pedido. Los tamaños válidos son: small, medium, big o huge.",
     name="guardar_pizza_size",
     options=["small", "medium", "big", "huge"], # Se controla que el LLM sólo pueda almacenar uno de estos valores
 )
 
-guardar_topping = state_tool(
+guardar_topping = tool_save(
     "topping",
     "Guarda el topping (ingrediente) que quiere el cliente en su pizza. Solo se admite UNO por pizza. Los toppings válidos son: queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo.",
     name="guardar_topping",
     options=["queso", "champiñones", "pimiento", "jamón", "bacon", "pepperoni", "aceitunas", "maíz", "pollo"], # Se controla que el LLM sólo pueda almacenar uno de estos valores
 )
 
-guardar_drink = state_tool(
+guardar_drink = tool_save(
     "drink",
     "Guarda la bebida que quiere pedir el cliente. Las bebidas válidas son: Coca Cola, Sprite o agua.",
     name="guardar_drink",
@@ -128,7 +128,7 @@ bot = (
     )
     .add_action_node(
         "place_order",
-        message=mensaje_place_order,   # Función definida arriba que construye el mensaje a partir del estado
+        action=mensaje_place_order,   # Función definida arriba que construye el mensaje a partir del estado
         resets={"order": False, "pizza_size": None, "topping": None, "drink": None}, # Campos del estado que se van a resetear al salir del nodo
     )
     .with_flow_router()                             # El mensaje del usuario se manda al primer nodo que le falten required_fields
