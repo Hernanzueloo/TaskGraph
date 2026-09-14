@@ -10,23 +10,46 @@ from typing import Any, List
 from langchain_core.vectorstores import InMemoryVectorStore
 
 
-class KnowledgeBase: # TODO hacer que se pueda leer la base de datos de un archivo de texto
+class KnowledgeBase:
     """
     Base de conocimiento.
     """
 
-    def __init__(self, documents: List[str], embeddings: Any):
+    def __init__(self, documents: List[str] | Path, embeddings: Any):
         """
         Vectoriza y los almacena los documentos.
 
         Args:
-            documents (List[str]): cadenas de texto que componen la base de conocimiento.
+            documents (List[str] | Path): cadenas de texto que componen la base de conocimiento o Path del archivo de texto en el que está almacenada.
             embeddings: modelo para vectorizar los documentos.
 
         Raises:
-            ValueError: si no se pasa ningún documento.
+            ValueError: si hay algún error con los parámetros.
         """
-        self._documents = [str(doc) for doc in documents]
+        leidos = []
+
+        if isinstance(documents, Path):  # Si se pasa el Path de un archivo
+            if not documents.is_file():
+                raise ValueError(f"El archivo '{documents}' no existe.")
+
+            texto = documents.read_text(encoding="utf-8")
+
+            for documento in texto.split("\n\n"): # Separamos cada línea del documento
+                leidos.append(documento.strip())
+
+        elif isinstance(documents, list): # Si se pasa una lista de cadenas de texto
+            for documento in documents:
+                leidos.append(str(documento))
+
+        else:
+            raise ValueError(f"documents tiene que ser una List[str] o el Path del archivo del que leerlos y se ha pasado un {type(documents).__name__}.")
+
+        # Almcenamos los documentos no vacíos
+        self._documents = []
+        for documento in leidos:
+            if documento:
+                self._documents.append(documento)
+
         if not self._documents:
             raise ValueError("No se han pasado documents al tratar de inicializar la KnowledgeBase.")
 
