@@ -1,7 +1,7 @@
 """
 En este archivo se definen los tipos de enrutadores del grafo. Los grupos son:
-- Enrutadores de entrada: deciden a qué nodo llega el mensaje del usuario (make_flow_entry_router y make_intent_router).
-- Enrutadores de salida: deciden a qué nodo se redirige el flujo de ejecución tras un nodo (make_flow_router y make_simple_router).
+- Enrutador de entrada: decide a qué nodo llega el mensaje del usuario (make_flow_entry_router).
+- Enrutadores de salida: deciden a qué nodo se redirige el flujo de ejecución tras un nodo (make_flow_router, make_simple_router y make_intent_router).
 """
 
 from __future__ import annotations
@@ -16,10 +16,10 @@ from .nodes import ChatbotNode
 
 # TODO pensar como hacer menus para que el usuario decida que acción tomar (como un intent router pero algorítmico)
 # ------------------------------------------------------
-# Enrutadores de entrada
+# Enrutador de entrada
 # ------------------------------------------------------
 
-def make_flow_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Callable: # TODO revisar si esto es necesario
+def make_flow_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Callable:
     """
     Siguiendo el patrón Factory, es el builder que crea el enrutador de tipo "flow".
 
@@ -49,78 +49,6 @@ def make_flow_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Calla
             actual = actual_node.goto
 
         return actual # Se llega aquí si se ha detectado un bucle
-
-    return router
-
-
-def find_pending_node(nodes_dict: Dict[str, Any], state) -> str:
-    """
-    Busca el nodo desde el que se debe inciar el flujo de ejecución.
-
-    Args:
-        nodes_dict (Dict[str, Any]): diccionario con todos los nodos registrados.
-        state: estado del chatbot.
-
-    Returns:
-        str: nombre del nodo desde el que se debe inciar (si devuelve la cadena vacía se sigue desde el inicio).
-    """
-    name = state.get("resume")
-    node = nodes_dict.get(name)
-
-    # Sólo se acepta si es un nodo con requisitos sin cumplir
-    if not isinstance(node, ChatbotNode) or not node.required_fields:
-        return ""
-
-    for campo in node.required_fields:
-        if not state.get(campo):
-            return name
-
-    return ""
-
-def make_intent_router(
-    llm: BaseChatModel,
-    intents: Dict[str, str],
-    prompt: str,
-    nodes_dict: Dict[str, Any] = {},
-) -> Callable:
-    """
-    Siguiendo el patrón Factory, es el builder que crea el enrutador de tipo "intent basado en un LLM".
-    Si hay un nodo en resume el mensaje va directo al nodo que lo dejó pendiente sin pasar por el LLM.
-
-    Args:
-        llm (BaseChatModel): modelo con el que se clasifica la intención.
-        intents (Dict[str, str]): opciones de intención en formato {intención: nodo}.
-        prompt (str): prompt que explica su rol al LLM y cada categoría.
-        nodes_dict (Dict[str, Any]): diccionario con todos los nodos registrados.
-
-    Returns:
-        Callable: enrutador listo para usarlo en un conditional edge desde START.
-    """
-    intent_names = tuple(intents)
-
-    # Se hace una clase de pydantic para estructurar la salida del router (así el LLM sólo puede responder con una de las intenciones)
-    tiposIntencion = create_model(
-        "tiposIntencion",
-        intent=(Literal[intent_names], Field(description="Categoría de la intención del cliente.")),
-        __doc__="Intención detectada en el último mensaje del cliente.",
-    )
-    llm_router = llm.with_structured_output(tiposIntencion)
-
-    def router(state):
-        # Si hay un nodo en resume el mensaje va directo al nodo que lo dejó pendiente sin pasar por el LLM
-        pendiente = find_pending_node(nodes_dict, state)
-        if pendiente:
-            return pendiente
-
-        router_prompt = [SystemMessage(content=prompt), state["messages"][-1]]
-
-        try:
-            intent = llm_router.invoke(router_prompt).intent # Se obtiene la intención con la que clasifica el LLM al mensaje
-        except Exception as e:
-            print(f"Error al clasificar la intención del mensaje: {e}")
-            intent = intent_names[0]
-        
-        return intents[intent] # Se devuelve el nodo asociado a la intención
 
     return router
 
@@ -191,5 +119,45 @@ def make_simple_router(goto: str, summarize_enabled: bool, threshold: int) -> Ca
             return "_summarize"
 
         return "END"
+
+    return router
+
+
+def make_intent_router(
+    llm: BaseChatModel,
+    intents: Dict[str, str],
+    prompt: str,
+) -> Callable:
+    """
+    Siguiendo el patrón Factory, es el builder que crea el enrutador que se usa después de un nodo de intención.
+
+    Args:
+        llm (BaseChatModel): modelo con el que se clasifica la intención.
+        intents (Dict[str, str]): opciones de intención en formato {intención: nodo}.
+        prompt (str): prompt que explica su rol al LLM y cada categoría.
+
+    Returns:
+        Callable: enrutador listo para usarlo en un conditional edge.
+    """
+    intent_names = tuple(intents)
+    
+    # Se hace una clase de pydantic para estructurar la salida del router (así el LLM sólo puede responder con una de las intenciones)
+    tiposIntencion = create_model(
+        "tiposIntencion",
+        intent=(Literal[intent_names], Field(description="Categoría de la intención del cliente.")),
+        __doc__="Intención detectada en el último mensaje del cliente.",
+    )
+    llm_router = llm.with_structured_output(tiposIntencion)
+
+    def router(state):
+        router_prompt = [SystemMessage(content=prompt), state["messages"][-1]]
+
+        try:
+            intent = llm_router.invoke(router_prompt).intent # Se obtiene la intención con la que clasifica el LLM al mensaje
+        except Exception as e:
+            print(f"Error al clasificar la intención del mensaje: {e}")
+            intent = intent_names[0]
+        
+        return intents[intent] # Se devuelve el nodo asociado a la intención
 
     return router

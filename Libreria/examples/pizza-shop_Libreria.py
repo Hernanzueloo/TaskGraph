@@ -131,7 +131,6 @@ bot = (
         action=mensaje_place_order,   # Función definida arriba que construye el mensaje a partir del estado
         resets={"order": False, "pizza_size": None, "topping": None, "drink": None}, # Campos del estado que se van a resetear al salir del nodo
     )
-    .with_flow_router()                             # El mensaje del usuario se manda al primer nodo que le falten required_fields
     .with_sqlite_memory("pizza_shop_memory.sqlite") # Hay persistencia de mensajes basándose en SQLite
     .build()
 )

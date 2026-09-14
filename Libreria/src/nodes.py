@@ -2,6 +2,7 @@
 En este archivo se definen los tipos de nodo que puede tener un chatbot. Los tipos son:
 - ChatbotNode: basado en un LLM, puede tener herramientas.
 - ActionNode: ejecuta una acción y devuelve un mensaje a partir del estado y reinicia los campos que se le indiquen.
+- IntentNode: clasifica la intención del último mensaje del usuario con un LLM y redirige el flujo de ejecución.
 - SummaryNode: si los resúmenes están activados, se crea automáticamente y es el encargado de resumir la conversación.
 """
 
@@ -85,6 +86,31 @@ class ActionNode:
         self.resets = dict(resets)
 
         self.goto = goto
+
+
+class IntentNode:
+    """
+    Descripción del nodo que clasifica la intención del último mensaje del usuario con un LLM y redirige el flujo de ejecución.
+
+    Attributes:
+        name (str): nombre del nodo dentro del grafo.
+        intents (Dict[str, str]): opciones de intención en formato {valor que devuelve el enrutador: nodo al que lleva}.
+        prompt (str): prompt que explica su rol al LLM y cada categoría.
+        goto (str): siempre vacío, porque el destino lo elige el enrutador de intención entre los nodos de intents.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        intents: Dict[str, str],
+        prompt: str,
+    ):
+        self.name = name
+
+        self.intents = dict(intents)
+
+        self.prompt = prompt
+        self.goto = ""
 
 
 # ------------------------------------------------------
@@ -193,6 +219,20 @@ def make_action_node(action_node: ActionNode) -> Callable:
             cambios["messages"] = [mensaje]
 
         return cambios
+
+    return node
+
+
+def make_intent_node() -> Callable:
+    """
+    Siguiendo el patrón Factory, es el builder que crea un IntentNode.
+
+    Returns:
+        Callable: nodo listo para añadirlo al grafo.
+    """
+
+    def node(state):
+        return {}
 
     return node
 

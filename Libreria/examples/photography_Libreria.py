@@ -149,7 +149,6 @@ bot = (
             "Tu función es ayudar a los clientes a pedir cita para una sesión, dar estimaciones de precios y responder a problemas relacionados con la tienda.\n"
             "Si te saludan, da la bienvenida a la tienda, explica que estamos especializados en fotografías para galerías de arte y pregunta en qué puedes ayudar.\n\n"
         ),
-        entry=True,
     )
     .add_chatbot_node(
         "chatbot_QandA_node",
@@ -202,7 +201,8 @@ bot = (
         action=estimar_precio,
         resets={"media": None, "number_artworks": None, "type_artworks": None},
     )
-    .with_intent_router( # TODO poder hacer un intent router en medio del grafo
+    .add_intent_node(
+        "intent_node",
         intents={
             "QA": "chatbot_QandA_node",
             "appointment": "get_info_call_appointment",
@@ -219,6 +219,7 @@ bot = (
             "- unknown: no encaja claramente en ninguna de las anteriores (saludos, mensajes ambiguos, etc.)."
         ),
         # Si el cliente había dejado un flujo a medias, la librería lo retoma sola sin volver a preguntarle al LLM
+        entry=True,  # Se pone como nodo de entrada para que se enruten los mensajes del usuario por intención
     )
     .with_sqlite_memory("photography_memory.sqlite")  # Hay persistencia de mensajes basándose en SQLite
     .build()

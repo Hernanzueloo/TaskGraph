@@ -17,7 +17,7 @@ from langgraph.prebuilt import ToolNode
 
 from .bot import TaskBot
 from .knowledge import KnowledgeBase
-from .nodes import ActionNode, ChatbotNode, make_action_node, make_chatbot_node, make_summarizer_node
+from .nodes import ActionNode, ChatbotNode, IntentNode, make_action_node, make_chatbot_node, make_intent_node, make_summarizer_node
 from .routers import make_flow_entry_router, make_flow_router, make_intent_router, make_simple_router
 from .state import FIXED_FIELDS, build_state_schema
 from .tools import STATE_FIELD_KEY
@@ -96,8 +96,6 @@ class TaskBotBuilder:
         self._nodes: Dict[str, Any] = {}                        # Nodos almacenados en el orden en el que se han añadido.
         self._state_fields: List[str] = []                      # Campos extra para añadir a la memoria (aparte de messages, summary y resume).
         self._entry_node = ""                                   # Nodo al que se redirigen los mensajes del usuario.
-        self._entry_mode = "node"                               # Forma de enrutar la entrada (puede ser node, flow o intent).
-        self._intent_config: Dict[str, Any] = {}                # Configuración del intent router.
 
         # Almacenamos las características de la memoria
         self._summarize_enabled = False                         # Por defecto no se resumen mensajes.
@@ -233,34 +231,27 @@ class TaskBotBuilder:
         ), entry)
         return self
 
-    # ------------------------------------------------------
-    # Enrutadores de entrada
-    # ------------------------------------------------------
-
-    def with_flow_router(self) -> "TaskBotBuilder":
-        """
-        El mensaje del usuario se redirige al primer nodo del flujo que todavía tenga algo que rellenar.
-        """
-        self._entry_mode = "flow"
-        return self
-
-    def with_intent_router(
+    def add_intent_node(
         self,
+        name: str,
         intents: Dict[str, str],
         prompt: str = "Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.",
+        entry: bool = False,
     ) -> "TaskBotBuilder":
         """
-        Primero revisa si hay algún nodo en resume, y si no el LLM clasifica la intención del usuario y redirige el mensaje.
+        Añade un nodo que primero revisa si hay algún nodo en resume, y si no el LLM clasifica la intención del usuario y redirige el flujo de ejecución.
 
         Args:
+            name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni pueden empezar por "_".
             intents: opciones de intención en formato {intención: nodo}.
             prompt: prompt que explica su rol al LLM y cada categoría.
+            entry: indica si el nodo es el punto de entrada del chatbot.
         """
-        self._entry_mode = "intent"
-        self._intent_config = {
-            "intents": dict(intents),
-            "prompt": prompt,
-        }
+        self._register_node(IntentNode(
+            name=name,
+            intents=intents,
+            prompt=prompt,
+        ), entry)
         return self
 
     # ------------------------------------------------------
@@ -326,9 +317,9 @@ class TaskBotBuilder:
             if isinstance(node, ActionNode):
                 self._check_fields(node.resets, f"resets del nodo '{name}'")
 
-        # Se comprueba que el intent router apunte a nodos registrados
-        if self._entry_mode == "intent":
-            self._validate_intents()
+            # Se comprueba que el nodo intent apunte a nodos registrados
+            if isinstance(node, IntentNode):
+                self._validate_intents(node)
 
     def _check_fields(self, fields, contexto: str) -> None:
         """
@@ -351,16 +342,14 @@ class TaskBotBuilder:
             if campo is not None:
                 self._check_fields([campo], f"la tool '{herramienta.name}' del nodo '{node_name}'")
 
-    def _validate_intents(self) -> None:
+    def _validate_intents(self, node: IntentNode) -> None:
         """
-        Comprueba que el intent router esté bien definido.
+        Comprueba que un nodo de intención esté bien definido.
         """
-        intents = self._intent_config["intents"]
+        if not node.intents:
+            raise ValueError(f"El nodo de intención '{node.name}' no tiene intenciones resgistradas.")
 
-        if not intents:
-            raise ValueError("El intent router no tiene intenciones resgistradas.")
-
-        for intent, nodo in intents.items():
+        for intent, nodo in node.intents.items():
             if nodo not in self._nodes:
                 raise ValueError(f"'{intent}' redirige al nodo '{nodo}' que no está registrado.")
 
@@ -386,6 +375,9 @@ class TaskBotBuilder:
                     graph_builder.add_node(f"_tools_{name}", ToolNode(tools=node.tools))
                     graph_builder.add_edge(f"_tools_{name}", name) # Tras una tool se redirige el flujo al nodo que la llamó
 
+            elif isinstance(node, IntentNode):
+                graph_builder.add_node(name, make_intent_node())
+
             else:
                 graph_builder.add_node(name, make_action_node(node))
 
@@ -399,6 +391,10 @@ class TaskBotBuilder:
         Añade al grafo las aristas de salida de cada nodo.
         """
         for name, node in self._nodes.items():
+            if isinstance(node, IntentNode):
+                self._add_intent_edges(graph_builder, node)
+                continue
+
             routes = {"END": END} # Posibles destinos del enrutador del nodo
             if self._summarize_enabled:
                 routes["_summarize"] = "_summarize"
@@ -425,34 +421,26 @@ class TaskBotBuilder:
             else:
                 graph_builder.add_edge(name, END)
 
+    def _add_intent_edges(self, graph_builder: StateGraph, node: IntentNode) -> None:
+        """
+        Añade al grafo las aristas de salida de un nodo intent.
+        """
+        destinos = {} # Diccionario con el formato {valor que devuelve el enrutador: nodo al que lleva}
+        for nodo in node.intents.values():
+            destinos[nodo] = nodo
+
+        graph_builder.add_conditional_edges(
+            node.name,
+            make_intent_router(self._llm, node.intents, node.prompt),
+            destinos,
+        )
+
     def _add_entry(self, graph_builder: StateGraph) -> None:
         """
-        Crea el enrutador de entrada del tipo que se haya elegido.
+        Crea el enrutador de entrada que busca el primer nodo del flujo que tenga required_fields sin rellenar.
         """
         dict_nodos = {} # Diccionario con el formato {valor que devuelve el enrutador: nodo al que lleva}
         for name in self._nodes:
             dict_nodos[name] = name
 
-        if self._entry_mode == "flow":
-            graph_builder.add_conditional_edges(START, make_flow_entry_router(self._nodes, self._entry_node), dict_nodos)
-        elif self._entry_mode == "intent":
-            intents = self._intent_config["intents"]
-
-            destinos = {nodo: nodo for nodo in intents.values()} # Diccionario con el formato {valor que devuelve el enrutador: nodo al que lleva}
-            for name, node in self._nodes.items():
-                if isinstance(node, ChatbotNode) and node.required_fields:
-                    destinos[name] = name
-
-            graph_builder.add_conditional_edges(
-                START,
-                make_intent_router(
-                    self._llm,
-                    intents,
-                    self._intent_config["prompt"],
-                    self._nodes,
-                ),
-                destinos,
-            )
-            
-        else: # Si no hay enrutador, se redirigen lo mensajes del usuario al no de entrada
-            graph_builder.add_edge(START, self._entry_node)
+        graph_builder.add_conditional_edges(START, make_flow_entry_router(self._nodes, self._entry_node), dict_nodos)
