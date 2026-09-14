@@ -135,7 +135,7 @@ bot = (
         model="gpt-4o-mini",
         provider="openai",  # Se puede pasar la API Key de forma explícita con api_key="...", si no, se coge del .env
     )
-    .with_state(
+    .with_state( # TODO definir tipos de datos de los campos del state (o añadir una descripción para que un LLM lo valide)
         # Campos del flujo para reservar una cita
         "name",                     # nombre del cliente.
         "phone_number",             # número de teléfono del cliente.
@@ -147,7 +147,7 @@ bot = (
         "number_artworks",          # número de obras de arte.
         "type_artworks",            # tipo de obras de arte.
     )
-    .add_chatbot_node(
+    .add_chatbot_node( # TODO pensar si tendría sentido añadir paths para agrupar los nodos
         "chatbot_node",
         prompt=(
             "Eres un chatbot de una tienda de fotografía llamad ArtClicks, especializada en fotografías para galerías de arte. \n"
@@ -208,7 +208,7 @@ bot = (
         action=estimar_precio,
         resets={"media": None, "number_artworks": None, "type_artworks": None},
     )
-    .with_intent_router(
+    .with_intent_router( # TODO poder hacer un intent router en medio del grafo
         intents={
             "QA": "chatbot_QandA_node",
             "appointment": "get_info_call_appointment",
