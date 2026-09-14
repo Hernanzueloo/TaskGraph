@@ -86,13 +86,7 @@ guardar_type_artworks = tool_save(
 embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2") #TODO cambiar a un modelo de OpenAI (de momento hago el embedding en local porque no tengo permiso para acceder a un embedding de OpenAI)
 
 FAQs = KnowledgeBase(
-    [
-        "Pregunta: ¿Qué horario tenéis?\nRespuesta: Realizamos sesiones fotográficas artísticas tanto en exteriores como en nuestro estudio del SoHo. Estamos abiertos de lunes a viernes, de 9:00 a 17:00.",
-        "Pregunta: ¿Dónde está la tienda?\nRespuesta: La tienda está en el SoHo, en el número 14 de Wooster Street.",
-        "Pregunta: Habladme de vuestro portfolio, ¿en qué proyectos importantes habéis trabajado?\nRespuesta: Recientemente hemos trabajado en grandes proyectos de digitalización in situ para el Taller del Prado, en Madrid (España), y el Museo de Arte del Centro Cultural Eduardo León Jiménez, en Santiago (República Dominicana).",
-        "Pregunta: ¿Cobráis por hora o por número de fotos?\nRespuesta: Cobramos 200 $ por hora.",
-        "Pregunta: ¿En qué soportes trabajáis?\nRespuesta: Principalmente en fotografías, pero también en vídeo y en renderización virtual/3D.",
-    ],
+    Path("photography_FAQs.txt"),
     embeddings_model,
 ) 
 
