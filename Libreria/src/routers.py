@@ -1,7 +1,7 @@
 """
 En este archivo se definen los tipos de enrutadores del grafo. Los grupos son:
 - Enrutador de entrada: decide a qué nodo llega el mensaje del usuario (make_flow_entry_router).
-- Enrutadores de salida: deciden a qué nodo se redirige el flujo de ejecución tras un nodo (make_flow_router, make_simple_router y make_intent_router).
+- Enrutadores de salida: deciden a qué nodo se redirige el flujo de ejecución tras un nodo (make_flow_router y make_intent_router).
 """
 
 from __future__ import annotations
@@ -57,12 +57,12 @@ def make_flow_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Calla
 # Enrutadores de salida
 # ------------------------------------------------------
 
-def make_flow_router(chatbot_node: ChatbotNode, summarize_enabled: bool, threshold: int) -> Callable:
+def make_flow_router(node: Any, summarize_enabled: bool, threshold: int) -> Callable:
     """
-    Siguiendo el patrón Factory, es el builder que crea el enrutador que se usa después de un nodo chatbot. Prioriza el uso de tools.
+    Siguiendo el patrón Factory, es el builder que crea el enrutador que se usa después de un nodo chatbot o de acción. Prioriza el uso de tools.
 
     Args:
-        chatbot_node (ChatbotNode): nodo origen.
+        node (Any): nodo origen.
         summarize_enabled (bool): True si y sólo si los resúmenes están activados.
         threshold (int): número de mensajes mínimo para resumir.
 
@@ -73,47 +73,21 @@ def make_flow_router(chatbot_node: ChatbotNode, summarize_enabled: bool, thresho
     def router(state):
         last = state["messages"][-1]
 
-        # Si en el último mensaje se llama se llama a una herramienta (prioridad máxima) 
-        if chatbot_node.tools and getattr(last, "tool_calls", None):
-            return f"_tools_{chatbot_node.name}"
+        # Si en el último mensaje se llama a una herramienta (prioridad máxima)
+        if getattr(node, "tools", None) and getattr(last, "tool_calls", None):
+            return f"_tools_{node.name}"
 
         # Comprobamos si todos los requisitos están cumplidos
         requisitos_cumplidos = True
-        for campo in chatbot_node.required_fields:
+        for campo in getattr(node, "required_fields", []):
             valor_campo = state.get(campo)
             if not valor_campo: # Comprueba si la condición está cumplida
                 requisitos_cumplidos = False
                 break
 
         # Si los requisitos están cumplidos, se va al goto del nodo
-        if chatbot_node.goto and requisitos_cumplidos:
-            return chatbot_node.goto
-
-        # Si hace falta resumir se resume y si no, se acaba el flujo de ejecución
-        if summarize_enabled and len(state["messages"]) > threshold:
-            return "_summarize"
-
-        return "END"
-
-    return router
-
-
-def make_simple_router(goto: str, summarize_enabled: bool, threshold: int) -> Callable:
-    """
-    Siguiendo el patrón Factory, es el builder que crea un enrutador simple (siempre al mismo nodo).
-
-    Args:
-        goto (str): nodo al que se redirige el flujo de ejecución (si está vacío se acaba el flujo de ejecución).
-        summarize_enabled (bool): True si y sólo si los resúmenes están activados.
-        threshold (int): número de mensajes mínimo para resumir.
-
-    Returns:
-        Callable: enrutador listo para usarlo en un conditional edge.
-    """
-
-    def router(state):
-        if goto:
-            return goto
+        if node.goto and requisitos_cumplidos:
+            return node.goto
 
         # Si hace falta resumir se resume y si no, se acaba el flujo de ejecución
         if summarize_enabled and len(state["messages"]) > threshold:

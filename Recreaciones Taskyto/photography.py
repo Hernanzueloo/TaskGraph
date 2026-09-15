@@ -418,7 +418,7 @@ def route_info_call_appointment(state: State):
 
     last_message = state["messages"][-1]
     
-    if getattr(last_message, "tool_calls", None): # TODO 1 definir una tool que pueda ejecutar SQL y otra que use tavily (para conectarse a internet)
+    if getattr(last_message, "tool_calls", None):
         return "tools_node_info_call_appointment"
 
     if state.get("pedir_cita") == True and state.get("name") != None and state.get("phone_number") != None and state.get("email") != None and state.get("date") != None:

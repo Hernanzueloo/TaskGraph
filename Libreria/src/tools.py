@@ -2,7 +2,7 @@
 Vuelve a exportar el decorador @tool de LangGraph para que el usuario lo pueda importar desde esta libreria personalizada
 en lugar de tener que usar el de LangGraph (se puede hacer "from src import tool").
 
-También define tool_save y tool_set que son tools para escribir en el estado del chatbot, y tool_sql que es una tool para ejecutar un comando SQL en una base de datos SQLite.
+También define tool_save y tool_set que son tools para escribir en el estado del chatbot, tool_sql que es una tool para ejecutar un comando SQL en una base de datos SQLite y tool_search que es una tool para buscar información en internet con Tavily.
 """
 
 from __future__ import annotations
@@ -17,13 +17,16 @@ from langgraph.types import Command
 from pydantic import Field, create_model
 
 
-__all__ = ["tool", "tool_save", "tool_set", "tool_sql", "STATE_FIELD_KEY"]
+__all__ = ["tool", "tool_save", "tool_set", "tool_sql", "tool_search", "STATE_FIELD_KEY"]
 
 # Clave con la que las herramientas creadas aquí anotan qué campo del estado escriben (el builder la usa para validar)
 STATE_FIELD_KEY = "taskbot_state_field"
 
 # Comandos que puede ejecutar una tool_sql
 VALID_SQL_COMMANDS = ("SELECT", "INSERT", "UPDATE", "DELETE")
+
+# Número máximo de resultados impuesto por Tavily que puede devolver una tool_search
+MAX_SEARCH_RESULTS = 20
 
 
 # ------------------------------------------------------
@@ -190,6 +193,73 @@ def tool_sql(
 
     return StructuredTool.from_function(
         func=_ejecutar_SQL,
+        name=name,
+        description=description,
+        args_schema=args_schema,
+    )
+
+
+def tool_search(
+    description: str,
+    name: str,
+    max_results: int = 3,
+    include_domains: List[str] = [],
+) -> BaseTool:
+    """
+    Siguiendo el patrón Factory, es el builder que crea la tool para buscar información en internet con Tavily.
+    En la variable de entorno TAVILY_API_KEY hay que tener una API Key de Tavily.
+
+    Args:
+        description (str): descripción de la herramienta para que el LLM sepa usarla.
+        name (str): nombre de la herramienta.
+        max_results (int): número de páginas que se devuelven como máximo.
+        include_domains (List[str]): si no se deja vacía, la búsqueda se limita a esos dominios.
+
+    Returns:
+        BaseTool: herramienta lista para añadirla a un nodo.
+    """
+    error_msg = "" # Mensaje de error
+    # Comprobamos que el número de páginas pedidas esté entre 1 y MAX_SEARCH_RESULTS
+    if not 1 <= max_results <= MAX_SEARCH_RESULTS:
+        error_msg = f"Error: max_results tiene que estar entre 1 y {MAX_SEARCH_RESULTS}."
+
+    # Se pone el import aquí para que sólo sea necesario tener la librería instalada si se usa esta tool
+    from tavily import TavilyClient
+
+    cliente_tavily = TavilyClient() # Lee la API Key de la variable de entorno TAVILY_API_KEY
+
+    # Definimos el esquema de argumentos de la herramienta
+    args_schema = create_model(
+        f"{name}_args",
+        busqueda=(str, Field(description="Consulta que se va a buscar en internet.")),
+    )
+
+    def _buscar(busqueda: str) -> str:
+        if error_msg: # Si hay algún error con max_results
+            return error_msg
+
+        try:
+            respuesta = cliente_tavily.search(
+                busqueda,
+                max_results=max_results,
+                include_domains=include_domains,
+            )
+
+            # Guardamos el título, enlace y fragmento relevante de cada página
+            paginas = []
+            for pagina in respuesta["results"]:
+                paginas.append(f"Título: {pagina['title']}\nURL: {pagina['url']}\nContenido: {pagina['content']}")
+
+            if not paginas: # Si no se ha encontrado ninguna página para la búsqueda dada
+                return f"No se ha encontrado ninguna página para: {busqueda}."
+
+            return "\n\n".join(paginas)
+
+        except Exception as e:
+            return f"Error al buscar en internet: {str(e)}"
+
+    return StructuredTool.from_function(
+        func=_buscar,
         name=name,
         description=description,
         args_schema=args_schema,

@@ -1,6 +1,7 @@
 """
 Construye un chatbot virtualmente igual al definido en chatbot_restaurante.py.
 la intención es demostrar que la librería taskbot permite definir agentes simples de una manera mucho más sencilla y compacta.
+Además, se le ha añadido tool_search para buscar información en internet.
 """
 
 import sqlite3
@@ -9,14 +10,14 @@ from pathlib import Path
 # Añadimos a los PATHs del sistema la carpeta Libreria para poder importar la clases y funciones necesarias
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src import TaskBotBuilder, tool, tool_sql
+from src import TaskBotBuilder, tool, tool_sql, tool_search
 from src.debug import revisar_memoria # Para revisar la memoria en fases de desarrollo
 
 
 # ------------------------------------------------------
 # DEFINIMOS LAS TOOLS
 # ------------------------------------------------------
-# Las consultas a la base de datos se definen con tool_sql, que devuelve las filas sin procesarlas (es el LLM el que las interpreta)
+# Las consultas a la base de datos se definen con tool_sql, que devuelve las filas sin procesarlas
 
 consultar_disponibilidad = tool_sql(
     Path("restaurante.db"),
@@ -86,13 +87,24 @@ sugerir_proxima_disponibilidad = tool_sql(
     name="sugerir_proxima_disponibilidad",
 )
 
+# Las búsquedas en internet se definen con tool_search, que devuelve el título, enlace y fragmento relevante de cada página
+
+buscar_internet = tool_search(
+    (
+        "Busca información en internet. "
+        "Úsala para saber en qué fecha y hora estamos, y para averiguar qué eventos hay en España un día concreto."
+    ),
+    name="buscar_internet",
+    max_results=3,
+)
+
 # ---------------------------------------------------------------------------
 # Definición del chatbot a través del patrón Factory
 # ---------------------------------------------------------------------------
 bot = (
     TaskBotBuilder(
-        model="openai/gpt-oss-120b",
-        provider="groq", # Se puede pasar la API Key de forma explícita con api_key="...", si no, se coge del .env
+        model="gpt-4o-mini",
+        provider="openai", # Se puede pasar la API Key de forma explícita con api_key="...", si no, se coge del .env
     )
     .add_chatbot_node(
         name="chatbot",
@@ -103,7 +115,9 @@ bot = (
             "- Sé siempre cordial, profesional, claro y servicial.\n"
             "- Habla de manera natural y cercana en español.\n"
             "- Las herramientas sugerir_proxima_disponibilidad y consultar_disponibilidad devuelven el resultado de las consultas sin procesar (por ejemplo [('2026-09-02', '14:30', 4)]). "
-            "NUNCA se las enseñes al cliente: interprétalas y explícalas en lenguaje natural.\n\n"
+            "NUNCA se las enseñes al cliente: interprétalas y explícalas en lenguaje natural.\n"
+            "- La herramienta buscar_internet devuelve el título, el enlace y un fragmento de cada página encontrada. "
+            "NUNCA le devuelvas los enlaces al cliente: resume en lenguaje natural lo que hayas encontrado.\n\n"
             "REGLAS OBLIGATORIAS DE FUNCIONAMIENTO:\n"
             "1. CONSULTA PREVIA OBLIGATORIA:\n"
             "   - NUNCA inventes, asumas o confirmes disponibilidad por tu cuenta.\n"
@@ -123,10 +137,22 @@ bot = (
             "   - Si el cliente no sabe qué fecha/hora elegir, usa directamente 'sugerir_proxima_disponibilidad'.\n"
             "   - 'sugerir_proxima_disponibilidad' devuelve hasta 5 filas con la fecha, la hora y la capacidad de cada mesa libre: "
             "ofrécele esas opciones al cliente, y si la lista viene vacía dile que ahora mismo no queda ninguna mesa libre en el sistema.\n\n"
-            "5. MANEJO DE ERRORES:\n"
+            "5. FECHA Y HORA ACTUALES:\n"
+            "   - No sabes en qué día ni a qué hora estamos, así que NUNCA te los inventes.\n"
+            "   - Cuando los necesites (por ejemplo si el cliente dice 'mañana', 'este sábado' o 'esta semana'), "
+            "llama a 'buscar_internet' preguntando qué día y qué hora es hoy en España.\n"
+            "   - Si la búsqueda no lo deja claro, pídele al cliente la fecha exacta en lugar de suponerla.\n\n"
+            "6. EXPLICAR POR QUÉ NO HAY DISPONIBILIDAD:\n"
+            "   - Cuando 'consultar_disponibilidad' devuelva una lista vacía, llama también a 'buscar_internet' "
+            "para ver qué hay en España ese día o esa semana: partidos, conciertos, festivos, ferias, puentes ...\n"
+            "   - Con lo que devuelva la búsqueda, ofrécele al cliente una hipótesis de por qué ese día está tan solicitado "
+            "(por ejemplo: 'ese sábado juega el Real Madrid en casa, así que puede que por eso se hayan llenado las mesas').\n"
+            "   - Habla SIEMPRE en condicional: es una suposición tuya a partir de lo que has encontrado, no un dato del restaurante.\n"
+            "   - Si la búsqueda no devuelve nada relacionado con esa fecha, no inventes un motivo: ofrécele las alternativas y ya está.\n\n"
+            "7. MANEJO DE ERRORES:\n"
             "   - Si una herramienta devuelve un error, comunícaselo al usuario con amabilidad y sin mostrar detalles técnicos."
         ),
-        tools=[consultar_disponibilidad, realizar_reserva, sugerir_proxima_disponibilidad], # Se puede añadir revisar_memoria si se quiere ver la memoria
+        tools=[consultar_disponibilidad, realizar_reserva, sugerir_proxima_disponibilidad, buscar_internet], # Se puede añadir revisar_memoria si se quiere ver la memoria
     )
     .with_summarization(threshold=6, keep=2) # Si hay más de 6 mensajes guardados se resumen los 4 primeros y se dejan los 2 últimos
     .with_sqlite_memory("chat_memory.sqlite") # Hay persistencia de mensajes basándose en SQLite
@@ -134,5 +160,5 @@ bot = (
 )
 
 if __name__ == "__main__":
-    bot.draw("chatbot_restaurante_Libreria_graph.png")   # Hacemos el diagrama de la estructura del sistema
+    bot.draw("chatbot_restaurante_Libreria_graph.png")   # Hacemos el diagrama de la estructura del sistema TODO 1 revisar porque en el grafo de start no sólo se va a intent_node
     bot.chat(console=True, thread_id="cliente_sesion_001")

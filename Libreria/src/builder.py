@@ -18,7 +18,7 @@ from langgraph.prebuilt import ToolNode
 from .bot import TaskBot
 from .knowledge import KnowledgeBase
 from .nodes import ActionNode, ChatbotNode, IntentNode, make_action_node, make_chatbot_node, make_intent_node, make_summarizer_node
-from .routers import make_flow_entry_router, make_flow_router, make_intent_router, make_simple_router
+from .routers import make_flow_entry_router, make_flow_router, make_intent_router
 from .state import FIXED_FIELDS, build_state_schema
 from .tools import STATE_FIELD_KEY
 
@@ -414,22 +414,17 @@ class TaskBotBuilder:
             if node.goto:
                 routes[node.goto] = node.goto
 
-            if isinstance(node, ChatbotNode):
-                if node.tools:
-                    routes[f"_tools_{name}"] = f"_tools_{name}"
+            if isinstance(node, ChatbotNode) and node.tools:
+                routes[f"_tools_{name}"] = f"_tools_{name}"
 
+            # Los nodos chatbot siempre necesitan enrutador y los de acción sólo si los resúmenes están activados
+            if isinstance(node, ChatbotNode) or self._summarize_enabled:
                 graph_builder.add_conditional_edges(
                     name,
                     make_flow_router(node, self._summarize_enabled, self._summarize_threshold),
                     routes,
                 )
-            elif self._summarize_enabled: # Aristas de nodos sin LLM
-                graph_builder.add_conditional_edges(
-                    name,
-                    make_simple_router(node.goto, self._summarize_enabled, self._summarize_threshold),
-                    routes,
-                )
-            elif node.goto:
+            elif node.goto: # Aristas de nodos sin LLM ni resúmenes
                 graph_builder.add_edge(name, node.goto)
             else:
                 graph_builder.add_edge(name, END)
