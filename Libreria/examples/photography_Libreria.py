@@ -83,7 +83,7 @@ guardar_type_artworks = tool_save(
 # Base de conocimiento con las FAQs (RAG)
 # ------------------------------------------------------
 # Almacenamos las FAQS en una estructura de datos vectorial + embedding
-embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2") #TODO cambiar a un modelo de OpenAI (de momento hago el embedding en local porque no tengo permiso para acceder a un embedding de OpenAI)
+embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2") #TODO 1 cambiar a un modelo de OpenAI (de momento hago el embedding en local porque no tengo permiso para acceder a un embedding de OpenAI)
 
 FAQs = KnowledgeBase(
     Path("photography_FAQs.txt"),

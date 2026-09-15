@@ -20,7 +20,7 @@ from .knowledge import KnowledgeBase
 # ------------------------------------------------------
 # Definición de los nodos 
 # ------------------------------------------------------
-# TODO hacer un nodo sin estructura fija a definir por el usuario
+# TODO 1 hacer un nodo sin estructura fija a definir por el usuario
 class ChatbotNode:
     """
     Descripción del nodo que conversa con el usuario apoyándose en un LLM, puede tener herramientas.

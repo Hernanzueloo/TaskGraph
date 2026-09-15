@@ -188,7 +188,7 @@ FAQs = [
 ]
 
 # Almacenamos las FAQS en una estructura de datos vectorial + embedding
-embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2") #TODO cambiar a un modelo de OpenAI (de momento hago el embedding en local porque no tengo permiso para acceder a un embedding de OpenAI)
+embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2") #TODO 1 cambiar a un modelo de OpenAI (de momento hago el embedding en local porque no tengo permiso para acceder a un embedding de OpenAI)
 vector_store_FAQs = InMemoryVectorStore(embeddings_model)
 vector_store_FAQs.add_texts(FAQs)
 
@@ -418,7 +418,7 @@ def route_info_call_appointment(state: State):
 
     last_message = state["messages"][-1]
     
-    if getattr(last_message, "tool_calls", None): # TODO definir una tool que pueda ejecutar SQL y otra que use tavily (para conectarse a internet)
+    if getattr(last_message, "tool_calls", None): # TODO 1 definir una tool que pueda ejecutar SQL y otra que use tavily (para conectarse a internet)
         return "tools_node_info_call_appointment"
 
     if state.get("pedir_cita") == True and state.get("name") != None and state.get("phone_number") != None and state.get("email") != None and state.get("date") != None:

@@ -16,7 +16,6 @@ from .nodes import ChatbotNode
 
 DEFAULT_INTENT = "_default" # Categoría interna que se devuelve cuando el LLM de un intent router no es capaz de clasificar un mensaje en una de las categorías dadas
 
-# TODO pensar como hacer menus para que el usuario decida que acción tomar (como un intent router pero algorítmico)
 # ------------------------------------------------------
 # Enrutador de entrada
 # ------------------------------------------------------
