@@ -2,11 +2,13 @@
 Vuelve a exportar el decorador @tool de LangGraph para que el usuario lo pueda importar desde esta libreria personalizada
 en lugar de tener que usar el de LangGraph (se puede hacer "from src import tool").
 
-También define tool_save y tool_set que son tools para escribir en el estado del chatbot.
+También define tool_save y tool_set que son tools para escribir en el estado del chatbot, y tool_sql que es una tool para ejecutar un comando SQL en una base de datos SQLite.
 """
 
 from __future__ import annotations
 
+import sqlite3
+from pathlib import Path
 from typing import Annotated, Any, Callable, List, Optional, Union
 
 from langchain_core.messages import ToolMessage
@@ -15,16 +17,19 @@ from langgraph.types import Command
 from pydantic import Field, create_model
 
 
-__all__ = ["tool", "tool_save", "tool_set", "STATE_FIELD_KEY"]
+__all__ = ["tool", "tool_save", "tool_set", "tool_sql", "STATE_FIELD_KEY"]
 
 # Clave con la que las herramientas creadas aquí anotan qué campo del estado escriben (el builder la usa para validar)
 STATE_FIELD_KEY = "taskbot_state_field"
+
+# Comandos que puede ejecutar una tool_sql
+VALID_SQL_COMMANDS = ("SELECT", "INSERT", "UPDATE", "DELETE")
 
 
 # ------------------------------------------------------
 # Definición de las funciones builder
 # ------------------------------------------------------
-# TODO permitir tools personalizadas (o hacer más como la que ejecuta comandos en bases de datos)
+# TODO permitir tools personalizadas
 def tool_save(
     field: str,
     description: str,
@@ -120,4 +125,72 @@ def tool_set(
         description=description,
         args_schema=args_schema,
         metadata={STATE_FIELD_KEY: field},
+    )
+
+
+def tool_sql(
+    database: Path,
+    query: str,
+    variables: List[str],
+    description: str,
+    name: str,
+    rows: int = 5,
+) -> BaseTool:
+    """
+    Siguiendo el patrón Factory, es el builder que crea la tool para ejecutar un comando SQL (de tipo SELECT, INSERT, UPDATE o DELETE) en una base de datos SQLite.
+    Sólo devuelve el resultado del comando.
+
+    Args:
+        database (Path): archivo de la base de datos SQLite sobre la que se ejecuta el comando.
+        query (str): comando de SQL que se va a ejecutar con un "?" por cada variable.
+        variables (List[str]): nombres en orden de las variables del comando que se van a sustituir por los "?".
+        description (str): descripción de la herramienta para que el LLM sepa usarla.
+        name (str): nombre de la herramienta.
+        rows (int): número de filas del resultado que se devuelven como máximo (sólo si query es un SELECT).
+
+    Returns:
+        BaseTool: herramienta lista para añadirla a un nodo.
+    """
+    error_msg = "" # Mensaje de error
+    # Comprobamos que el comando sea del tipo permitido
+    command = query.strip()
+    if not command.upper().startswith(VALID_SQL_COMMANDS):
+        error_msg = f"Error: la query no es de estos tipos: {', '.join(VALID_SQL_COMMANDS)}."
+
+    # Definimos el esquema de argumentos de la herramienta
+    valor_variables = {}
+    for variable in variables:
+        valor_variables[variable] = (str, Field(description=f"Valor de '{variable}' para la query."))
+
+    args_schema = create_model(f"{name}_args", **valor_variables)
+
+    def _ejecutar_SQL(**argumentos: str) -> str:
+        if error_msg: # Si hay algún error con el comando
+            return error_msg
+
+        valores_vars = tuple(argumentos[variable] for variable in variables) # El orden de los valores en valores_vars es en el que se pasaron las variables
+
+        try:
+            conexion = sqlite3.connect(database)
+            cursor = conexion.cursor()
+
+            cursor.execute(command, valores_vars)
+
+            if command.upper().startswith("SELECT"): # Si es un SELECT se devuelve el resultado
+                resultado = str(cursor.fetchmany(rows))
+            else: # Si no es un SELECT se devuelven cuántas filas han cambiado
+                conexion.commit()
+                resultado = f"Comando ejecutado, se han modificado {cursor.rowcount} fila(s)."
+
+            conexion.close()
+            return resultado
+
+        except Exception as e:
+            return f"Error al ejecutar el comando: {str(e)}"
+
+    return StructuredTool.from_function(
+        func=_ejecutar_SQL,
+        name=name,
+        description=description,
+        args_schema=args_schema,
     )

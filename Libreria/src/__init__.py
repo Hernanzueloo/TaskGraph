@@ -6,7 +6,7 @@ Este archivo sirve para hacer que la carpeta src sea un archivo importable y es 
 from .bot import TaskBot
 from .builder import TaskBotBuilder
 from .knowledge import KnowledgeBase
-from .tools import tool, tool_save, tool_set
+from .tools import tool, tool_save, tool_set, tool_sql
 
-__all__ = ["TaskBot", "TaskBotBuilder", "KnowledgeBase", "tool", "tool_save", "tool_set"] #Lista de lo que se importa al hacer "from src import *"
+__all__ = ["TaskBot", "TaskBotBuilder", "KnowledgeBase", "tool", "tool_save", "tool_set", "tool_sql"] #Lista de lo que se importa al hacer "from src import *"
 __version__ = "0.2.0"
