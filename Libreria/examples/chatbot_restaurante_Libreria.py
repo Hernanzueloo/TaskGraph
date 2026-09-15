@@ -160,5 +160,5 @@ bot = (
 )
 
 if __name__ == "__main__":
-    bot.draw("chatbot_restaurante_Libreria_graph.png")   # Hacemos el diagrama de la estructura del sistema TODO 1 revisar porque en el grafo de start no sólo se va a intent_node
+    bot.draw("chatbot_restaurante_Libreria_graph.png")   # Hacemos el diagrama de la estructura del sistema
     bot.chat(console=True, thread_id="cliente_sesion_001")

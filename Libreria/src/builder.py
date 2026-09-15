@@ -18,7 +18,7 @@ from langgraph.prebuilt import ToolNode
 from .bot import TaskBot
 from .knowledge import KnowledgeBase
 from .nodes import ActionNode, ChatbotNode, IntentNode, make_action_node, make_chatbot_node, make_intent_node, make_summarizer_node
-from .routers import make_flow_entry_router, make_flow_router, make_intent_router
+from .routers import make_entry_router, make_flow_router, make_intent_router
 from .state import FIXED_FIELDS, build_state_schema
 from .tools import STATE_FIELD_KEY
 
@@ -135,7 +135,17 @@ class TaskBotBuilder:
         Args:
             threshold: número de mensajes a partir del cual se empieza a resumir.
             keep: número de mensajes que se mantienen en memoria tras resumir (si es mayor o igual que threshold no se resumirá).
+
+        Raises:
+            ValueError: si keep es negativo o no es menor que threshold.
         """
+        # Con menos de 1 mensaje de margen se resumiría en todos los turnos, así que equivale a no activar los resúmenes
+        if threshold < 1 or keep >= threshold:
+            self._summarize_enabled = False
+            return self
+
+        if keep < 0:
+            raise ValueError(f"keep ({keep}) no puede ser negativo.")
 
         self._summarize_enabled = True
         self._summarize_threshold = threshold
@@ -186,11 +196,14 @@ class TaskBotBuilder:
             entry: para que el nodo sea el noo de entrada del chatbot.
 
         Raises:
-            ValueError: si el nodo declara required_fields pero no goto, porque entonces nunca avanzaría.
+            ValueError: si el nodo declara required_fields pero no goto, porque entonces nunca avanzaría, o si pide que su base de conocimiento devuelva menos de un documento.
         """
         # Pedir campos sin decir el goto (error de definición)
         if required_fields and not goto:
             raise ValueError(f"El nodo '{name}' declara required_fields pero no goto.")
+
+        if knowledge is not None and knowledge_top_k < 1:
+            raise ValueError(f"El nodo '{name}' pide que su base de conocimiento devuelva {knowledge_top_k} documentos.")
 
         self._register_node(ChatbotNode(
             name=name,
@@ -285,7 +298,7 @@ class TaskBotBuilder:
         # Añadimos los nodos
         self._add_nodes(graph_builder)
         self._add_edges(graph_builder)
-        self._add_entry(graph_builder)
+        self._add_entry_router(graph_builder)
 
         # Compilamos el grafo añadiendo el gestor de persistencia y lo devolvemos en un objeto TaskBot
         compiled = graph_builder.compile(checkpointer=self._checkpointer)
@@ -299,6 +312,9 @@ class TaskBotBuilder:
         """
         Registra un nodo y define el nodo de entrada del chatbot.
         """
+        if not node.name:
+            raise ValueError("El nombre del nodo está vacío.")
+
         if node.name.startswith("_"):
             raise ValueError(f"El nombre de nodo '{node.name}' no es válido porque empieza por '_'.")
 
@@ -329,17 +345,25 @@ class TaskBotBuilder:
 
     def _check_fields(self, fields, contexto: str) -> None:
         """
-        Comprueba que los fields estén registrados en el estado (resume vale siempre, porque lo declara la propia librería).
+        Comprueba que los fields estén registrados en el estado (resume vale siempre, porque lo declara la propia librería, pero messages y summary los gestiona ella y no se pueden tocar).
         """
         for campo in fields:
-            if campo not in FIXED_FIELDS and campo not in self._state_fields:
+            if campo in FIXED_FIELDS and campo != "resume":
+                raise ValueError(f"El campo '{campo}' de {contexto} está reservado.")
+
+            if campo != "resume" and campo not in self._state_fields:
                 raise ValueError(f"El campo '{campo}' de {contexto} no está declarado. ")
 
     def _check_tools(self, tools: List[BaseTool], node_name: str) -> None:
         """
-        Comprueba que los fields en los que escriben las tools estén registrados.
+        Comprueba que no haya dos tools con el mismo nombre y que los fields en los que escriben estén registrados.
         """
+        nombres = []
         for herramienta in tools:
+            if herramienta.name in nombres:
+                raise ValueError(f"El nodo '{node_name}' tiene dos tools llamadas '{herramienta.name}'.")
+            nombres.append(herramienta.name)
+
             metadata = herramienta.metadata
             if not metadata:
                 metadata = {}
@@ -443,7 +467,7 @@ class TaskBotBuilder:
             destinos,
         )
 
-    def _add_entry(self, graph_builder: StateGraph) -> None:
+    def _add_entry_router(self, graph_builder: StateGraph) -> None:
         """
         Crea el enrutador de entrada que busca el primer nodo del flujo que tenga required_fields sin rellenar.
         """
@@ -451,4 +475,4 @@ class TaskBotBuilder:
         for name in self._nodes:
             dict_nodos[name] = name
 
-        graph_builder.add_conditional_edges(START, make_flow_entry_router(self._nodes, self._entry_node), dict_nodos)
+        graph_builder.add_conditional_edges(START, make_entry_router(self._nodes, self._entry_node), dict_nodos)

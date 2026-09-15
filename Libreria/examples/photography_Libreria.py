@@ -8,7 +8,7 @@ from pathlib import Path
 # Añadimos a los PATHs del sistema la carpeta Libreria para poder importar la clases y funciones necesarias
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from langchain_community.embeddings import FastEmbedEmbeddings
+from langchain_huggingface import HuggingFaceEndpointEmbeddings
 
 from src import KnowledgeBase, TaskBotBuilder, tool_save
 
@@ -83,7 +83,7 @@ guardar_type_artworks = tool_save(
 # Base de conocimiento con las FAQs (RAG)
 # ------------------------------------------------------
 # Almacenamos las FAQS en una estructura de datos vectorial + embedding
-embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2") #TODO 1 cambiar a un modelo de OpenAI (de momento hago el embedding en local porque no tengo permiso para acceder a un embedding de OpenAI)
+embeddings_model = HuggingFaceEndpointEmbeddings(model="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", task="feature-extraction")  #TODO 1 cambiar a un modelo de OpenAI (de momento se hace así porque no tengo permiso para acceder a un embedding de OpenAI)
 
 FAQs = KnowledgeBase(
     Path("photography_FAQs.txt"),

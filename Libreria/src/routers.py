@@ -1,6 +1,6 @@
 """
 En este archivo se definen los tipos de enrutadores del grafo. Los grupos son:
-- Enrutador de entrada: decide a qué nodo llega el mensaje del usuario (make_flow_entry_router).
+- Enrutador de entrada: decide a qué nodo llega el mensaje del usuario (make_entry_router).
 - Enrutadores de salida: deciden a qué nodo se redirige el flujo de ejecución tras un nodo (make_flow_router y make_intent_router).
 """
 
@@ -20,9 +20,9 @@ DEFAULT_INTENT = "_default" # Categoría interna que se devuelve cuando el LLM d
 # Enrutador de entrada
 # ------------------------------------------------------
 
-def make_flow_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Callable:
+def make_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Callable:
     """
-    Siguiendo el patrón Factory, es el builder que crea el enrutador de tipo "flow".
+    Siguiendo el patrón Factory, es el builder que crea el enrutador de entrada que busca el primer nodo del flujo sin required_fields completo.
 
     Args:
         nodes_dict (Dict[str, Any]): diccionario con todos los nodos registrados.
