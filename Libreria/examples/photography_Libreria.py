@@ -207,18 +207,17 @@ bot = (
             "QA": "chatbot_QandA_node",
             "appointment": "get_info_call_appointment",
             "price_estimate": "chatbot_session_details_node",
-            "unknown": "chatbot_node",
         },
+        default="chatbot_node",
         prompt=(
             "Eres el encargado de identificar la intención de un cliente de ArtClicks, una tienda de fotografía "
             "especializada en fotografías para galerías de arte (también ofrece vídeo y renderizado 3D).\n"
             "Clasifica ÚNICAMENTE el último mensaje del cliente en una de estas categorías:\n"
             "- QA: pregunta general sobre la tienda (horarios, ubicación, portfolio, precios generales, soportes de trabajo, etc.).\n"
             "- appointment: quiere pedir, cambiar o cancelar una cita para una sesión.\n"
-            "- price_estimate: quiere una estimación de precio para un trabajo concreto.\n"
-            "- unknown: no encaja claramente en ninguna de las anteriores (saludos, mensajes ambiguos, etc.)."
+            "- price_estimate: quiere una estimación de precio para un trabajo concreto."
         ),
-        # Si el cliente había dejado un flujo a medias, la librería lo retoma sola sin volver a preguntarle al LLM
+        sticky_intentions=["appointment", "price_estimate"], # Se indican las intenciones que necesitan varios mensajes del usuario (para mantener el proceso entre distintos mensajes del usuario)
         entry=True,  # Se pone como nodo de entrada para que se enruten los mensajes del usuario por intención
     )
     .with_sqlite_memory("photography_memory.sqlite")  # Hay persistencia de mensajes basándose en SQLite

@@ -235,7 +235,9 @@ class TaskBotBuilder:
         self,
         name: str,
         intents: Dict[str, str],
+        default: str,
         prompt: str = "Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.",
+        sticky_intentions: List[str] = [],
         entry: bool = False,
     ) -> "TaskBotBuilder":
         """
@@ -244,13 +246,17 @@ class TaskBotBuilder:
         Args:
             name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni pueden empezar por "_".
             intents: opciones de intención en formato {intención: nodo}.
+            default: nodo al que se mandan los mensajes si el LLM no consigue identificar una intención de las dadas y no hay un sticky_intention guardado.
             prompt: prompt que explica su rol al LLM y cada categoría.
+            sticky_intentions: intenciones que el enrutador recuerda para mantener el proceso entre distintos mensajes del usuario.
             entry: indica si el nodo es el punto de entrada del chatbot.
         """
         self._register_node(IntentNode(
             name=name,
             intents=intents,
+            default=default,
             prompt=prompt,
+            sticky_intentions=sticky_intentions,
         ), entry)
         return self
 
@@ -353,6 +359,13 @@ class TaskBotBuilder:
             if nodo not in self._nodes:
                 raise ValueError(f"'{intent}' redirige al nodo '{nodo}' que no está registrado.")
 
+        if node.default not in self._nodes:
+            raise ValueError(f"El nodo por defecto '{node.default}' del enrutador de intención '{node.name}' no está registrado.")
+
+        for intent in node.sticky_intentions:
+            if intent not in node.intents:
+                raise ValueError(f"'{intent}' está en sticky_intentions del enrutador de intención '{node.name}' pero no está en intents.")
+
     def _bind_tools(self, tools: List[BaseTool], parallel_tool_calls: bool) -> BaseChatModel:
         """
         Vincula las tools a un LLM.
@@ -426,12 +439,12 @@ class TaskBotBuilder:
         Añade al grafo las aristas de salida de un nodo intent.
         """
         destinos = {} # Diccionario con el formato {valor que devuelve el enrutador: nodo al que lleva}
-        for nodo in node.intents.values():
+        for nodo in list(node.intents.values()) + [node.default]:
             destinos[nodo] = nodo
 
         graph_builder.add_conditional_edges(
             node.name,
-            make_intent_router(self._llm, node.intents, node.prompt),
+            make_intent_router(self._llm, node.intents, node.default, node.prompt, node.sticky_intentions),
             destinos,
         )
 

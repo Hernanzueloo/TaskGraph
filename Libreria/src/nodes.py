@@ -95,7 +95,9 @@ class IntentNode:
     Attributes:
         name (str): nombre del nodo dentro del grafo.
         intents (Dict[str, str]): opciones de intención en formato {valor que devuelve el enrutador: nodo al que lleva}.
+        default (str): nodo al que se mandan los mensajes si el LLM no consigue identificar una intención de las dadas y no hay un sticky_intention guardado.
         prompt (str): prompt que explica su rol al LLM y cada categoría.
+        sticky_intentions (List[str]): intenciones que el enrutador recuerda para mantener el proceso entre distintos mensajes del usuario.
         goto (str): siempre vacío, porque el destino lo elige el enrutador de intención entre los nodos de intents.
     """
 
@@ -103,12 +105,16 @@ class IntentNode:
         self,
         name: str,
         intents: Dict[str, str],
+        default: str,
         prompt: str,
+        sticky_intentions: List[str] = [],
     ):
         self.name = name
 
         self.intents = dict(intents)
+        self.sticky_intentions = list(sticky_intentions)
 
+        self.default = default
         self.prompt = prompt
         self.goto = ""
 
