@@ -9,6 +9,42 @@ from typing import Any, List
 
 from langchain_core.vectorstores import InMemoryVectorStore
 
+def get_embeddings_model(provider: str = "openai", model: str = "") -> Any:
+    """
+    Devuelve el modelo de embeddings indicado para la KnowledgeBase.
+    Si se usa openai o huggingface hay que tener la API Key guardada en la variable de entorno adecuada.
+
+    Args:
+        provider (str): nombre del proveedor (soportados openai, local y huggingface).
+        model (str): nombre del modelo de embeddings (hay uno por defecto).
+
+    Returns:
+        Any: modelo de embeddings inicializado.
+
+    Raises:
+        ValueError: si el proveedor no está soportado.
+    """
+    provider = provider.lower()
+    if provider == "openai": # Se saca la API Key de la variable de entorno OPENAI_API_KEY
+        from langchain_openai import OpenAIEmbeddings
+        if not model:
+            model = "text-embedding-3-small"
+        return OpenAIEmbeddings(model=model)
+    
+    elif provider == "local": # Se calculan en local y no necesita API Key
+        from langchain_community.embeddings import FastEmbedEmbeddings
+        if not model:
+            model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+        return FastEmbedEmbeddings(model_name=model)
+    
+    elif provider == "huggingface": # Se saca la API Key de la variable de entorno HUGGINGFACEHUB_API_TOKEN
+        from langchain_huggingface import HuggingFaceEndpointEmbeddings
+        if not model:
+            model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+        return HuggingFaceEndpointEmbeddings(model=model, task="feature-extraction")
+
+    raise ValueError(f"'{provider}' no soportado como proveedor de embeddings. ")
+
 
 class KnowledgeBase:
     """
