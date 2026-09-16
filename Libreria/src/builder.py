@@ -20,7 +20,6 @@ from .knowledge import KnowledgeBase
 from .nodes import ActionNode, ChatbotNode, IntentNode, make_action_node, make_chatbot_node, make_intent_node, make_summarizer_node
 from .routers import make_entry_router, make_flow_router, make_intent_router
 from .state import FIXED_FIELDS, build_state_schema
-from .tools import STATE_FIELD_KEY
 
 load_dotenv()  # Lo usamos para cargar la API Key desde el archivo .env
 
@@ -290,7 +289,7 @@ class TaskBotBuilder:
         if not self._nodes:
             raise ValueError("El chatbot no tiene nodos.")
 
-        self._validate()
+        self._validate() # Se comprueba si hay algún error básico en la definición del chatbot
 
         # Indicamos que la estructura State es la que usaremos de memoria entre nodos
         graph_builder = StateGraph(build_state_schema(self._state_fields))
@@ -325,25 +324,25 @@ class TaskBotBuilder:
 
     def _validate(self) -> None:
         """
-        Comprueba que la definición del chatbot sea correcta.
+        Comprueba si hay algún error básico en la definición del chatbot.
         """
         for name, node in self._nodes.items():
             if node.goto and node.goto not in self._nodes:  # Se comprueba que todos los saltos apunten a un nodo registrado
                 raise ValueError(f"El nodo '{name}' salta a '{node.goto}', que no está declarado.")
 
-            if isinstance(node, ChatbotNode): # Se comprueba que los fields y las tools que usa el nodo estén registrados
-                self._check_fields(node.required_fields, f"required_fields del nodo '{name}'")
-                self._check_fields(node.sets, f"sets del nodo '{name}'")
-                self._check_tools(node.tools, name)
+            if isinstance(node, ChatbotNode): # Se comprueba que los fields del nodo estén registrados y que no repita el nombre de ninguna tool
+                self._check_reg_fields(node.required_fields, f"required_fields del nodo '{name}'")
+                self._check_reg_fields(node.sets, f"sets del nodo '{name}'")
+                self._check_dup_name_tools(node.tools, name)
 
             if isinstance(node, ActionNode):
-                self._check_fields(node.resets, f"resets del nodo '{name}'")
+                self._check_reg_fields(node.resets, f"resets del nodo '{name}'")
 
             # Se comprueba que el nodo intent apunte a nodos registrados
             if isinstance(node, IntentNode):
-                self._validate_intents(node)
+                self._check_intent_node(node)
 
-    def _check_fields(self, fields, contexto: str) -> None:
+    def _check_reg_fields(self, fields, contexto: str) -> None:
         """
         Comprueba que los fields estén registrados en el estado (resume vale siempre, porque lo declara la propia librería, pero messages y summary los gestiona ella y no se pueden tocar).
         """
@@ -354,9 +353,9 @@ class TaskBotBuilder:
             if campo != "resume" and campo not in self._state_fields:
                 raise ValueError(f"El campo '{campo}' de {contexto} no está declarado. ")
 
-    def _check_tools(self, tools: List[BaseTool], node_name: str) -> None:
+    def _check_dup_name_tools(self, tools: List[BaseTool], node_name: str) -> None:
         """
-        Comprueba que no haya dos tools con el mismo nombre y que los fields en los que escriben estén registrados.
+        Comprueba que no haya dos tools con el mismo nombre.
         """
         nombres = []
         for herramienta in tools:
@@ -364,15 +363,7 @@ class TaskBotBuilder:
                 raise ValueError(f"El nodo '{node_name}' tiene dos tools llamadas '{herramienta.name}'.")
             nombres.append(herramienta.name)
 
-            metadata = herramienta.metadata
-            if not metadata:
-                metadata = {}
-
-            campo = metadata.get(STATE_FIELD_KEY)
-            if campo is not None:
-                self._check_fields([campo], f"la tool '{herramienta.name}' del nodo '{node_name}'")
-
-    def _validate_intents(self, node: IntentNode) -> None:
+    def _check_intent_node(self, node: IntentNode) -> None:
         """
         Comprueba que un nodo de intención esté bien definido.
         """
@@ -390,22 +381,18 @@ class TaskBotBuilder:
             if intent not in node.intents:
                 raise ValueError(f"'{intent}' está en sticky_intentions del enrutador de intención '{node.name}' pero no está en intents.")
 
-    def _bind_tools(self, tools: List[BaseTool], parallel_tool_calls: bool) -> BaseChatModel:
-        """
-        Vincula las tools a un LLM.
-        """
-        if not tools:
-            return self._llm
-
-        return self._llm.bind_tools(tools, parallel_tool_calls=parallel_tool_calls)
-
     def _add_nodes(self, graph_builder: StateGraph) -> None:
         """
         Añade los nodos al grafo.
         """
         for name, node in self._nodes.items():
             if isinstance(node, ChatbotNode):
-                graph_builder.add_node(name, make_chatbot_node(node, self._bind_tools(node.tools, node.parallel_tool_calls)))
+                # Se vinculan las tools del nodo a su LLM
+                llm = self._llm
+                if node.tools:
+                    llm = self._llm.bind_tools(node.tools, parallel_tool_calls=node.parallel_tool_calls)
+
+                graph_builder.add_node(name, make_chatbot_node(node, llm))
 
                 # Si un nodo tiene tools, se crea el nodo necesario y se añade al grafo
                 if node.tools:

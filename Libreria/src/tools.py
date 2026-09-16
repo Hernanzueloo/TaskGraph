@@ -2,25 +2,24 @@
 Vuelve a exportar el decorador @tool de LangGraph para que el usuario lo pueda importar desde esta libreria personalizada
 en lugar de tener que usar el de LangGraph (se puede hacer "from src import tool").
 
-También define tool_save y tool_set que son tools para escribir en el estado del chatbot, tool_sql que es una tool para ejecutar un comando SQL en una base de datos SQLite y tool_search que es una tool para buscar información en internet con Tavily.
+También define tool_save y tool_set que son tools para escribir en el estado del chatbot, tool_sql que es una tool para ejecutar un comando SQL en una base de datos SQLite, tool_search que es una tool para buscar información en internet con Tavily y tool_custom que permite al usuario definir una tool personalizada.
 """
 
 from __future__ import annotations
 
+import inspect
 import sqlite3
 from pathlib import Path
 from typing import Annotated, Any, Callable, List, Optional, Union
 
 from langchain_core.messages import ToolMessage
 from langchain_core.tools import BaseTool, InjectedToolCallId, StructuredTool, tool
+from langgraph.prebuilt import InjectedState
 from langgraph.types import Command
 from pydantic import Field, create_model
 
 
-__all__ = ["tool", "tool_save", "tool_set", "tool_sql", "tool_search", "STATE_FIELD_KEY"]
-
-# Clave con la que las herramientas creadas aquí anotan qué campo del estado escriben (el builder la usa para validar)
-STATE_FIELD_KEY = "taskbot_state_field"
+__all__ = ["tool", "tool_save", "tool_set", "tool_sql", "tool_search", "tool_custom"]
 
 # Comandos que puede ejecutar una tool_sql
 VALID_SQL_COMMANDS = ("SELECT", "INSERT", "UPDATE", "DELETE")
@@ -32,7 +31,6 @@ MAX_SEARCH_RESULTS = 20
 # ------------------------------------------------------
 # Definición de las funciones builder
 # ------------------------------------------------------
-# TODO permitir tools personalizadas
 def tool_save(
     field: str,
     description: str,
@@ -85,7 +83,6 @@ def tool_save(
         name=name,
         description=description,
         args_schema=args_schema,
-        metadata={STATE_FIELD_KEY: field},
     )
 
 
@@ -127,7 +124,6 @@ def tool_set(
         name=name,
         description=description,
         args_schema=args_schema,
-        metadata={STATE_FIELD_KEY: field},
     )
 
 
@@ -161,11 +157,11 @@ def tool_sql(
         error_msg = f"Error: la query no es de estos tipos: {', '.join(VALID_SQL_COMMANDS)}."
 
     # Definimos el esquema de argumentos de la herramienta
-    valor_variables = {}
+    args_dict = {}
     for variable in variables:
-        valor_variables[variable] = (str, Field(description=f"Valor de '{variable}' para la query."))
+        args_dict[variable] = (str, Field(description=f"Valor de '{variable}' para la query."))
 
-    args_schema = create_model(f"{name}_args", **valor_variables)
+    args_schema = create_model(f"{name}_args", **args_dict)
 
     def _ejecutar_SQL(**argumentos: str) -> str:
         if error_msg: # Si hay algún error con el comando
@@ -260,6 +256,71 @@ def tool_search(
 
     return StructuredTool.from_function(
         func=_buscar,
+        name=name,
+        description=description,
+        args_schema=args_schema,
+    )
+
+
+def tool_custom(
+    func: Callable,
+    description: str,
+    name: str,
+    field: str = "",
+) -> BaseTool:
+    """
+    Siguiendo el patrón Factory, es el builder que crea una tool a partir de una función (los parámetros deben estar tipados).
+    Si la función declara un parámetro llamado "state" recibe el estado del chatbot.
+    func NO puede tener parámetros llamados "tool_call_id" ni "state".
+
+    Args:
+        func (Callable): función que ejecuta la herramienta.
+        description (str): descripción de la herramienta para que el LLM sepa usarla.
+        name (str): nombre de la herramienta.
+        field (str): nombre del campo del estado en el que se guarda el retorno de la función.
+
+    Returns:
+        BaseTool: herramienta lista para añadirla a un nodo.
+    """
+    args_dict = {}
+    usa_estado = False
+
+    for nombre, parametro in inspect.signature(func).parameters.items(): # Definimos el esquema de argumentos de la herramienta a partir de la firma de la función
+        if nombre == "state": # Comprobamos si se usa state como argumento
+            usa_estado = True
+            continue
+
+        tipo = parametro.annotation # Obtenemos el tipo del parámetro
+        args_dict[nombre] = (tipo, Field(description=f"Valor de '{nombre}' para la herramienta."))
+
+    if usa_estado:
+        args_dict["state"] = (Annotated[dict, InjectedState], Field(default=None)) # Se añade la anotación InjectedState al tipo de dato porque el estado lo inyecta LangGraph (no los rellena el LLM)
+
+    if field: # Guardamos el tool_call_id si se va a escribir en el estado
+        args_dict["tool_call_id"] = (Annotated[str, InjectedToolCallId], Field(default="")) # Se añade la anotación InjectedToolCallId al tipo de dato porque el tool_call_id lo inyecta LangGraph (no los rellena el LLM)
+
+    args_schema = create_model(f"{name}_args", **args_dict)
+
+    def _ejecutar(**argumentos: Any) -> Union[Command, str]:
+        tool_call_id = argumentos.pop("tool_call_id", "") # Se saca tool_call_id porque no es un argumento de func
+
+        try:
+            resultado = func(**argumentos)
+        except Exception as e:
+            return f"Error al ejecutar la herramienta: {str(e)}"
+
+        if not field: # Si no hay que escribir en el estado
+            return str(resultado)
+
+        # Se devuelve el comando para escribir en field
+        texto = f"Se ha guardado que '{field}' es {resultado}."
+        return Command(update={
+            field: resultado,
+            "messages": [ToolMessage(content=texto, tool_call_id=tool_call_id)],
+        })
+
+    return StructuredTool.from_function(
+        func=_ejecutar,
         name=name,
         description=description,
         args_schema=args_schema,

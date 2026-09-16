@@ -10,7 +10,7 @@ from pathlib import Path
 # Añadimos a los PATHs del sistema la carpeta Libreria para poder importar la clases y funciones necesarias
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src import TaskBotBuilder, tool, tool_sql, tool_search
+from src import TaskBotBuilder, tool_custom, tool_sql, tool_search
 from src.debug import revisar_memoria # Para revisar la memoria en fases de desarrollo
 
 
@@ -31,44 +31,57 @@ consultar_disponibilidad = tool_sql(
     name="consultar_disponibilidad",
 )
 
-@tool
-def realizar_reserva(nombre: str, fecha: str, hora: str, personas: int) -> str:
+# Como la función tiene 2 comandos SQL no se puede hacer con tool_sql y hay que hacerlo con tool_custom
+def realizar_reserva_func(nombre: str, fecha: str, hora: str, personas: int) -> str:
     """
     Registra una reserva a nombre de un cliente marcando la mesa como ocupada.
-    Formatos obligatorios: nombre, fecha (YYYY-MM-DD), hora (HH:MM) y número de personas.
+
+    Args:
+        nombre (str): nombre.
+        fecha (str): fecha (YYYY-MM-DD).
+        hora (str): hora (HH:MM).
+        personas (int): número de personas.
+
+    Returns:
+        str: mensaje con el resultado de la reserva.
     """
-    try:
-        conexion = sqlite3.connect("restaurante.db")
-        cursor = conexion.cursor()
-        
-        # Busca una mesa disponible para ese momento
-        cursor.execute(
-            "SELECT id FROM mesas WHERE fecha = ? AND hora = ? AND capacidad >= ? AND reservada = 0 LIMIT 1",
-            (fecha, hora, personas)
-        )
-        mesa = cursor.fetchone()
-        
-        if not mesa:
-            conexion.close()
-            return f"No se hizo la reserva porque no hay mesa libre para {personas} personas el {fecha} a las {hora}."
-        
-        mesa_id = mesa[0]
-        codigo_reserva = f"RES-{mesa_id}" # Define un código de reserva
-        
-        # Hace la reserva (marca la mesa como ocupada para ese momento y crear una nueva entrada con la reserva)
-        cursor.execute("UPDATE mesas SET reservada = 1 WHERE id = ?", (mesa_id,))
-        cursor.execute(
-            "INSERT INTO reservas (codigo, nombre, fecha, hora, personas) VALUES (?, ?, ?, ?, ?)",
-            (codigo_reserva, nombre, fecha, hora, personas)
-        )
-        
-        conexion.commit()
-        conexion.close()
-        
-        return f"Reserva realizada: Código {codigo_reserva} a nombre de {nombre} para {personas} personas el {fecha} a las {hora}."
+    conexion = sqlite3.connect("restaurante.db")
+    cursor = conexion.cursor()
+
+    # Busca una mesa disponible para ese momento
+    cursor.execute(
+        "SELECT id FROM mesas WHERE fecha = ? AND hora = ? AND capacidad >= ? AND reservada = 0 LIMIT 1",
+        (fecha, hora, personas)
+    )
+    mesa = cursor.fetchone()
     
-    except Exception as e:
-        return f"Error al hacer la reserva: {str(e)}"
+    if not mesa:
+        conexion.close()
+        return f"No se hizo la reserva porque no hay mesa libre para {personas} personas el {fecha} a las {hora}."
+
+    mesa_id = mesa[0]
+    codigo_reserva = f"RES-{mesa_id}" # Define un código de reserva
+
+    # Hace la reserva (marca la mesa como ocupada para ese momento y crear una nueva entrada con la reserva)
+    cursor.execute("UPDATE mesas SET reservada = 1 WHERE id = ?", (mesa_id,))
+    cursor.execute(
+        "INSERT INTO reservas (codigo, nombre, fecha, hora, personas) VALUES (?, ?, ?, ?, ?)",
+        (codigo_reserva, nombre, fecha, hora, personas)
+    )
+
+    conexion.commit()
+    conexion.close()
+
+    return f"Reserva realizada: Código {codigo_reserva} a nombre de {nombre} para {personas} personas el {fecha} a las {hora}."
+
+realizar_reserva = tool_custom(
+    realizar_reserva_func,
+    (
+        "Registra una reserva a nombre de un cliente marcando la mesa como ocupada."
+        "Formatos obligatorios: nombre, fecha (YYYY-MM-DD), hora (HH:MM) y número de personas."
+    ),
+    name="realizar_reserva",
+)
 
 sugerir_proxima_disponibilidad = tool_sql(
     Path("restaurante.db"),
