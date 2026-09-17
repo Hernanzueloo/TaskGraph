@@ -162,7 +162,7 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel) -> Callable
         # Si el nodo tiene base de conocimiento (RAG), buscamos los documentos relevantes + añadirlos al prompt
         if chatbot_node.knowledge is not None:
             # Se usa el último mensaje escrito por el usuario como consulta
-            consulta = None
+            consulta = None # TODO 1 hacer que el LLM construya la consulta
             for msg in messages:
                 if getattr(msg, "type", None) == "human" and isinstance(msg.content, str):
                     consulta = msg.content
