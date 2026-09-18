@@ -35,7 +35,7 @@ class TaskBot:
         console: bool = False,
         welcome_message: str = "Chatbot conectado.\n",
         exit_words: List[str] = ["salir", "exit"],  # TODO decidir si quiero dejar estas palabras de salida por defecto
-        show_names: bool = True,
+        show_names: bool = False,
     ) -> str:
         """
         Función para interactuar con el chatbot. 2 modos:
@@ -91,18 +91,6 @@ class TaskBot:
             str: resumen almacenado de la sesión.
         """
         return self.state(thread_id).get("summary", "")
-
-    def resume(self, thread_id: str = "default") -> str:
-        """
-        Devuelve el nodo al que se mandará el mensaje del usuario.
-
-        Args:
-            thread_id: Identificador de la sesión del usuario.
-
-        Returns:
-            str: nombre del nodo al que se mandará el mensaje del usuario.
-        """
-        return self.state(thread_id).get("resume", "")
 
     def state(self, thread_id: str = "default") -> Dict[str, Any]:
         """

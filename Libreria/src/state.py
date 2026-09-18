@@ -9,12 +9,12 @@ from typing import Annotated, Any, Dict, List
 from langgraph.graph.message import add_messages
 from typing_extensions import TypedDict
 
-FIXED_FIELDS = ("messages", "summary", "resume")  # Campos que la memoria tiene siempre (y el usuario no puede sobreescribir)
+FIXED_FIELDS = ("messages", "summary")  # Campos que la memoria tiene siempre (y el usuario no puede sobreescribir)
 
 
 def build_state_schema(fields: List[str]):
     """
-    Función para construir la estructura de memoria del chatbot. messages, summary y resume son campos fijos, y se añaden los campos extra del usuario.
+    Función para construir la estructura de memoria del chatbot. messages y summary son campos fijos, y se añaden los campos extra del usuario.
 
     Args:
         fields (List[str]): nombres de los campos extra.
@@ -25,7 +25,6 @@ def build_state_schema(fields: List[str]):
     fields_dict: Dict[str, Any] = {
         "messages": Annotated[list, add_messages],  # Historial de mensajes (se usa add_messages para que los nuevos mensajes se añadan al final).
         "summary": str,                             # Resumen de los mensajes (para ahorrar tokens).
-        "resume": str,                              # Nodo desde el que se va a retomar el flujo de ejecución.
     }
 
     # Añadimos los campos extra

@@ -93,7 +93,7 @@ class TaskBotBuilder:
 
         # Almacenamos las características del chatbot
         self._nodes: Dict[str, Any] = {}                        # Nodos almacenados en el orden en el que se han añadido.
-        self._state_fields: List[str] = []                      # Campos extra para añadir a la memoria (aparte de messages, summary y resume).
+        self._state_fields: List[str] = []                      # Campos extra para añadir a la memoria (aparte de messages y summary).
         self._entry_node = ""                                   # Nodo al que se redirigen los mensajes del usuario.
 
         # Almacenamos las características de la memoria
@@ -111,7 +111,7 @@ class TaskBotBuilder:
         """
         Añade los campos extra especificados a la memoria.
         
-        No puede haber 2 campos en memoria con el mismo nombre, ni se puede crear un campo extra llamado "messages", "summary" o "resume".
+        No puede haber 2 campos en memoria con el mismo nombre, ni se puede crear un campo extra llamado "messages" o "summary".
 
         Args:
             *fields: nombres de los campos extra.
@@ -188,7 +188,7 @@ class TaskBotBuilder:
             tools: lista de tools que puede usar el nodo.
             required_fields: campos del estado que tienen que estar rellenos para que se pase el flujo de ejecución a goto.
             goto: nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
-            sets: campos del estado en los que se guarda el valor dado al pasar por el nodo (se puede poner "resume", para elegir el nodo en el que continuará la conversación).
+            sets: campos del estado en los que se guarda el valor dado al pasar por el nodo.
             knowledge: base de conocimiento (RAG) sobre la que responder.
             knowledge_top_k: número de líneas que se recuperan de la base de conocimiento (RAG).
             parallel_tool_calls: si vale False el LLM no podrá llamar a varias tools en un mismo mensaje (si dos escribieran el mismo campo a la vez LangGraph lanzaría un InvalidUpdateError).
@@ -231,7 +231,7 @@ class TaskBotBuilder:
         Args:
             name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni pueden empezar por "_".
             action: función que recibe el estado ejecuta la acción definida y devuelve el texto con el que responde el nodo.
-            resets: con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo (se puede poner "resume", para elegir el nodo en el que continuará la conversación).
+            resets: con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo.
             goto: nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
             entry: para que el nodo sea el noo de entrada del chatbot.
         """
@@ -253,7 +253,7 @@ class TaskBotBuilder:
         entry: bool = False,
     ) -> "TaskBotBuilder":
         """
-        Añade un nodo que primero revisa si hay algún nodo en resume, y si no el LLM clasifica la intención del usuario y redirige el flujo de ejecución.
+        Añade un nodo en el que el LLM clasifica la intención del usuario y redirige el flujo de ejecución.
 
         Args:
             name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni pueden empezar por "_".
@@ -344,13 +344,13 @@ class TaskBotBuilder:
 
     def _check_reg_fields(self, fields, contexto: str) -> None:
         """
-        Comprueba que los fields estén registrados en el estado (resume vale siempre, porque lo declara la propia librería, pero messages y summary los gestiona ella y no se pueden tocar).
+        Comprueba que los fields estén registrados en el estado (messages y summary los gestiona la propia librería y no se pueden tocar).
         """
         for campo in fields:
-            if campo in FIXED_FIELDS and campo != "resume":
+            if campo in FIXED_FIELDS:
                 raise ValueError(f"El campo '{campo}' de {contexto} está reservado.")
 
-            if campo != "resume" and campo not in self._state_fields:
+            if campo not in self._state_fields:
                 raise ValueError(f"El campo '{campo}' de {contexto} no está declarado. ")
 
     def _check_dup_name_tools(self, tools: List[BaseTool], node_name: str) -> None:

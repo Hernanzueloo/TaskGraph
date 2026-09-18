@@ -190,14 +190,6 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel) -> Callable
         cambios = dict(chatbot_node.sets) # Diccionario de los campos del estado en los que hay que guardar el valor dado
         cambios["messages"] = [response]
 
-        # Se guarda el nodo si tiene requisitos (por si le faltara algo para poder continuar después)
-        if chatbot_node.required_fields:
-            pendiente = chatbot_node.name
-        else:
-            pendiente = ""
-
-        cambios.setdefault("resume", pendiente) # Se usa setdefault para priorizar si resume están en los sets del nodo
-
         return cambios
 
     return node
@@ -216,7 +208,6 @@ def make_action_node(action_node: ActionNode) -> Callable:
 
     def node(state):
         cambios = dict(action_node.resets)  # Diccionario de los campos del estado que hay que reiniciar
-        cambios.setdefault("resume", "")  # El nodo de acción indica que el proceso ha acabado (pero se prioriza el valor de los sets si estuviera resume)
 
         # Ejecutamos la acción del nodo y construimos el mensaje a partir de lo que haya en el estado
         contenido = action_node.action(state)
