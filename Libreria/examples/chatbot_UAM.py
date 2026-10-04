@@ -491,7 +491,7 @@ bot = (
         goto="hacer_reserva_sala_estudio",
     )
     .add_action_node( # TODO 1 volver nodos atrás (revisar con la tool revisar_memoria el flujo del grafo. Posiblemente cambiar el flow_router/entry_router o el prompt del bot chatbot_reserva_sala_estudio)
-        "hacer_reserva_sala_estudio", # TODO 1 ver como hacer que el enrutador olvide la sticky intention cuando el usuario diga que quiere salir del proceso
+        "hacer_reserva_sala_estudio",
         action=reservar_sala_estudio,
         resets={"id_sala": None, "dia": None, "hora_inicio": None, "hora_fin": None, "reserva_confirmada": None},
         clear_intent=["intent_node"], # Elimina la sticky intention de intent_node
@@ -535,7 +535,6 @@ bot = (
             "o '¿con un 11 entro en Ingeniería Informática?'.\n"
             "- reserva_sala_estudio: para obtener información y/o reservar de las salas de estudio, dar alguno de los datos de una reserva (el NIA, la sala, el día o la hora) o confirmarla.\n"
             "Los saludos, las despedidas, los agradecimientos y las preguntas sobre qué sabe hacer el asistente no son de ninguna de estas categorías.\n"
-            "Si el usuario expresa que quiere salir de algún proceso sin indicar claramente a cuál quiere cambiar, debes devolver la intención por defecto.\n"
             "Si el mensaje no encaja claramente en ninguna de las categorías no fuerces una, porque el sistema ya se encarga de mantener el proceso que estuviera en marcha."
         ),
         sticky_intentions=["reserva_sala_estudio"], # Se indican las intenciones que necesitan varios mensajes del usuario (para mantener el proceso entre distintos mensajes del usuario)

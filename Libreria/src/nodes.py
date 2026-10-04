@@ -18,7 +18,8 @@ from pydantic import Field, create_model
 from .knowledge import KnowledgeBase
 from .state import INTENT_PREFIX, PROCESS_PREFIX
 
-DEFAULT_INTENT = "_default"
+DEFAULT_INTENT = "_default" # Categoría interna que se devuelve cuando el intent router no puede identificar la intención del mensaje del usuario
+EXIT_INTENT = "_salir" # Categoría interna que se devuelve cuando el intent router detecta que el usuario quiere abandonar el proceso sticky en curso
 
 
 # ------------------------------------------------------
@@ -248,6 +249,13 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
     intent_names = tuple(intent_node.intents) + (DEFAULT_INTENT,) # Añadimos la categoría por defecto
     prompt = intent_node.prompt + f"\n- {DEFAULT_INTENT}: el mensaje no encaja claramente en ninguna de las categorías anteriores."
 
+    if intent_node.sticky_intentions: # Añadimos la categoría de salir de un proceso
+        intent_names += (EXIT_INTENT,)
+        prompt += (
+            f"\n- {EXIT_INTENT}: el usuario dice explícitamente que quiere dejar, cancelar o abandonar lo que estaba haciendo, sin pedir otra cosa. "
+            "Una respuesta negativa a una pregunta (por ejemplo 'no' o 'no quiero confirmarla') NO cuenta."
+        )
+
     # Se hace una clase de pydantic para estructurar la salida del LLM (así sólo puede responder con una de las intenciones)
     tiposIntencion = create_model(
         "tiposIntencion",
@@ -279,6 +287,8 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
             current_process = state.get(campo_proceso) or ""
             if intent in intent_node.sticky_intentions: # Se guarda si la intención es una sticky intention
                 current_process = intent
+            elif intent == EXIT_INTENT: # Se borra la sticky intention si el intent router devuelve EXIT_INTENT
+                current_process = ""
             elif intent == DEFAULT_INTENT and current_process: # Se sigue con la sticky intention guardada si no se ha identificado la intención
                 intent = current_process
             cambios[campo_proceso] = current_process
