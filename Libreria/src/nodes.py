@@ -8,13 +8,17 @@ En este archivo se definen los tipos de nodo que puede tener un chatbot. Los tip
 
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Literal, Optional
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, SystemMessage
 from langchain_core.tools import BaseTool
+from pydantic import Field, create_model
 
 from .knowledge import KnowledgeBase
+from .state import INTENT_PREFIX, PROCESS_PREFIX
+
+DEFAULT_INTENT = "_default"
 
 
 # ------------------------------------------------------
@@ -35,6 +39,7 @@ class ChatbotNode:
         knowledge (KnowledgeBase): base de conocimiento (RAG) sobre la que responder.
         knowledge_top_k (int): número de líneas que se recuperan de la base de conocimiento (RAG).
         parallel_tool_calls (bool): si vale False el LLM no podrá llamar a varias tools en un mismo mensaje (si dos escribieran el mismo campo a la vez LangGraph lanzaría un InvalidUpdateError).
+        clear_intent (List[str]): intent nodes cuyo proceso sticky se borra al llegar al nodo.
     """
 
     def __init__(
@@ -48,6 +53,7 @@ class ChatbotNode:
         knowledge: Optional[KnowledgeBase] = None,
         knowledge_top_k: int = 3,
         parallel_tool_calls: bool = True,
+        clear_intent: List[str] = [],
     ):
         self.name = name
         self.prompt = prompt
@@ -55,6 +61,7 @@ class ChatbotNode:
         self.tools = list(tools)
         self.required_fields = list(required_fields)
         self.sets = dict(sets)
+        self.clear_intent = list(clear_intent)
 
         self.goto = goto
         self.knowledge = knowledge
@@ -71,6 +78,7 @@ class ActionNode:
         action (Callable): función que recibe el estado, ejecuta la acción definida y devuelve el texto con el que responde el nodo.
         resets (Dict[str, Any]): con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo.
         goto (str): nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
+        clear_intent (List[str]): los intent nodes de los que se borra la sticky intention al llegar al nodo.
     """
 
     def __init__(
@@ -79,11 +87,13 @@ class ActionNode:
         action: Callable[[Dict[str, Any]], str] = lambda state: "",
         resets: Dict[str, Any] = {},
         goto: str = "",
+        clear_intent: List[str] = [],
     ):
         self.name = name
         self.action = action
 
         self.resets = dict(resets)
+        self.clear_intent = list(clear_intent)
 
         self.goto = goto
 
@@ -162,7 +172,7 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel) -> Callable
         # Si el nodo tiene base de conocimiento (RAG), buscamos los documentos relevantes + añadirlos al prompt
         if chatbot_node.knowledge is not None:
             # Se usa el último mensaje escrito por el usuario como consulta
-            consulta = None # TODO 1 hacer que el LLM construya la consulta
+            consulta = None # TODO 1 hacer que el LLM construya la consulta (con la variable que ahora se llama consulta darle a un LLM un prompt que sea: Eres un agente encargado de responder a la pregunta del usuario, para ello tienes un RAG y el usuario ha escrito lo siguiente: $consulta. Ahora, devuelve el texto que se usará para hacer la búsqueda semántica en el RAG)
             for msg in messages:
                 if getattr(msg, "type", None) == "human" and isinstance(msg.content, str):
                     consulta = msg.content
@@ -188,6 +198,8 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel) -> Callable
         response.response_metadata["bot_name"] = chatbot_node.name
 
         cambios = dict(chatbot_node.sets) # Diccionario de los campos del estado en los que hay que guardar el valor dado
+        for intent_node in chatbot_node.clear_intent: # Se borra la intención sticky de los intent nodes en clear_intent
+            cambios[f"{PROCESS_PREFIX}{intent_node}"] = ""
         cambios["messages"] = [response]
 
         return cambios
@@ -208,6 +220,8 @@ def make_action_node(action_node: ActionNode) -> Callable:
 
     def node(state):
         cambios = dict(action_node.resets)  # Diccionario de los campos del estado que hay que reiniciar
+        for intent_node in action_node.clear_intent: # Se borra la intención sticky de los intent nodes en clear_intent
+            cambios[f"{PROCESS_PREFIX}{intent_node}"] = ""
 
         # Ejecutamos la acción del nodo y construimos el mensaje a partir de lo que haya en el estado
         contenido = action_node.action(state)
@@ -220,16 +234,57 @@ def make_action_node(action_node: ActionNode) -> Callable:
     return node
 
 
-def make_intent_node() -> Callable:
+def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
     """
-    Siguiendo el patrón Factory, es el builder que crea un IntentNode.
+    Siguiendo el patrón Factory, es el builder que crea un IntentNode. Clasifica la intención y la guarda en el estado para que la lea su router.
+
+    Args:
+        intent_node (IntentNode): descripción del nodo que clasifica la intención del último mensaje del usuario.
+        llm (BaseChatModel): modelo con el que se clasifica la intención.
 
     Returns:
         Callable: nodo listo para añadirlo al grafo.
     """
+    intent_names = tuple(intent_node.intents) + (DEFAULT_INTENT,) # Añadimos la categoría por defecto
+    prompt = intent_node.prompt + f"\n- {DEFAULT_INTENT}: el mensaje no encaja claramente en ninguna de las categorías anteriores."
+
+    # Se hace una clase de pydantic para estructurar la salida del LLM (así sólo puede responder con una de las intenciones)
+    tiposIntencion = create_model(
+        "tiposIntencion",
+        intent=(Literal[intent_names], Field(description="Categoría de la intención del cliente.")),
+        __doc__="Intención detectada en el último mensaje del cliente.",
+    )
+    llm_router = llm.with_structured_output(tiposIntencion)
+
+    campo_intencion = f"{INTENT_PREFIX}{intent_node.name}" # Campo del state que se guarda la intención del mensaje
+    campo_proceso = f"{PROCESS_PREFIX}{intent_node.name}"  # Campo del state que guarda la sticky intention
 
     def node(state):
-        return {}
+        user_msg = state["messages"][-1]
+        for mensaje in reversed(state["messages"]): # Se busca el último mensaje del usuario
+            if isinstance(mensaje, HumanMessage):
+                user_msg = mensaje
+                break
+
+        router_prompt = [SystemMessage(content=prompt), user_msg]
+
+        try:
+            intent = llm_router.invoke(router_prompt).intent # Se obtiene la intención con la que clasifica el LLM al mensaje
+        except Exception as e:
+            print(f"Error al clasificar la intención del mensaje: {e}")
+            intent = DEFAULT_INTENT
+
+        cambios = {}
+        if intent_node.sticky_intentions:
+            current_process = state.get(campo_proceso) or ""
+            if intent in intent_node.sticky_intentions: # Se guarda si la intención es una sticky intention
+                current_process = intent
+            elif intent == DEFAULT_INTENT and current_process: # Se sigue con la sticky intention guardada si no se ha identificado la intención
+                intent = current_process
+            cambios[campo_proceso] = current_process
+
+        cambios[campo_intencion] = intent
+        return cambios
 
     return node
 

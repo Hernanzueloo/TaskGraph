@@ -486,14 +486,15 @@ bot = (
             "NO digas que la reserva ya está hecha ni la des por buena: en cuanto el usuario la confirme, el sistema la hace y le da la confirmación.\n"
             "Responde siempre en español, de forma breve, cordial y clara."
         ),
-        tools=[resumen_reserva, confirmar_reserva],
+        tools=[resumen_reserva, confirmar_reserva, revisar_memoria],
         required_fields=["NIA", "id_sala", "dia", "hora_inicio", "hora_fin", "reserva_confirmada"],
         goto="hacer_reserva_sala_estudio",
     )
-    .add_action_node(
-        "hacer_reserva_sala_estudio",
+    .add_action_node( # TODO 1 volver nodos atrás (revisar con la tool revisar_memoria el flujo del grafo. Posiblemente cambiar el flow_router/entry_router o el prompt del bot chatbot_reserva_sala_estudio)
+        "hacer_reserva_sala_estudio", # TODO 1 ver como hacer que el enrutador olvide la sticky intention cuando el usuario diga que quiere salir del proceso
         action=reservar_sala_estudio,
         resets={"id_sala": None, "dia": None, "hora_inicio": None, "hora_fin": None, "reserva_confirmada": None},
+        clear_intent=["intent_node"], # Elimina la sticky intention de intent_node
     )
     .add_chatbot_node(
         name="chatbot_default",
@@ -514,7 +515,7 @@ bot = (
             "- Si el usuario pregunta algo que no tiene que ver con la UAM, dile amablemente que sólo puedes ayudarle con temas de la universidad y recuérdale lo que sí puedes hacer."
         ),
     )
-    .add_intent_node( # TODO 1 hacer que al llegar a hacer_reserva_sala_estudio se borre la sticky intention
+    .add_intent_node(
         name="intent_node",
         intents={
             "QA_general": "chatbot_QandA_general_node",
@@ -534,6 +535,7 @@ bot = (
             "o '¿con un 11 entro en Ingeniería Informática?'.\n"
             "- reserva_sala_estudio: para obtener información y/o reservar de las salas de estudio, dar alguno de los datos de una reserva (el NIA, la sala, el día o la hora) o confirmarla.\n"
             "Los saludos, las despedidas, los agradecimientos y las preguntas sobre qué sabe hacer el asistente no son de ninguna de estas categorías.\n"
+            "Si el usuario expresa que quiere salir de algún proceso sin indicar claramente a cuál quiere cambiar, debes devolver la intención por defecto.\n"
             "Si el mensaje no encaja claramente en ninguna de las categorías no fuerces una, porque el sistema ya se encarga de mantener el proceso que estuviera en marcha."
         ),
         sticky_intentions=["reserva_sala_estudio"], # Se indican las intenciones que necesitan varios mensajes del usuario (para mantener el proceso entre distintos mensajes del usuario)
@@ -541,9 +543,15 @@ bot = (
     )
     .with_summarization(threshold=12, keep=4) # Si hay más de 12 mensajes guardados se resumen los 8 primeros y se dejan los 4 últimos
     .with_sqlite_memory("chatbot_UAM_memory.sqlite")  # Hay persistencia de mensajes basándose en SQLite
-    .build()
+    .build() # TODO 1 ver como añadir un chatbot dentro de otro (se comportaría como un nodo compuesto)
 )
 
 if __name__ == "__main__":
     bot.draw("chatbot_UAM_graph.png")   # Hacemos el diagrama de la estructura del sistema
-    bot.chat(console=True, thread_id="cliente_001" ,welcome_message="¡Bienvenido al asistente virtual de la UAM! ¿En qué puedo ayudarte?", show_names=True)
+    bot.chat(console=True, thread_id="cliente_001", welcome_message="¡Bienvenido al asistente virtual de la UAM! ¿En qué puedo ayudarte?", show_names=True)
+
+# TODO NOTAS para el editor gráfico:
+"""
+Es buena idea usar react para la web y react flow para el diagrama.
+Carcaterísiticas: drag and drop para construir los bots, dar a un botón para generar el código y posiblemente desplegar el bot online.
+"""

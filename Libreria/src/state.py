@@ -10,6 +10,8 @@ from langgraph.graph.message import add_messages
 from typing_extensions import TypedDict
 
 FIXED_FIELDS = ("messages", "summary")  # Campos que la memoria tiene siempre (y el usuario no puede sobreescribir)
+INTENT_PREFIX = "_intencion_"           # Prefijo de campo con la intención identificada por cada intent node
+PROCESS_PREFIX = "_proceso_"            # Prefijo de campo con la sticky intention guardada de cada intent node
 
 
 def build_state_schema(fields: List[str]):

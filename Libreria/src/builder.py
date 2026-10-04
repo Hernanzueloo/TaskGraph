@@ -19,7 +19,7 @@ from .bot import TaskBot
 from .knowledge import KnowledgeBase
 from .nodes import ActionNode, ChatbotNode, IntentNode, make_action_node, make_chatbot_node, make_intent_node, make_summarizer_node
 from .routers import make_entry_router, make_flow_router, make_intent_router
-from .state import FIXED_FIELDS, build_state_schema
+from .state import FIXED_FIELDS, INTENT_PREFIX, PROCESS_PREFIX, build_state_schema
 
 load_dotenv()  # Lo usamos para cargar la API Key desde el archivo .env
 
@@ -111,17 +111,20 @@ class TaskBotBuilder:
         """
         Añade los campos extra especificados a la memoria.
         
-        No puede haber 2 campos en memoria con el mismo nombre, ni se puede crear un campo extra llamado "messages" o "summary".
+        No puede haber 2 campos en memoria con el mismo nombre, ni se puede crear un campo extra llamado "messages" o "summary", ni que empiece por "_".
 
         Args:
             *fields: nombres de los campos extra.
 
         Raises:
-            ValueError: si el nombre del campo es uno de los que ya crea la librería.
+            ValueError: si el nombre del campo es uno de los que ya crea la librería o empieza por "_".
         """
         for campo in fields:
             if campo in FIXED_FIELDS:
                 raise ValueError(f"El nombre de campo '{campo}' está reservado por la librería.")
+
+            if campo.startswith("_"):
+                raise ValueError(f"'{campo}' no es un nombre de campo válido porque empieza por '_'.")
 
             if campo not in self._state_fields:
                 self._state_fields.append(campo)
@@ -177,6 +180,7 @@ class TaskBotBuilder:
         knowledge: Optional[KnowledgeBase] = None,
         knowledge_top_k: int = 3,
         parallel_tool_calls: bool = True,
+        clear_intent: List[str] = [],
         entry: bool = False,
     ) -> "TaskBotBuilder":
         """
@@ -192,6 +196,7 @@ class TaskBotBuilder:
             knowledge: base de conocimiento (RAG) sobre la que responder.
             knowledge_top_k: número de líneas que se recuperan de la base de conocimiento (RAG).
             parallel_tool_calls: si vale False el LLM no podrá llamar a varias tools en un mismo mensaje (si dos escribieran el mismo campo a la vez LangGraph lanzaría un InvalidUpdateError).
+            clear_intent: los intent nodes de los que se borra la sticky intention al llegar al nodo.
             entry: para que el nodo sea el noo de entrada del chatbot.
 
         Raises:
@@ -214,6 +219,7 @@ class TaskBotBuilder:
             knowledge=knowledge,
             knowledge_top_k=knowledge_top_k,
             parallel_tool_calls=parallel_tool_calls,
+            clear_intent=clear_intent,
         ), entry)
         return self
 
@@ -223,6 +229,7 @@ class TaskBotBuilder:
         action: Callable[[Dict[str, Any]], str] = lambda state: "",
         resets: Dict[str, Any] = {},
         goto: str = "",
+        clear_intent: List[str] = [],
         entry: bool = False,
     ) -> "TaskBotBuilder":
         """
@@ -233,6 +240,7 @@ class TaskBotBuilder:
             action: función que recibe el estado ejecuta la acción definida y devuelve el texto con el que responde el nodo.
             resets: con el formato {campo: valor} indica los campos del estado que se deben modificar al salir del nodo.
             goto: nodo al que se pasa el flujo de ejecución cuando todos los campos de required_fields están rellenos.
+            clear_intent: los intent nodes de los que se borra la sticky intention al llegar al nodo.
             entry: para que el nodo sea el noo de entrada del chatbot.
         """
         self._register_node(ActionNode(
@@ -240,6 +248,7 @@ class TaskBotBuilder:
             action=action,
             resets=resets,
             goto=goto,
+            clear_intent=clear_intent,
         ), entry)
         return self
 
@@ -291,8 +300,16 @@ class TaskBotBuilder:
 
         self._validate() # Se comprueba si hay algún error básico en la definición del chatbot
 
+        # Campos internos de los intent nodes
+        campos_internos = []
+        for name, node in self._nodes.items():
+            if isinstance(node, IntentNode):
+                campos_internos.append(f"{INTENT_PREFIX}{name}")
+                if node.sticky_intentions:
+                    campos_internos.append(f"{PROCESS_PREFIX}{name}")
+
         # Indicamos que la estructura State es la que usaremos de memoria entre nodos
-        graph_builder = StateGraph(build_state_schema(self._state_fields))
+        graph_builder = StateGraph(build_state_schema(self._state_fields + campos_internos))
 
         # Añadimos los nodos
         self._add_nodes(graph_builder)
@@ -400,7 +417,7 @@ class TaskBotBuilder:
                     graph_builder.add_edge(f"_tools_{name}", name) # Tras una tool se redirige el flujo al nodo que la llamó
 
             elif isinstance(node, IntentNode):
-                graph_builder.add_node(name, make_intent_node())
+                graph_builder.add_node(name, make_intent_node(node, self._llm))
 
             else:
                 graph_builder.add_node(name, make_action_node(node))
@@ -450,7 +467,7 @@ class TaskBotBuilder:
 
         graph_builder.add_conditional_edges(
             node.name,
-            make_intent_router(self._llm, node.intents, node.default, node.prompt, node.sticky_intentions),
+            make_intent_router(node),
             destinos,
         )
 
