@@ -17,7 +17,7 @@ from langgraph.prebuilt import ToolNode
 
 from .bot import TaskBot
 from .knowledge import KnowledgeBase
-from .nodes import ActionNode, ChatbotNode, IntentNode, make_action_node, make_chatbot_node, make_intent_node, make_summarizer_node
+from .nodes import ActionNode, BotNode, ChatbotNode, IntentNode, make_action_node, make_bot_node, make_chatbot_node, make_intent_node, make_summarizer_node
 from .routers import make_entry_router, make_flow_router, make_intent_router
 from .state import FIXED_FIELDS, INTENT_PREFIX, PROCESS_PREFIX, build_state_schema
 
@@ -281,6 +281,34 @@ class TaskBotBuilder:
         ), entry)
         return self
 
+    def add_bot_node(
+        self,
+        name: str,
+        bot: TaskBot,
+        goto: str = "",
+        clear_intent: List[str] = [],
+        entry: bool = False,
+    ) -> "TaskBotBuilder":
+        """
+        Añade como nodo un chatbot que recibe el último mensaje del usuario.
+        El chatbot interno tiene su propio estado y no puede acceder al de chatbot padre.
+        El chatbot interno usa el mismo thread_id que el padre, así que no pueden compartir la base de datos en with_sqlite_memory.
+
+        Args:
+            name: nombre del nodo dentro del grafo. No puede haber 2 nodos en el grafo con el mismo nombre, ni pueden empezar por "_".
+            bot: chatbot que actuará como nodo.
+            goto: nodo al que se pasa el flujo de ejecución tras recibir la respuesta del subchatbot.
+            clear_intent: los intent nodes de los que se borra la sticky intention al llegar al nodo.
+            entry: para que el nodo sea el noo de entrada del chatbot.
+        """
+        self._register_node(BotNode(
+            name=name,
+            bot=bot,
+            goto=goto,
+            clear_intent=clear_intent,
+        ), entry)
+        return self
+
     # ------------------------------------------------------
     # Construcción del chatbot
     # ------------------------------------------------------
@@ -418,6 +446,9 @@ class TaskBotBuilder:
 
             elif isinstance(node, IntentNode):
                 graph_builder.add_node(name, make_intent_node(node, self._llm))
+
+            elif isinstance(node, BotNode):
+                graph_builder.add_node(name, make_bot_node(node))
 
             else:
                 graph_builder.add_node(name, make_action_node(node))

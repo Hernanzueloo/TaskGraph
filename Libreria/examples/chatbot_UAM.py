@@ -366,9 +366,9 @@ def reservar_sala_estudio(state) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Definición del chatbot a través del patrón Factory
+# Definición del subchatbot de reservas a través del patrón Factory
 # ---------------------------------------------------------------------------
-bot = (
+bot_reservas = (
     TaskBotBuilder(
         model="gpt-4o-mini",
         provider="openai",
@@ -383,6 +383,94 @@ bot = (
         "hora_inicio",
         "hora_fin",
         "reserva_confirmada",   # Bool para que el usuario confirme la reserva
+    )
+    .add_chatbot_node(
+        name="chatbot_reserva_sala_estudio",
+        prompt=(
+            "Eres el encargado gestionar las reservas de las salas de estudio de la UAM.\n"
+            "Para obtener las salas de estudio que se pueden reservas en la Universidad Autónoma de Madrid, usa la herramienta obtener_salas.\n"
+            "Para saber qué salas están libres un día concreto y en qué franjas horarias, usa la herramienta 'consultar_disponibilidad_salas', pasándole el día con el "
+            "formato DD/MM/AAAA. Úsala cuando el usuario pregunte por la disponibilidad y también antes de guardar las horas, para comprobar que la sala que ha elegido "
+            "está libre en la franja que quiere.\n"
+            "Para reservar una sala de estudio el usuario debe indicar la sala, la fecha, la hora de inicio y fin de reserva, y su NIA (Número de Identificación del Alumno).\n"
+            "Cuando sepas el NIA del usuario usa la herramienta 'guardar_NIA' para almacenarlo en el estado.\n"
+            "Cuando sepas qué sala quiere reservar usa la herramienta 'guardar_id_sala' para almacenar su identificador en el estado. "
+            "Si el usuario no te da el identificador de la sala, sino su nombre o su ubicación, usa antes 'obtener_salas' para saber qué identificador le corresponde.\n"
+            "Cuando sepas el día de la reserva usa la herramienta 'guardar_dia' para almacenarlo en el estado, con el formato DD/MM/AAAA.\n"
+            "Cuando sepas la hora a la que empieza la reserva usa la herramienta 'guardar_hora_inicio' para almacenarla en el estado, con el formato HH:MM.\n"
+            "Cuando sepas la hora a la que termina la reserva usa la herramienta 'guardar_hora_fin' para almacenarla en el estado, con el formato HH:MM.\n"
+            f"Las salas de estudio sólo se pueden reservar de {HORA_APERTURA_SALAS_ESTUDIO} a {HORA_CIERRE_SALAS_ESTUDIO}, así que si el usuario pide una franja fuera de ese horario explícaselo y pídele otra.\n"
+            "Pregunta al usuario los datos que te falten, de uno en uno, pero NUNCA te los inventes ni los des por supuestos: guarda sólo lo que te haya dicho él.\n"
+            "Por tu cuenta no sabes en qué día estamos, así que si el usuario te dice 'hoy', 'mañana', 'el jueves' o algo parecido, usa la herramienta 'obtener_fecha_actual' "
+            "para saber la fecha de hoy y el día de la semana, calcula a partir de ahí la fecha que te pide y dísela al usuario al guardarla, para que pueda corregirte si "
+            "te has equivocado. NUNCA supongas la fecha sin haber llamado antes a esa herramienta.\n"
+            "Cada reserva es de una única sala y de un único día.\n"
+            "NO confirmes tú la reserva ni digas que ya está hecha: tu trabajo es sólo recoger y guardar los datos. En cuanto los tengas todos, el asistente pasa solo al paso "
+            "en el que se le pide al usuario que confirme la reserva, así que si ya los tienes no vuelvas a guardarlos ni los preguntes otra vez, responde con un mensaje corto.\n"
+            "Si una herramienta de guardado devuelve un error, explica al usuario cuál es el problema y pídele otra vez ese dato; no vuelvas a llamarla con el mismo valor.\n"
+            "No inventes salas, identificadores, horarios ni disponibilidad: todo lo que digas sobre las salas tiene que venir de 'obtener_salas' o de 'consultar_disponibilidad_salas'.\n"
+            "Si el usuario te pregunta algo que no tiene que ver con las salas de estudio ni con su reserva, dile que en este momento sólo puedes ayudarle con eso.\n"
+            "NUNCA te inventes una respuesta. Si no la puedes responder con la información devuelta por las herramientas, di que no tienes esa información."
+        ),
+        tools=[
+            obtener_salas, consultar_disponibilidad_salas, obtener_fecha_actual,
+            guardar_NIA, guardar_id_sala, guardar_dia, guardar_hora_inicio, guardar_hora_fin,
+        ],
+        required_fields=["NIA", "id_sala", "dia", "hora_inicio", "hora_fin"],
+        goto="chatbot_confirmar_reserva",
+    )
+    .add_chatbot_node(
+        name="chatbot_confirmar_reserva",
+        prompt=(
+            "Eres el encargado de que el usuario confirme la reserva de la sala de estudio antes de que se haga.\n"
+            "Lo PRIMERO que tienes que hacer SIEMPRE, en cada mensaje y antes de responder nada, es llamar a la herramienta 'resumen_reserva', que te devuelve los datos "
+            "de la reserva tal y como están guardados, que son exactamente los que se van a reservar.\n"
+            "Resúmeselos al usuario con claridad y pregúntale si quiere confirmar la reserva. Usa SIEMPRE los datos que te devuelva 'resumen_reserva', NUNCA los que creas "
+            "recordar de la conversación, porque los mensajes antiguos se resumen y pueden desaparecer.\n"
+            "Cuando el usuario diga que sí de forma explícita, usa la herramienta 'confirmar_reserva' para dejar constancia de que la ha confirmado.\n"
+            "NUNCA uses 'confirmar_reserva' si el usuario no ha dicho claramente que sí: si duda, si pregunta algo o si quiere cambiar algún dato, no la llames.\n"
+            "Si el usuario quiere cambiar algún dato de la reserva, corrígelo tú con la herramienta de guardado que le corresponda, que sobrescribe el valor guardado:\n"
+            "- 'guardar_NIA' para cambiar el NIA del alumno.\n"
+            "- 'guardar_id_sala' para cambiar la sala. Si el usuario te da su nombre o su ubicación en vez del identificador, usa antes 'obtener_salas' para saber cuál le corresponde.\n"
+            "- 'guardar_dia' para cambiar el día, con el formato DD/MM/AAAA. Si el usuario habla de fechas relativas como 'mañana' o 'el jueves', usa antes "
+            "'obtener_fecha_actual' para calcularla, NUNCA la supongas.\n"
+            "- 'guardar_hora_inicio' y 'guardar_hora_fin' para cambiar las horas de inicio y fin, con el formato HH:MM. Las salas sólo se pueden reservar de "
+            f"{HORA_APERTURA_SALAS_ESTUDIO} a {HORA_CIERRE_SALAS_ESTUDIO}.\n"
+            "Si el cambio afecta a la sala, al día o a las horas, usa 'consultar_disponibilidad_salas' con el día de la reserva para comprobar que la sala está libre en esa franja "
+            "y, si no lo está, díselo al usuario y no guardes el cambio.\n"
+            "Guarda sólo los cambios que el usuario te pida, NUNCA te inventes ni supongas ningún dato. Si una herramienta de guardado devuelve un error, explica al usuario cuál "
+            "es el problema y pídele otra vez ese dato; no vuelvas a llamarla con el mismo valor.\n"
+            "Después de cambiar un dato, vuelve a llamar a 'resumen_reserva', enséñale al usuario los datos actualizados y pregúntale otra vez si quiere confirmar la reserva. "
+            "NUNCA llames a 'confirmar_reserva' en el mismo mensaje en el que has cambiado un dato: el usuario tiene que ver antes los datos nuevos.\n"
+            "NO digas que la reserva ya está hecha ni la des por buena: en cuanto el usuario la confirme, el sistema la hace y le da la confirmación.\n"
+            "Responde siempre en español, de forma breve, cordial y clara."
+        ),
+        tools=[
+            resumen_reserva, confirmar_reserva, revisar_memoria,
+            obtener_salas, consultar_disponibilidad_salas, obtener_fecha_actual,
+            guardar_NIA, guardar_id_sala, guardar_dia, guardar_hora_inicio, guardar_hora_fin,
+        ],
+        required_fields=["NIA", "id_sala", "dia", "hora_inicio", "hora_fin", "reserva_confirmada"],
+        goto="hacer_reserva_sala_estudio",
+    )
+    .add_action_node(
+        "hacer_reserva_sala_estudio",
+        action=reservar_sala_estudio,
+        resets={"id_sala": None, "dia": None, "hora_inicio": None, "hora_fin": None, "reserva_confirmada": None},
+    )
+    .with_summarization(threshold=12, keep=4) # Si hay más de 12 mensajes guardados se resumen los 8 primeros y se dejan los 4 últimos
+    .with_sqlite_memory("chatbot_UAM_reservas_memory.sqlite")  # Base de datos distinta a la del chatbot principal porque usan el mismo thread_id
+    .build()
+)
+
+
+# ---------------------------------------------------------------------------
+# Definición del chatbot a través del patrón Factory
+# ---------------------------------------------------------------------------
+bot = (
+    TaskBotBuilder(
+        model="gpt-4o-mini",
+        provider="openai",
     )
     .add_chatbot_node(
         name="chatbot_QandA_general_node",
@@ -437,64 +525,9 @@ bot = (
             knowledge=knowledgebase_notas_corte,
             knowledge_top_k=5,
     )
-    .add_chatbot_node(
-        name="chatbot_reserva_sala_estudio",
-        prompt=(
-            "Eres el encargado gestionar las reservas de las salas de estudio de la UAM.\n"
-            "Para obtener las salas de estudio que se pueden reservas en la Universidad Autónoma de Madrid, usa la herramienta obtener_salas.\n"
-            "Para saber qué salas están libres un día concreto y en qué franjas horarias, usa la herramienta 'consultar_disponibilidad_salas', pasándole el día con el "
-            "formato DD/MM/AAAA. Úsala cuando el usuario pregunte por la disponibilidad y también antes de guardar las horas, para comprobar que la sala que ha elegido "
-            "está libre en la franja que quiere.\n"
-            "Para reservar una sala de estudio el usuario debe indicar la sala, la fecha, la hora de inicio y fin de reserva, y su NIA (Número de Identificación del Alumno).\n"
-            "Cuando sepas el NIA del usuario usa la herramienta 'guardar_NIA' para almacenarlo en el estado.\n"
-            "Cuando sepas qué sala quiere reservar usa la herramienta 'guardar_id_sala' para almacenar su identificador en el estado. "
-            "Si el usuario no te da el identificador de la sala, sino su nombre o su ubicación, usa antes 'obtener_salas' para saber qué identificador le corresponde.\n"
-            "Cuando sepas el día de la reserva usa la herramienta 'guardar_dia' para almacenarlo en el estado, con el formato DD/MM/AAAA.\n"
-            "Cuando sepas la hora a la que empieza la reserva usa la herramienta 'guardar_hora_inicio' para almacenarla en el estado, con el formato HH:MM.\n"
-            "Cuando sepas la hora a la que termina la reserva usa la herramienta 'guardar_hora_fin' para almacenarla en el estado, con el formato HH:MM.\n"
-            f"Las salas de estudio sólo se pueden reservar de {HORA_APERTURA_SALAS_ESTUDIO} a {HORA_CIERRE_SALAS_ESTUDIO}, así que si el usuario pide una franja fuera de ese horario explícaselo y pídele otra.\n"
-            "Pregunta al usuario los datos que te falten, de uno en uno, pero NUNCA te los inventes ni los des por supuestos: guarda sólo lo que te haya dicho él.\n"
-            "Por tu cuenta no sabes en qué día estamos, así que si el usuario te dice 'hoy', 'mañana', 'el jueves' o algo parecido, usa la herramienta 'obtener_fecha_actual' "
-            "para saber la fecha de hoy y el día de la semana, calcula a partir de ahí la fecha que te pide y dísela al usuario al guardarla, para que pueda corregirte si "
-            "te has equivocado. NUNCA supongas la fecha sin haber llamado antes a esa herramienta.\n"
-            "Cada reserva es de una única sala y de un único día.\n"
-            "NO confirmes tú la reserva ni digas que ya está hecha: tu trabajo es sólo recoger y guardar los datos. En cuanto los tengas todos, el asistente pasa solo al paso "
-            "en el que se le pide al usuario que confirme la reserva, así que si ya los tienes no vuelvas a guardarlos ni los preguntes otra vez, responde con un mensaje corto.\n"
-            "Si una herramienta de guardado devuelve un error, explica al usuario cuál es el problema y pídele otra vez ese dato; no vuelvas a llamarla con el mismo valor.\n"
-            "No inventes salas, identificadores, horarios ni disponibilidad: todo lo que digas sobre las salas tiene que venir de 'obtener_salas' o de 'consultar_disponibilidad_salas'.\n"
-            "Si el usuario te pregunta algo que no tiene que ver con las salas de estudio ni con su reserva, dile que en este momento sólo puedes ayudarle con eso.\n"
-            "NUNCA te inventes una respuesta. Si no la puedes responder con la información devuelta por las herramientas, di que no tienes esa información."
-        ),
-        tools=[
-            obtener_salas, consultar_disponibilidad_salas, obtener_fecha_actual,
-            guardar_NIA, guardar_id_sala, guardar_dia, guardar_hora_inicio, guardar_hora_fin,
-        ],
-        required_fields=["NIA", "id_sala", "dia", "hora_inicio", "hora_fin"],
-        goto="chatbot_confirmar_reserva",
-    )
-    .add_chatbot_node(
-        name="chatbot_confirmar_reserva",
-        prompt=(
-            "Eres el encargado de que el usuario confirme la reserva de la sala de estudio antes de que se haga.\n"
-            "Lo PRIMERO que tienes que hacer SIEMPRE, en cada mensaje y antes de responder nada, es llamar a la herramienta 'resumen_reserva', que te devuelve los datos "
-            "de la reserva tal y como están guardados, que son exactamente los que se van a reservar.\n"
-            "Resúmeselos al usuario con claridad y pregúntale si quiere confirmar la reserva. Usa SIEMPRE los datos que te devuelva 'resumen_reserva', NUNCA los que creas "
-            "recordar de la conversación, porque los mensajes antiguos se resumen y pueden desaparecer.\n"
-            "Cuando el usuario diga que sí de forma explícita, usa la herramienta 'confirmar_reserva' para dejar constancia de que la ha confirmado.\n"
-            "NUNCA uses 'confirmar_reserva' si el usuario no ha dicho claramente que sí: si duda, si pregunta algo o si quiere cambiar algún dato, no la llames.\n"
-            "Si quiere cambiar algún dato, dile cuál te tiene que indicar y el asistente lo corregirá.\n"
-            "NO digas que la reserva ya está hecha ni la des por buena: en cuanto el usuario la confirme, el sistema la hace y le da la confirmación.\n"
-            "Responde siempre en español, de forma breve, cordial y clara."
-        ),
-        tools=[resumen_reserva, confirmar_reserva, revisar_memoria],
-        required_fields=["NIA", "id_sala", "dia", "hora_inicio", "hora_fin", "reserva_confirmada"],
-        goto="hacer_reserva_sala_estudio",
-    )
-    .add_action_node( # TODO 1 volver nodos atrás (revisar con la tool revisar_memoria el flujo del grafo. Posiblemente cambiar el flow_router/entry_router o el prompt del bot chatbot_reserva_sala_estudio)
-        "hacer_reserva_sala_estudio",
-        action=reservar_sala_estudio,
-        resets={"id_sala": None, "dia": None, "hora_inicio": None, "hora_fin": None, "reserva_confirmada": None},
-        clear_intent=["intent_node"], # Elimina la sticky intention de intent_node
+    .add_bot_node( # Subchatbot que contiene toda la lógica de reserva de salas
+        name="reserva_sala_estudio",
+        bot=bot_reservas,
     )
     .add_chatbot_node(
         name="chatbot_default",
@@ -520,7 +553,7 @@ bot = (
         intents={
             "QA_general": "chatbot_QandA_general_node",
             "notas_corte": "chatbot_notas_corte_node",
-            "reserva_sala_estudio": "chatbot_reserva_sala_estudio",
+            "reserva_sala_estudio": "reserva_sala_estudio",
         },
         default="chatbot_default",
         prompt=(
@@ -542,7 +575,7 @@ bot = (
     )
     .with_summarization(threshold=12, keep=4) # Si hay más de 12 mensajes guardados se resumen los 8 primeros y se dejan los 4 últimos
     .with_sqlite_memory("chatbot_UAM_memory.sqlite")  # Hay persistencia de mensajes basándose en SQLite
-    .build() # TODO 1 ver como añadir un chatbot dentro de otro (se comportaría como un nodo compuesto)
+    .build()
 )
 
 if __name__ == "__main__":

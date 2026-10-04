@@ -3,6 +3,7 @@ En este archivo se definen los tipos de nodo que puede tener un chatbot. Los tip
 - ChatbotNode: basado en un LLM, puede tener herramientas.
 - ActionNode: ejecuta una acción y devuelve un mensaje a partir del estado y reinicia los campos que se le indiquen.
 - IntentNode: clasifica la intención del último mensaje del usuario con un LLM y redirige el flujo de ejecución.
+- BotNode: chatbot que actúa como un nodo que recibe el último mensaje del usuario y tiene su propio estado.
 - SummaryNode: si los resúmenes están activados, se crea automáticamente y es el encargado de resumir la conversación.
 """
 
@@ -15,6 +16,7 @@ from langchain_core.messages import AIMessage, HumanMessage, RemoveMessage, Syst
 from langchain_core.tools import BaseTool
 from pydantic import Field, create_model
 
+from .bot import TaskBot
 from .knowledge import KnowledgeBase
 from .state import INTENT_PREFIX, PROCESS_PREFIX
 
@@ -63,8 +65,8 @@ class ChatbotNode:
         self.required_fields = list(required_fields)
         self.sets = dict(sets)
         self.clear_intent = list(clear_intent)
-
         self.goto = goto
+
         self.knowledge = knowledge
         self.knowledge_top_k = knowledge_top_k
         self.parallel_tool_calls = parallel_tool_calls
@@ -95,7 +97,6 @@ class ActionNode:
 
         self.resets = dict(resets)
         self.clear_intent = list(clear_intent)
-
         self.goto = goto
 
 
@@ -128,6 +129,32 @@ class IntentNode:
         self.default = default
         self.prompt = prompt
         self.goto = ""
+
+
+class BotNode:
+    """
+    Descripción del nodo que está formado por un subchatbot y devuelve su respuesta al nodo padre.
+    El chatbot interno tiene su propio estado y no puede acceder al de chatbot padre.
+
+    Attributes:
+        name (str): nombre del nodo dentro del grafo.
+        bot (TaskBot): subchatbot al que se le pasa el mensaje.        
+        goto: nodo al que se pasa el flujo de ejecución tras recibir la respuesta del subchatbot.
+        clear_intent (List[str]): los intent nodes de los que se borra la sticky intention al llegar al nodo.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        bot: TaskBot,
+        goto: str = "",
+        clear_intent: List[str] = [],
+    ):
+        self.name = name
+        self.bot = bot
+
+        self.clear_intent = list(clear_intent)
+        self.goto = goto
 
 
 # ------------------------------------------------------
@@ -285,6 +312,8 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
         prompt += (
             f"\n- {EXIT_INTENT}: el usuario dice explícitamente que quiere dejar, cancelar o abandonar lo que estaba haciendo, sin pedir otra cosa. "
             "Una respuesta negativa a una pregunta (por ejemplo 'no' o 'no quiero confirmarla') NO cuenta."
+            "\n\nSi se indica que hay un proceso en curso, el usuario está en mitad de ese proceso: sus respuestas a las preguntas del asistente, tanto afirmativas (por ejemplo 'sí', 'vale' o 'confirmo') como negativas (por ejemplo 'no'), y los datos que aporte para él forman parte "
+            "de ese proceso, así que clasifícalos en su categoría. En cambio, si el último mensaje pide claramente algo de otra categoría, clasifícalo en esa otra categoría aunque haya un proceso en curso."
         )
 
     prompt += "\n\nClasifica únicamente el último mensaje del usuario. El resto de la conversación es sólo contexto para entenderlo."
@@ -318,6 +347,11 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
                     role = "Usuario"
                 contexto.append(f"{role}: {msg.content}")
         contexto = contexto[-4:]
+
+        current_process = state.get(campo_proceso) or ""
+        if current_process: # Se pasa al intent router el proceso actual
+            contexto.append(f"\nProceso en curso: {current_process}")
+
         contexto.append(f"\nÚltimo mensaje del usuario: {user_msg}")
 
         router_prompt = [SystemMessage(content=prompt), HumanMessage(content="\n".join(contexto))]
@@ -330,7 +364,6 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
 
         cambios = {}
         if intent_node.sticky_intentions:
-            current_process = state.get(campo_proceso) or ""
             if intent in intent_node.sticky_intentions: # Se guarda si la intención es una sticky intention
                 current_process = intent
             elif intent == EXIT_INTENT: # Se borra la sticky intention si el intent router devuelve EXIT_INTENT
@@ -340,6 +373,42 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
             cambios[campo_proceso] = current_process
 
         cambios[campo_intencion] = intent
+        return cambios
+
+    return node
+
+
+def make_bot_node(bot_node: BotNode) -> Callable:
+    """
+    Siguiendo el patrón Factory, es el builder que crea un BotNode.
+
+    Args:
+        bot_node (BotNode): descripción del nodo que contendrá al subchatbot.
+
+    Returns:
+        Callable: nodo listo para añadirlo al grafo.
+    """
+
+    def node(state, config): # LangGraph inyecta config
+        cambios = {}
+        for intent_node in bot_node.clear_intent: # Se borra la intención sticky de los intent nodes en clear_intent
+            cambios[f"{PROCESS_PREFIX}{intent_node}"] = ""
+
+        # Se busca el último mensaje escrito por el usuario
+        user_msg = None
+        for msg in state["messages"]:
+            if getattr(msg, "type", None) == "human" and isinstance(msg.content, str):
+                user_msg = msg.content
+
+        if user_msg is None:
+            return cambios
+
+        # El chatbot interno usa el mismo thread_id que el externo
+        respuesta = bot_node.bot._invoke(user_msg, config["configurable"]["thread_id"])
+
+        if respuesta is not None and respuesta.content: # Guardamos la respuesta del subchatbot y su nombre
+            cambios["messages"] = [AIMessage(content=respuesta.content, response_metadata={"bot_name": respuesta.response_metadata.get("bot_name")})]
+
         return cambios
 
     return node
