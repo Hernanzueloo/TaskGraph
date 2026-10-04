@@ -149,17 +149,25 @@ def _clean_text(text: Any) -> Any:
     return text.encode("utf-8", errors="ignore").decode("utf-8")
 
 
-def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel) -> Callable:
+def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel, llm_query: BaseChatModel) -> Callable:
     """
     Siguiendo el patrón Factory, es el builder que crea un ChatbotNode.
 
     Args:
         chatbot_node (ChatbotNode): descripción del nodo que conversa con el usuario apoyándose en un LLM.
         llm (BaseChatModel): modelo del nodo (si necesita herramientas, ya están vinculadas).
+        llm_query (BaseChatModel): modelo sin tools para construir la consulta para la base de conocimiento (RAG).
 
     Returns:
         Callable: nodo listo para añadirlo al grafo.
     """
+    # Prompt para que el LLM construya la consulta para la base de conocimiento (RAG)
+    query_prompt = (
+        "Eres un agente encargado de buscar en una base de conocimiento (RAG) la información necesaria para responder al último mensaje del usuario. "
+        "A partir de la conversación, escribe la consulta que se usará para hacer la búsqueda en la base de conocimiento (RAG). "
+        "La consulta tiene que entenderse sin el resto de la conversación, así que sustituye las referencias a mensajes anteriores (por ejemplo 'eso' o '¿y cuánto cuesta?') por aquello a lo que se refieren. "
+        "Devuelve ÚNICAMENTE el texto de la consulta, sin explicaciones."
+    )
 
     def node(state):
         # Limpiamos los mensajes que se le pasan al modelo
@@ -169,22 +177,45 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel) -> Callable
                 msg.content = _clean_text(msg.content)
 
         prompt = chatbot_node.prompt
+        summary = state.get("summary")
 
         # Si el nodo tiene base de conocimiento (RAG), buscamos los documentos relevantes + añadirlos al prompt
         if chatbot_node.knowledge is not None:
-            # Se usa el último mensaje escrito por el usuario como consulta
-            consulta = None # TODO 1 hacer que el LLM construya la consulta (con la variable que ahora se llama consulta darle a un LLM un prompt que sea: Eres un agente encargado de responder a la pregunta del usuario, para ello tienes un RAG y el usuario ha escrito lo siguiente: $consulta. Ahora, devuelve el texto que se usará para hacer la búsqueda semántica en el RAG)
+            # Se busca el último mensaje escrito por el usuario
+            user_msg = None
             for msg in messages:
                 if getattr(msg, "type", None) == "human" and isinstance(msg.content, str):
-                    consulta = msg.content
+                    user_msg = msg.content
 
             # Si no hay ningún mensaje del usuario no se hace la búsqueda
-            if consulta is not None:
+            if user_msg is not None:
+                # El LLM construye la consulta a partir de user_msg y del contexto almacenado en el state
+                contexto = []
+                if summary:
+                    contexto.append(f"Resumen de la conversación previa: {summary}")
+                for msg in messages:
+                    if hasattr(msg, "content") and isinstance(msg.content, str) and msg.content.strip():
+                        role = "Asistente"
+                        if msg.type == "human":
+                            role = "Usuario"
+                        contexto.append(f"{role}: {msg.content}")
+                contexto.append(f"\nÚltimo mensaje del usuario: {user_msg}")
+
+                try:
+                    response = llm_query.invoke([SystemMessage(content=query_prompt), HumanMessage(content="\n".join(contexto))])
+                    consulta = _clean_text(response.content).strip()
+                except Exception as e:
+                    print(f"Error al construir la consulta para la base de conocimiento: {e}")
+                    consulta = ""
+
+                # Si hay algún error se usa user_msg para buscar
+                if not consulta:
+                    consulta = user_msg
+
                 recuperado = chatbot_node.knowledge.search(consulta, chatbot_node.knowledge_top_k)
                 prompt = prompt + f"\n\nEsta es la información de la base de conocimiento más relevante para la pregunta del cliente:\n\n{recuperado}"
 
         # Añadimos el resumen al final del prompt
-        summary = state.get("summary")
         if summary:
             prompt = prompt + f"\n\nResumen de la conversación previa relevante: {summary}"
 
@@ -256,6 +287,8 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
             "Una respuesta negativa a una pregunta (por ejemplo 'no' o 'no quiero confirmarla') NO cuenta."
         )
 
+    prompt += "\n\nClasifica únicamente el último mensaje del usuario. El resto de la conversación es sólo contexto para entenderlo."
+
     # Se hace una clase de pydantic para estructurar la salida del LLM (así sólo puede responder con una de las intenciones)
     tiposIntencion = create_model(
         "tiposIntencion",
@@ -268,13 +301,26 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
     campo_proceso = f"{PROCESS_PREFIX}{intent_node.name}"  # Campo del state que guarda la sticky intention
 
     def node(state):
-        user_msg = state["messages"][-1]
-        for mensaje in reversed(state["messages"]): # Se busca el último mensaje del usuario
-            if isinstance(mensaje, HumanMessage):
-                user_msg = mensaje
-                break
+        messages = state["messages"]
 
-        router_prompt = [SystemMessage(content=prompt), user_msg]
+        # Se busca el último mensaje escrito por el usuario
+        user_msg = None
+        for msg in messages:
+            if getattr(msg, "type", None) == "human" and isinstance(msg.content, str):
+                user_msg = msg.content
+
+        # Se le pasa el contexto de la conversación al intent router
+        contexto = []
+        for msg in messages:
+            if msg.type in ("human", "ai") and isinstance(msg.content, str) and msg.content.strip(): # Sólo se pasan los 4 últimos mensajes del usuario y del asistente
+                role = "Asistente"
+                if msg.type == "human":
+                    role = "Usuario"
+                contexto.append(f"{role}: {msg.content}")
+        contexto = contexto[-4:]
+        contexto.append(f"\nÚltimo mensaje del usuario: {user_msg}")
+
+        router_prompt = [SystemMessage(content=prompt), HumanMessage(content="\n".join(contexto))]
 
         try:
             intent = llm_router.invoke(router_prompt).intent # Se obtiene la intención con la que clasifica el LLM al mensaje

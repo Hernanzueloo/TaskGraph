@@ -409,7 +409,7 @@ class TaskBotBuilder:
                 if node.tools:
                     llm = self._llm.bind_tools(node.tools, parallel_tool_calls=node.parallel_tool_calls)
 
-                graph_builder.add_node(name, make_chatbot_node(node, llm))
+                graph_builder.add_node(name, make_chatbot_node(node, llm, self._llm))
 
                 # Si un nodo tiene tools, se crea el nodo necesario y se añade al grafo
                 if node.tools:

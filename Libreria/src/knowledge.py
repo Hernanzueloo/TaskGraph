@@ -70,7 +70,7 @@ class KnowledgeBase:
 
             texto = documents.read_text(encoding="utf-8")
 
-            for documento in texto.split("\n\n"): # Separamos cada línea del documento
+            for documento in texto.split("\n\n"): # Separamos cada párrafo del documento
                 leidos.append(documento.strip())
 
         elif isinstance(documents, list): # Si se pasa una lista de cadenas de texto
