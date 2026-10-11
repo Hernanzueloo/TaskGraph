@@ -1,122 +1,51 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState, useCallback } from 'react';
+import { ReactFlow, Background, Controls, applyNodeChanges, applyEdgeChanges, addEdge } from '@xyflow/react';
+import type { Node, Edge, OnNodesChange, OnEdgesChange, OnConnect } from '@xyflow/react';
+import { nodeTypes } from './nodos.tsx';
+import '@xyflow/react/dist/style.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+// Nodos iniciales sobre el lienzo
+const nodosIniciales: Node[] = [
+  { id: 'intent_node', type: 'intent', position: { x: 250, y: 0 }, data: { name: 'intent_node' } },
+  { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA' } },
+  { id: 'reserva_sala_estudio', type: 'bot', position: { x: 250, y: 150 }, data: { name: 'reserva_sala_estudio' } },
+  { id: 'chatbot_default', type: 'chatbot', position: { x: 500, y: 150 }, data: { name: 'chatbot_default' } },
+  { id: 'hacer_reserva', type: 'action', position: { x: 250, y: 300 }, data: { name: 'hacer_reserva' } },
+];
+
+
+// Aristas iniciales sobre el lienzo
+const aristasIniciales: Edge[] = [
+  { id: 'edge-intent_node-chatbot_QandA', source: 'intent_node', target: 'chatbot_QandA' },
+  { id: 'edge-intent_node-reserva_sala_estudio', source: 'intent_node', target: 'reserva_sala_estudio' },
+  { id: 'edge-intent_node-chatbot_default', source: 'intent_node', target: 'chatbot_default' },
+];
+
+export default function App() {
+  // Estado del lienzo: React vuelve a dibujar la pantalla cada vez que cambia
+  const [nodes, setNodes] = useState<Node[]>(nodosIniciales);
+  const [edges, setEdges] = useState<Edge[]>(aristasIniciales);
+
+  // React Flow avisa de lo que ha hecho el usuario y nosotros actualizamos el estado
+  const onNodesChange: OnNodesChange = useCallback((cambios) => setNodes((nds) => applyNodeChanges(cambios, nds)), []);
+  const onEdgesChange: OnEdgesChange = useCallback((cambios) => setEdges((eds) => applyEdgeChanges(cambios, eds)), []);
+  const onConnect: OnConnect = useCallback((conexion) => setEdges((eds) => addEdge(conexion, eds)), []);
+
+  console.log(edges); // Sirve para ver la lista de elementos en la consola del navegador
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with US</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    <div style={{ width: '100vw', height: '100vh' }}>
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        fitView={true}
+      >
+        <Controls />
+      </ReactFlow>
+    </div>
+  );
 }
-
-export default App
