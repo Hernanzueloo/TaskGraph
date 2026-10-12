@@ -1,0 +1,94 @@
+/*
+En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.tsx y BotConfigPanel.tsx).
+*/
+
+/* Panel de la derecha */
+.panel-propiedades {
+  width: 280px;
+  padding: 10px;
+  border-left: 1px solid #aaaaaa;   /* Línea que separa el panel del lienzo */
+  background: #ffffff;
+  overflow-y: auto;                   /* Barra de desplazamiento vertical si el contenido no cabe */
+}
+
+/* Título del panel */
+.panel-propiedades-titulo {
+  margin-bottom: 10px;
+  font-weight: 600;     /* Negrita */
+  text-align: center;
+}
+
+/* Texto gris que indica que se puede seleccionar un nodo */
+.panel-propiedades-vacio {
+  color: #777777;
+  text-align: center;
+}
+
+/* Título de sección del panel de configuración del bot */
+.panel-propiedades-seccion {
+  margin: 16px 0 8px;                 /* Por encima y por debajo */
+  padding-bottom: 4px;
+  border-bottom: 1px solid #dddddd;   /* Línea debajo del título */
+  font-size: 12px;
+  font-weight: 600;                   /* Negrita */
+  text-transform: uppercase;          /* Mayúsculas */
+}
+
+/* Nombre del campo y debajo el cuadro para escribir */
+.panel-propiedades-campo {
+  display: block;       /* Ocupa una línea entera */
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+/* Cuadro para escribir o elegir el valor de un campo */
+.panel-propiedades-campo input,
+.panel-propiedades-campo textarea,
+.panel-propiedades-campo select {
+  display: block;             /* Ocupa una línea entera */
+  width: 100%;
+  box-sizing: border-box;     /* El ancho incluye el relleno y el borde */
+  margin-top: 4px;
+  padding: 6px;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Cuadro de texto de varias líneas (se usa para el prompt) */
+.panel-propiedades-campo textarea {
+  height: 200px;
+  resize: vertical;     /* Altura redimensionable */
+}
+
+/* Checkbox + texto al lado */
+.panel-propiedades-check {
+  display: flex;          /* Casilla + texto en la misma fila */
+  align-items: center;    /* Centra verticalmente la casilla con el texto */
+  gap: 6px;               /* Espacio entre la casilla y el texto */
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------ */
+/* Lista de campos del estado                              */
+/* ------------------------------------------------------ */
+
+/* Fila de campo (cuadro de texto + botón de borrar) */
+.panel-propiedades-fila {
+  display: flex;          /* Cuadro de texto + botón en la misma fila */
+  gap: 4px;               /* Espacio entre el cuadro de texto y el botón */
+  margin-bottom: 6px;
+}
+
+/* Cuadro de texto de la fila */
+.panel-propiedades-fila input {
+  flex: 1;                /* Ocupa todo el ancho que deja libre el botón */
+  min-width: 0;           /* Para que el cuadro de texto no se salga del panel al encogerlo */
+  padding: 6px;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Botón que ocupa todo el ancho del panel (Se usa para el botón de añadir campo) */
+.panel-propiedades-boton {
+  width: 100%;
+  padding: 6px;
+}

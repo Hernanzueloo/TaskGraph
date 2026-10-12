@@ -1,0 +1,245 @@
+/**
+ * En este archivo se define el componente principal del editor, divide la pantalla en tres partes:
+ * - Barra lateral (izquierda): bloques que se arrastran al lienzo para crear nodos (ObjectsBar.tsx).
+ * - Lienzo (centro): nodos y aristas del bot, dibujados con React Flow.
+ * - Panel (derecha): configuración del bot (BotConfigPanel.tsx) o propiedades del nodo seleccionado (PropertiesPanel.tsx).
+ *
+ * Aquí se guarda todo el estado del editor (nodos, aristas y configuración del bot).
+ */
+
+import { useState, useCallback } from 'react';
+import type { DragEvent, ReactElement } from 'react';
+import { ReactFlow, ReactFlowProvider, Controls, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
+import type { Edge, DefaultEdgeOptions, NodeOrigin, OnNodesChange, OnEdgesChange, OnConnect, XYPosition } from '@xyflow/react';
+import { nodeTypes } from './nodos.tsx';
+import type { CustomNode } from './nodos.tsx';
+import { BarraLateral } from './ObjectsBar.tsx';
+import { PanelPropiedades } from './PropertiesPanel.tsx';
+import { PanelConfiguracion } from './BotConfigPanel.tsx';
+import { configInicial } from './BotConfig.ts';
+import type { BotConfig } from './BotConfig.ts';
+import '@xyflow/react/dist/style.css';
+import './App.css';
+
+// ------------------------------------------------------
+// Contenido inicial del lienzo
+// ------------------------------------------------------
+
+// Nodos con los que arranca el lienzo
+const nodosIniciales: CustomNode[] = [
+  { id: 'intent_node', type: 'intent', position: { x: 250, y: 0 }, data: { name: 'intent_node', prompt: '' } },
+  { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA', prompt: '' } },
+  { id: 'reserva_sala_estudio', type: 'bot', position: { x: 250, y: 150 }, data: { name: 'reserva_sala_estudio' } },
+  { id: 'chatbot_default', type: 'chatbot', position: { x: 500, y: 150 }, data: { name: 'chatbot_default', prompt: '' } },
+  { id: 'hacer_reserva', type: 'action', position: { x: 250, y: 300 }, data: { name: 'hacer_reserva' } },
+];
+
+// Aristas con las que arranca el lienzo (source y target son los id de los nodos que unen)
+const aristasIniciales: Edge[] = [
+  { id: 'edge-intent_node-chatbot_QandA', source: 'intent_node', target: 'chatbot_QandA' },
+  { id: 'edge-intent_node-reserva_sala_estudio', source: 'intent_node', target: 'reserva_sala_estudio' },
+  { id: 'edge-intent_node-chatbot_default', source: 'intent_node', target: 'chatbot_default' },
+];
+
+// ------------------------------------------------------
+// Opciones del lienzo
+// ------------------------------------------------------
+
+// Están fuera de los componentes para que no se cree un objeto nuevo cada vez que se redibuja la pantalla
+
+// Todas las aristas terminan en flecha para que se vea el sentido del flujo de ejecución
+const defaultEdgeOptions: DefaultEdgeOptions = {
+  markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20 },
+};
+
+// La posición de un nodo es la de su centro
+const origenNodos: NodeOrigin = [0.5, 0.5];
+
+// ------------------------------------------------------
+// Creación de nodos nuevos
+// ------------------------------------------------------
+
+// Prompt por defecto de los nodos de intención (el mismo que usa add_intent_node en la librería)
+const PROMPT_INTENT_POR_DEFECTO = 'Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.';
+
+/**
+ * Genera un id que no tenga ningún otro nodo, con el formato tipo_número (chatbot_1, chatbot_2...).
+ *
+ * Args:
+ *     tipo: tipo del nodo nuevo.
+ *     nodos: nodos que hay en el lienzo.
+ *
+ * Returns:
+ *     string: primer id libre.
+ */
+function idGenerator(tipo: string, nodos: CustomNode[]): string {
+  let numero = 1;
+  let id = `${tipo}_${numero}`;
+
+  // Mientras algún nodo ya tenga ese id, se prueba con el siguiente número
+  while (nodos.some((nodo) => nodo.id === id)) {
+    numero++;
+    id = `${tipo}_${numero}`;
+  }
+
+  return id;
+}
+
+/**
+ * Crea un nodo nuevo con los datos iniciales de su tipo.
+ *
+ * Args:
+ *     tipo: tipo del nodo.
+ *     id: id del nodo (también se usa como nombre inicial).
+ *     posicion: posición del nodo en el lienzo.
+ *
+ * Returns:
+ *     CustomNode: nodo listo para añadirlo al lienzo.
+ *
+ * Raises:
+ *     Error: si el tipo no es uno de los soportados.
+ */
+function crearNodo(tipo: string, id: string, posicion: XYPosition): CustomNode {
+  if (tipo === 'chatbot') {
+    return { id: id, type: 'chatbot', position: posicion, data: { name: id, prompt: '' } };
+  }
+  if (tipo === 'intent') {
+    return { id: id, type: 'intent', position: posicion, data: { name: id, prompt: PROMPT_INTENT_POR_DEFECTO } };
+  }
+  if (tipo === 'action') {
+    return { id: id, type: 'action', position: posicion, data: { name: id } };
+  }
+  if (tipo === 'bot') {
+    return { id: id, type: 'bot', position: posicion, data: { name: id } };
+  }
+
+  // Se lanza una excepción si el tipo no es uno de los soportados
+  throw new Error(`Tipo de nodo desconocido: ${tipo}`);
+}
+
+// ------------------------------------------------------
+// Componente del editor
+// ------------------------------------------------------
+
+/**
+ * Editor completo: barra lateral, lienzo y panel de la derecha.
+ */
+function Editor() {
+  // Estado del editor (React vuelve a dibujar la pantalla cada vez que cambia)
+  const [nodes, setNodes] = useState<CustomNode[]>(nodosIniciales);    // Nodos del lienzo
+  const [edges, setEdges] = useState<Edge[]>(aristasIniciales);         // Aristas del lienzo
+  const [config, setConfig] = useState<BotConfig>(configInicial);       // Configuración general del bot
+
+  // Función de React Flow que convierte una posición de la pantalla en una posición del lienzo (para ajustar desplazamientos y zoom)
+  const reactflow = useReactFlow();
+  const screenToFlowPosition = reactflow.screenToFlowPosition;
+
+  // ------------------------------------------------------
+  // Funciones a las que llama React Flow
+  // ------------------------------------------------------
+
+  // Cada vez que el usuario hace algún cambio, React Flow avisa de los cmabios.
+  // setNodes y setEdges reciben una función que devuelve la nueva lista a partir de la actual.
+  // useCallback hace que se use siempre la misma función en lugar de crear una nueva cada vez que se redibuja la pantalla.
+
+  // El usuario ha seleccionado, movido, borrado o editado nodos
+  const onNodesChange: OnNodesChange<CustomNode> = useCallback((cambios) => {
+    setNodes((nodosActuales) => applyNodeChanges(cambios, nodosActuales));
+  }, []);
+
+  // El usuario ha seleccionado o borrado aristas
+  const onEdgesChange: OnEdgesChange = useCallback((cambios) => {
+    setEdges((aristasActuales) => applyEdgeChanges(cambios, aristasActuales));
+  }, []);
+
+  // El usuario ha unido dos nodos con una arista
+  const onConnect: OnConnect = useCallback((conexion) => {
+    setEdges((aristasActuales) => addEdge(conexion, aristasActuales));
+  }, []);
+
+  // ------------------------------------------------------
+  // Funciones para soltar bloques de la barra lateral en el lienzo
+  // ------------------------------------------------------
+
+  // Mientras se arrastra un bloque por encima del lienzo, se indica que ahí se puede soltar (por defecto el navegador no deja soltar en ningún sitio)
+  const onDragOver = useCallback((evento: DragEvent) => {
+    evento.preventDefault();
+    evento.dataTransfer.dropEffect = 'move';
+  }, []);
+
+  // Al soltar un bloque sobre el lienzo, se crea un nodo nuevo de su tipo en la posición del ratón
+  const onDrop = useCallback((evento: DragEvent) => {
+    evento.preventDefault();
+
+    // Tipo de nodo que guardó la barra lateral al empezar a arrastrar el bloque
+    const tipo = evento.dataTransfer.getData('application/reactflow');
+    if (!tipo) {
+      return;
+    }
+
+    const posicion = screenToFlowPosition({ x: evento.clientX, y: evento.clientY });
+
+    setNodes((nodosActuales) => {
+      const id = idGenerator(tipo, nodosActuales);
+      const nodoNuevo = crearNodo(tipo, id, posicion);
+      return [...nodosActuales, nodoNuevo];   // Lista nueva con los nodos actuales y el nuevo nodo
+    });
+  }, [screenToFlowPosition]);   // La función depende de la función externa screenToFlowPosition
+
+  // ------------------------------------------------------
+  // Panel de la derecha
+  // ------------------------------------------------------
+
+  // Nodo que está seleccionado (undefined si no hay ninguno)
+  const nodoSeleccionado = nodes.find((nodo) => nodo.selected);
+
+  // Si hay un nodo seleccionado se muestran sus propiedades, y si no, la configuración del bot
+  let panelDerecho: ReactElement;
+  if (nodoSeleccionado) {
+    panelDerecho = <PanelPropiedades nodo={nodoSeleccionado} />;
+  } else {
+    panelDerecho = <PanelConfiguracion config={config} setConfig={setConfig} />;
+  }
+
+  return (
+    <div className="editor">
+      <BarraLateral />
+
+      <div className="editor-lienzo">
+        <ReactFlow
+          nodes={nodes}                             // Nodos que se dibujan en el lienzo
+          edges={edges}                             // Aristas que se dibujan en el lienzo
+          nodeTypes={nodeTypes}                     // Define el componente que dibuja cada tipo de nodo
+          defaultEdgeOptions={defaultEdgeOptions}   // Define las opciones que se aplican a todas las aristas
+          nodeOrigin={origenNodos}                  // Define el punto del nodo desde el que se mide su position
+          onNodesChange={onNodesChange}             // Función que se llama cuando el usuario selecciona, mueve, borra o edita un nodo
+          onEdgesChange={onEdgesChange}             // Función que se llama cuando el usuario selecciona o borra una arista
+          onConnect={onConnect}                     // Función que se llama cuando el usuario une dos nodos con una arista
+          onDragOver={onDragOver}                   // Función que se llama mientras el usuario arrastra un bloque por encima del lienzo
+          onDrop={onDrop}                           // Función que se llama cuando el usuario suelta un bloque sobre el lienzo
+          fitView={true}                            // Ajusta el zoom al arrancar para que se vean todos los nodos
+        >
+          <Controls />
+        </ReactFlow>
+      </div>
+
+      {panelDerecho}
+    </div>
+  );
+}
+
+// ------------------------------------------------------
+// Componente principal
+// ------------------------------------------------------
+
+/**
+ * Componente principal de la web (lo dibuja main.tsx).
+ * Envuelve el editor con ReactFlowProvider porque useReactFlow sólo funciona dentro de él.
+ */
+export function App() {
+  return (
+    <ReactFlowProvider>
+      <Editor />
+    </ReactFlowProvider>
+  );
+}

@@ -1,0 +1,126 @@
+/**
+ * En este archivo se definen los tipos de nodo que se pueden poner en el lienzo.
+ */
+
+import { Handle, Position } from '@xyflow/react';
+import type { Node, NodeProps, NodeTypes } from '@xyflow/react';
+import './nodos.css';
+
+// ------------------------------------------------------
+// Definición de los datos que guarda cada nodo
+// ------------------------------------------------------
+
+// Datos de un nodo chatbot
+type DatosChatbot = {
+  name: string;     // Nombre del nodo dentro del grafo
+  prompt: string;   // Prompt de sistema para el LLM del nodo
+};
+
+// Datos de un nodo de intención
+type DatosIntent = {
+  name: string;     // Nombre del nodo dentro del grafo
+  prompt: string;   // Prompt que explica su rol al LLM y cada categoría
+};
+
+// Datos de un nodo de acción
+type DatosAction = {
+  name: string;     // Nombre del nodo dentro del grafo
+};
+
+// Datos de un nodo subchatbot
+type DatosBot = {
+  name: string;     // Nombre del nodo dentro del grafo
+};
+
+// ------------------------------------------------------
+// Tipos de nodo
+// ------------------------------------------------------
+
+// Node<datos que guarda el nodo, valor del campo type>
+type ChatbotNode = Node<DatosChatbot, 'chatbot'>;
+type IntentNode = Node<DatosIntent, 'intent'>;
+type ActionNode = Node<DatosAction, 'action'>;
+type BotNode = Node<DatosBot, 'bot'>;
+
+// Definición del tipo de dato que representa un nodo genérico
+export type CustomNode = ChatbotNode | IntentNode | ActionNode | BotNode;
+
+// ------------------------------------------------------
+// Componentes que dibujan cada tipo de nodo
+// ------------------------------------------------------
+
+/**
+ * Dibuja un nodo chatbot.
+ *
+ * Args:
+ *     data: datos del nodo (React Flow se los pasa al componente).
+ */
+function ChatbotNodo({ data }: NodeProps<ChatbotNode>) {
+  return (
+    <div className="nodo nodo-chatbot">
+      <Handle type="target" position={Position.Top} />
+      <div className="nodo-tipo">Chatbot</div>
+      <div className="nodo-nombre">{data.name}</div>
+      <Handle type="source" position={Position.Bottom} />
+    </div>
+  );
+}
+
+/**
+ * Dibuja un nodo de intención.
+ *
+ * Args:
+ *     data: datos del nodo (React Flow se los pasa al componente).
+ */
+function IntentNodo({ data }: NodeProps<IntentNode>) {
+  return (
+    <div className="nodo nodo-intent">
+      <Handle type="target" position={Position.Top} />
+      <div className="nodo-tipo">Intención</div>
+      <div className="nodo-nombre">{data.name}</div>
+      <Handle type="source" position={Position.Bottom} />
+    </div>
+  );
+}
+
+/**
+ * Dibuja un nodo de acción.
+ *
+ * Args:
+ *     data: datos del nodo (React Flow se los pasa al componente).
+ */
+function ActionNodo({ data }: NodeProps<ActionNode>) {
+  return (
+    <div className="nodo nodo-action">
+      <Handle type="target" position={Position.Top} />
+      <div className="nodo-tipo">Acción</div>
+      <div className="nodo-nombre">{data.name}</div>
+      <Handle type="source" position={Position.Bottom} />
+    </div>
+  );
+}
+
+/**
+ * Dibuja un nodo subchatbot.
+ *
+ * Args:
+ *     data: datos del nodo (React Flow se los pasa al componente).
+ */
+function BotNodo({ data }: NodeProps<BotNode>) {
+  return (
+    <div className="nodo nodo-bot">
+      <Handle type="target" position={Position.Top} />
+      <div className="nodo-tipo">Subchatbot</div>
+      <div className="nodo-nombre">{data.name}</div>
+      <Handle type="source" position={Position.Bottom} />
+    </div>
+  );
+}
+
+// Diccionario para relacionar el campo "type" de un nodo con el componente que lo dibuja
+export const nodeTypes: NodeTypes = { // Tiene que estar fuera de un componente para que no se cree un diccionario nuevo cada vez que se redibuja la pantalla
+  chatbot: ChatbotNodo,
+  intent: IntentNodo,
+  action: ActionNodo,
+  bot: BotNodo,
+};

@@ -1,0 +1,8 @@
+/*
+En este archivo se definen los estilos globales de la web.
+*/
+
+body {
+  margin: 0;    /* Quita el margen pone por defecto del navegador */
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;   /* Fuente del sistema */
+}

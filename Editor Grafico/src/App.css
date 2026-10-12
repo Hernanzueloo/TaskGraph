@@ -1,0 +1,16 @@
+/*
+En este archivo se definen los estilos de la estructura general del editor (App.tsx):
+barra lateral a la izquierda, lienzo en el centro y panel a la derecha.
+*/
+
+/* Contenedor de todo el editor */
+.editor {
+  display: flex;    /* Coloca la barra lateral, el lienzo y el panel en una fila */
+  width: 100vw;     /* 100% del ancho de la ventana */
+  height: 100vh;    /* 100% del alto de la ventana */
+}
+
+/* Contenedor del lienzo y ocupa todo el espacio que dejan libre la barra lateral y el panel */
+.editor-lienzo {
+  flex: 1;
+}
