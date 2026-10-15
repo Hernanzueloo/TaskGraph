@@ -10,9 +10,9 @@
 import { useState, useCallback } from 'react';
 import type { DragEvent, ReactElement } from 'react';
 import { ReactFlow, ReactFlowProvider, Controls, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
-import type { Edge, DefaultEdgeOptions, NodeOrigin, OnNodesChange, OnEdgesChange, OnConnect, XYPosition } from '@xyflow/react';
+import type { Edge, DefaultEdgeOptions, NodeOrigin, OnNodesChange, OnNodesDelete, OnEdgesChange, OnConnect, XYPosition } from '@xyflow/react';
 import { nodeTypes } from './nodos.tsx';
-import type { CustomNode } from './nodos.tsx';
+import type { CustomNode, Intencion } from './nodos.tsx';
 import { BarraLateral } from './ObjectsBar.tsx';
 import { PanelPropiedades } from './PropertiesPanel.tsx';
 import { PanelConfiguracion } from './BotConfigPanel.tsx';
@@ -21,13 +21,22 @@ import type { BotConfig } from './BotConfig.ts';
 import '@xyflow/react/dist/style.css';
 import './App.css';
 
+// Prompt por defecto de los intent_node
+const PROMPT_INTENT_POR_DEFECTO = 'Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.';
+
 // ------------------------------------------------------
 // Contenido inicial del lienzo
 // ------------------------------------------------------
 
+// Intenciones del nodo de intención inicial
+const intencionesIniciales: Intencion[] = [
+  { name: 'QA_general', target: 'chatbot_QandA', sticky: false },
+  { name: 'reserva_sala_estudio', target: 'reserva_sala_estudio', sticky: true },
+];
+
 // Nodos con los que arranca el lienzo
 const nodosIniciales: CustomNode[] = [
-  { id: 'intent_node', type: 'intent', position: { x: 250, y: 0 }, data: { name: 'intent_node', prompt: '' } },
+  { id: 'intent_node', type: 'intent', position: { x: 250, y: 0 }, data: { name: 'intent_node', prompt: PROMPT_INTENT_POR_DEFECTO, intents: intencionesIniciales, default: 'chatbot_default' } },
   { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA', prompt: '' } },
   { id: 'reserva_sala_estudio', type: 'bot', position: { x: 250, y: 150 }, data: { name: 'reserva_sala_estudio' } },
   { id: 'chatbot_default', type: 'chatbot', position: { x: 500, y: 150 }, data: { name: 'chatbot_default', prompt: '' } },
@@ -35,11 +44,7 @@ const nodosIniciales: CustomNode[] = [
 ];
 
 // Aristas con las que arranca el lienzo (source y target son los id de los nodos que unen)
-const aristasIniciales: Edge[] = [
-  { id: 'edge-intent_node-chatbot_QandA', source: 'intent_node', target: 'chatbot_QandA' },
-  { id: 'edge-intent_node-reserva_sala_estudio', source: 'intent_node', target: 'reserva_sala_estudio' },
-  { id: 'edge-intent_node-chatbot_default', source: 'intent_node', target: 'chatbot_default' },
-];
+const aristasIniciales: Edge[] = [];
 
 // ------------------------------------------------------
 // Opciones del lienzo
@@ -55,12 +60,12 @@ const defaultEdgeOptions: DefaultEdgeOptions = {
 // La posición de un nodo es la de su centro
 const origenNodos: NodeOrigin = [0.5, 0.5];
 
+// Estilo de las aristas que salen de los nodos de intención
+const estiloAristaIntencion = { strokeDasharray: '6 4' };
+
 // ------------------------------------------------------
 // Creación de nodos nuevos
 // ------------------------------------------------------
-
-// Prompt por defecto de los nodos de intención (el mismo que usa add_intent_node en la librería)
-const PROMPT_INTENT_POR_DEFECTO = 'Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.';
 
 /**
  * Genera un id que no tenga ningún otro nodo, con el formato tipo_número (chatbot_1, chatbot_2...).
@@ -104,7 +109,7 @@ function crearNodo(tipo: string, id: string, posicion: XYPosition): CustomNode {
     return { id: id, type: 'chatbot', position: posicion, data: { name: id, prompt: '' } };
   }
   if (tipo === 'intent') {
-    return { id: id, type: 'intent', position: posicion, data: { name: id, prompt: PROMPT_INTENT_POR_DEFECTO } };
+    return { id: id, type: 'intent', position: posicion, data: { name: id, prompt: PROMPT_INTENT_POR_DEFECTO, intents: [], default: '' } };
   }
   if (tipo === 'action') {
     return { id: id, type: 'action', position: posicion, data: { name: id } };
@@ -115,6 +120,93 @@ function crearNodo(tipo: string, id: string, posicion: XYPosition): CustomNode {
 
   // Se lanza una excepción si el tipo no es uno de los soportados
   throw new Error(`Tipo de nodo desconocido: ${tipo}`);
+}
+
+// ------------------------------------------------------
+// Aristas de los nodos de intención
+// ------------------------------------------------------
+
+/**
+ * Crea las aristas que salen de los nodos de intención.
+ *
+ * Args:
+ *     nodos: nodos del lienzo.
+ *
+ * Returns:
+ *     Edge[]: aristas que salen de los nodos de intención.
+ */
+function creaAristasIntenciones(nodos: CustomNode[]): Edge[] {
+  const aristas: Edge[] = [];
+
+  for (const nodo of nodos) {
+    if (nodo.type !== 'intent') {
+      continue;
+    }
+
+    for (const [posicion, intencion] of nodo.data.intents.entries()) {
+      if (!intencion.target) { // Si no se ha elegido el nodo destino
+        continue;
+      }
+      aristas.push({
+        id: `${nodo.id}__intencion_${posicion}`,
+        source: nodo.id,
+        target: intencion.target,
+        label: intencion.name,
+        style: estiloAristaIntencion,
+        selectable: false,
+        deletable: false,
+      });
+    }
+
+    // Una arista del nodo por defecto
+    if (nodo.data.default) {
+      aristas.push({
+        id: `${nodo.id}__default`,
+        source: nodo.id,
+        target: nodo.data.default,
+        label: 'default',
+        style: estiloAristaIntencion,
+        selectable: false,
+        deletable: false,
+      });
+    }
+  }
+
+  return aristas;
+}
+
+/**
+ * Quita de un nodo de intención las referencias a nodos borrados.
+ *
+ * Args:
+ *     nodo: nodo del lienzo.
+ *     idsBorrados: id de los nodos borrados.
+ *
+ * Returns:
+ *     CustomNode: el mismo nodo si no es de intención, o una copia sin referencias a los nodos borrados.
+ */
+function quitarReferencias(nodo: CustomNode, idsBorrados: string[]): CustomNode {
+  if (nodo.type !== 'intent') {
+    return nodo;
+  }
+
+  // Quita toda referencia a nodos borrados
+  const intenciones: Intencion[] = [];
+  for (const intencion of nodo.data.intents) {
+    if (idsBorrados.includes(intencion.target)) {
+      intenciones.push({ ...intencion, target: '' });
+    } else {
+      intenciones.push(intencion);
+    }
+  }
+
+  // Borra el nodo por defecto si era un nodo borrado
+  let idDefault = nodo.data.default;
+  if (idsBorrados.includes(idDefault)) {
+    idDefault = '';
+  }
+
+  return { ...nodo, data: { ...nodo.data, intents: intenciones, default: idDefault } };
 }
 
 // ------------------------------------------------------
@@ -145,6 +237,21 @@ function Editor() {
   // El usuario ha seleccionado, movido, borrado o editado nodos
   const onNodesChange: OnNodesChange<CustomNode> = useCallback((cambios) => {
     setNodes((nodosActuales) => applyNodeChanges(cambios, nodosActuales));
+  }, []);
+
+  // El usuario ha borrado nodos
+  const onNodesDelete: OnNodesDelete<CustomNode> = useCallback((nodosBorrados) => {
+    // Quita de los nodos de intención las referencias a los nodos borrados
+    const idsBorrados = nodosBorrados.map((nodo) => nodo.id);
+    setNodes((nodosActuales) => nodosActuales.map((nodo) => quitarReferencias(nodo, idsBorrados)));
+
+    setConfig((configActual) => {
+      const entradaBorrada = nodosBorrados.some((nodo) => nodo.id === configActual.entryNode);
+      if (!entradaBorrada) {
+        return configActual;
+      }
+      return { ...configActual, entryNode: '' };  // Si el nodo borrado es el de entrada, entryNode pasa a ser el primer nodo añadido
+    });
   }, []);
 
   // El usuario ha seleccionado o borrado aristas
@@ -196,10 +303,14 @@ function Editor() {
   // Si hay un nodo seleccionado se muestran sus propiedades, y si no, la configuración del bot
   let panelDerecho: ReactElement;
   if (nodoSeleccionado) {
-    panelDerecho = <PanelPropiedades nodo={nodoSeleccionado} />;
+    panelDerecho = <PanelPropiedades nodo={nodoSeleccionado} nodos={nodes} />;
   } else {
-    panelDerecho = <PanelConfiguracion config={config} setConfig={setConfig} />;
+    panelDerecho = <PanelConfiguracion config={config} setConfig={setConfig} nodos={nodes} />;
   }
+
+  // Aristas del lienzo
+  const aristasIntenciones = creaAristasIntenciones(nodes);
+  const todasLasAristas = [...edges, ...aristasIntenciones];
 
   return (
     <div className="editor">
@@ -208,11 +319,12 @@ function Editor() {
       <div className="editor-lienzo">
         <ReactFlow
           nodes={nodes}                             // Nodos que se dibujan en el lienzo
-          edges={edges}                             // Aristas que se dibujan en el lienzo
+          edges={todasLasAristas}                   // Aristas que se dibujan en el lienzo
           nodeTypes={nodeTypes}                     // Define el componente que dibuja cada tipo de nodo
           defaultEdgeOptions={defaultEdgeOptions}   // Define las opciones que se aplican a todas las aristas
           nodeOrigin={origenNodos}                  // Define el punto del nodo desde el que se mide su position
           onNodesChange={onNodesChange}             // Función que se llama cuando el usuario selecciona, mueve, borra o edita un nodo
+          onNodesDelete={onNodesDelete}             // Función que se llama cuando el usuario borra nodos
           onEdgesChange={onEdgesChange}             // Función que se llama cuando el usuario selecciona o borra una arista
           onConnect={onConnect}                     // Función que se llama cuando el usuario une dos nodos con una arista
           onDragOver={onDragOver}                   // Función que se llama mientras el usuario arrastra un bloque por encima del lienzo

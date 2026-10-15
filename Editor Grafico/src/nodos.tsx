@@ -16,10 +16,19 @@ type DatosChatbot = {
   prompt: string;   // Prompt de sistema para el LLM del nodo
 };
 
+// Intención de un nodo de intención
+export type Intencion = {
+  name: string;     // Nombre de la intención
+  target: string;   // id del nodo al que se envía el mensaje
+  sticky: boolean;  // True si y sólo si la intención es una sticky_intention
+};
+
 // Datos de un nodo de intención
 type DatosIntent = {
-  name: string;     // Nombre del nodo dentro del grafo
-  prompt: string;   // Prompt que explica su rol al LLM y cada categoría
+  name: string;           // Nombre del nodo dentro del grafo
+  prompt: string;         // Prompt que explica su rol al LLM y cada categoría
+  intents: Intencion[];   // Intenciones posibles
+  default: string;        // id del nodo al que se envían los mensajes por defecto
 };
 
 // Datos de un nodo de acción
@@ -38,7 +47,7 @@ type DatosBot = {
 
 // Node<datos que guarda el nodo, valor del campo type>
 type ChatbotNode = Node<DatosChatbot, 'chatbot'>;
-type IntentNode = Node<DatosIntent, 'intent'>;
+export type IntentNode = Node<DatosIntent, 'intent'>;
 type ActionNode = Node<DatosAction, 'action'>;
 type BotNode = Node<DatosBot, 'bot'>;
 
@@ -78,7 +87,7 @@ function IntentNodo({ data }: NodeProps<IntentNode>) {
       <Handle type="target" position={Position.Top} />
       <div className="nodo-tipo">Intención</div>
       <div className="nodo-nombre">{data.name}</div>
-      <Handle type="source" position={Position.Bottom} />
+      <Handle type="source" position={Position.Bottom} isConnectable={false} /> {/* Se dibujan a partir de sus intenciones */}
     </div>
   );
 }

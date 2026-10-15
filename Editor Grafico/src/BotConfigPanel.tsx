@@ -3,15 +3,18 @@
  */
 
 import type { ReactElement } from 'react';
+import { nodoDeEntrada } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
+import type { CustomNode } from './nodos.tsx';
 import './PropertiesPanel.css';
 
 // La configuración no se guarda en App.tsx en lugar de en el panel para que no se pierda cuando el panel se elimine al seleccionar un nodo
 
-// Definición del tipo de dato que contiene la configuración y la función para actualizarla
+// Definición del tipo de dato que contiene la configuración, la función para actualizarla y los nodos del lienzo
 type PropertiesPanelConfiguracion = {
   config: BotConfig;                          // Configuración actual del bot
   setConfig: (config: BotConfig) => void;     // Función para guardar una configuración nueva
+  nodos: CustomNode[];                        // Nodos del lienzo
 };
 
 /**
@@ -20,8 +23,9 @@ type PropertiesPanelConfiguracion = {
  * Args:
  *     config: configuración actual del bot.
  *     setConfig: función para guardar una configuración nueva.
+ *     nodos: nodos del lienzo.
  */
-export function PanelConfiguracion({ config, setConfig }: PropertiesPanelConfiguracion) {
+export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanelConfiguracion) {
   /**
    * Guarda una configuración nueva en la que sólo cambian los campos indicados.
    * No se modifica config directamente porque React sólo redibuja la pantalla si recibe un objeto nuevo.
@@ -65,6 +69,17 @@ export function PanelConfiguracion({ config, setConfig }: PropertiesPanelConfigu
   function nuevoCampo() {
     const campos = [...config.stateFields, ''];
     cambiarConfig({ stateFields: campos });
+  }
+
+  // id del nodo de entrada
+  const idEntrada = nodoDeEntrada(config, nodos);
+
+  // Se crea una la lista desplegable con los nodo del lienzo
+  const opcionesEntrada: ReactElement[] = [];
+  for (const nodo of nodos) {
+    opcionesEntrada.push(
+      <option key={nodo.id} value={nodo.id}>{nodo.data.name}</option>
+    );
   }
 
   // Se crea una fila por cada campo del estado (cuadro de texto y botón de borrar)
@@ -121,6 +136,18 @@ export function PanelConfiguracion({ config, setConfig }: PropertiesPanelConfigu
           value={config.temperature}
           onChange={(evento) => cambiarConfig({ temperature: Number(evento.target.value) })}
         />
+      </label>
+
+      {/* Nodo de entrada */}
+      <div className="panel-propiedades-seccion">Nodo de entrada</div>
+
+      <label className="panel-propiedades-campo">
+        <select
+          value={idEntrada}
+          onChange={(evento) => cambiarConfig({ entryNode: evento.target.value })}
+        >
+          {opcionesEntrada}
+        </select>
       </label>
 
       {/* Memoria: resumen y persistencia */}

@@ -2,6 +2,8 @@
  * En este archivo se define la configuración general del bot:
  */
 
+import type { CustomNode } from './nodos.tsx';
+
 // ------------------------------------------------------
 // Definición del tipo de datos de la configuración
 // ------------------------------------------------------
@@ -11,6 +13,9 @@ export type BotConfig = {
   model: string;            // Nombre del modelo del LLM
   provider: string;         // Proveedor del LLM (soportados groq, openai y anthropic)
   temperature: number;      // Creatividad del LLM
+
+  // entryNode
+  entryNode: string;        // id del nodo de entrada
 
   // with_summarization(threshold, keep)
   summarization: boolean;   // True si y sólo si están activados los resúmenes
@@ -35,6 +40,8 @@ export const configInicial: BotConfig = {
   provider: 'openai',
   temperature: 0,
 
+  entryNode: '',
+
   summarization: false,
   threshold: 6,
   keep: 4,
@@ -44,3 +51,33 @@ export const configInicial: BotConfig = {
 
   stateFields: [],
 };
+
+// ------------------------------------------------------
+// Nodo de entrada
+// ------------------------------------------------------
+
+/**
+ * Devuelve el id del nodo de entrada del bot.
+ *
+ * Args:
+ *     config: configuración del bot.
+ *     nodos: nodos del lienzo.
+ *
+ * Returns:
+ *     string: id del nodo de entrada.
+ */
+export function nodoDeEntrada(config: BotConfig, nodos: CustomNode[]): string {
+  // Nodo de entrada elegido por el usuario
+  const entradaUser = nodos.some((nodo) => nodo.id === config.entryNode);
+  if (entradaUser) {
+    return config.entryNode;
+  }
+
+  // Primer nodo añadido
+  if (nodos.length > 0) {
+    return nodos[0].id;
+  }
+
+  // Si no hay nodoss
+  return '';
+}

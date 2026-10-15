@@ -87,6 +87,14 @@ En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
 }
 
+/* Cuadro de una intención */
+.panel-propiedades-tarjeta {
+  margin-bottom: 8px;
+  padding: 8px;
+  border: 1px solid #dddddd;
+  border-radius: 6px;
+}
+
 /* Botón que ocupa todo el ancho del panel (Se usa para el botón de añadir campo) */
 .panel-propiedades-boton {
   width: 100%;
