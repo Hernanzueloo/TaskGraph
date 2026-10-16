@@ -31,9 +31,18 @@ type DatosIntent = {
   default: string;        // id del nodo al que se envían los mensajes por defecto
 };
 
+// Diccionario de resets de un action_node
+export type Reset = {
+  field: string;    // Nombre del campo del estado
+  value: string;    // Valor que se le asigna
+};
+
 // Datos de un nodo de acción
 type DatosAction = {
-  name: string;     // Nombre del nodo dentro del grafo
+  name: string;           // Nombre del nodo dentro del grafo
+  action: string;         // Cuerpo de la función de acción
+  resets: Reset[];        // Campos del estado que se resetean al salir del nodo
+  clearIntent: string[];  // id de los intent_node en clear_intent
 };
 
 // Datos de un nodo subchatbot
@@ -46,10 +55,10 @@ type DatosBot = {
 // ------------------------------------------------------
 
 // Node<datos que guarda el nodo, valor del campo type>
-type ChatbotNode = Node<DatosChatbot, 'chatbot'>;
+export type ChatbotNode = Node<DatosChatbot, 'chatbot'>;
 export type IntentNode = Node<DatosIntent, 'intent'>;
-type ActionNode = Node<DatosAction, 'action'>;
-type BotNode = Node<DatosBot, 'bot'>;
+export type ActionNode = Node<DatosAction, 'action'>;
+export type BotNode = Node<DatosBot, 'bot'>;
 
 // Definición del tipo de dato que representa un nodo genérico
 export type CustomNode = ChatbotNode | IntentNode | ActionNode | BotNode;

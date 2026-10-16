@@ -87,6 +87,21 @@ En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
 }
 
+/* Lista desplegable de la fila */
+.panel-propiedades-fila select {
+  flex: 1;                /* Comparte el ancho con el cuadro de texto */
+  min-width: 0;           /* Para que no se salga del panel al encogerlo */
+  padding: 6px;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Cuadro de texto para escribir código Python */
+.panel-propiedades-campo textarea.panel-propiedades-codigo {
+  height: 150px;
+  font-family: ui-monospace, Consolas, monospace;   /* Todos los caracteres miden lo mismo */
+  font-size: 12px;
+}
+
 /* Cuadro de una intención */
 .panel-propiedades-tarjeta {
   margin-bottom: 8px;

@@ -4,13 +4,14 @@
 
 import { useReactFlow } from '@xyflow/react';
 import type { ReactElement } from 'react';
-import type { CustomNode, IntentNode, Intencion } from './nodos.tsx';
+import type { ActionNode, CustomNode, IntentNode, Intencion, Reset } from './nodos.tsx';
 import './PropertiesPanel.css';
 
 // Properties que recibe el panel
 type PropertiesPanel = {
-  nodo: CustomNode;       // Nodo seleccionado cuyos parámetros se editan
-  nodos: CustomNode[];    // Nodos del lienzo
+  nodo: CustomNode;         // Nodo seleccionado cuyos parámetros se editan
+  nodos: CustomNode[];      // Nodos del lienzo
+  camposEstado: string[];   // Campos extra del estado
 };
 
 /**
@@ -19,8 +20,9 @@ type PropertiesPanel = {
  * Args:
  *     nodo: nodo seleccionado.
  *     nodos: nodos del lienzo.
+ *     camposEstado: campos extra del estado.
  */
-export function PanelPropiedades({ nodo, nodos }: PropertiesPanel) {
+export function PanelPropiedades({ nodo, nodos, camposEstado }: PropertiesPanel) {
   // Función de React Flow para cambiar los datos de un nodo (sólo cambia los campos que se le pasan, el resto se mantienen)
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
@@ -71,12 +73,15 @@ export function PanelPropiedades({ nodo, nodos }: PropertiesPanel) {
 
       {/* Si es un nodo de intención */}
       {nodo.type === 'intent' && <SeccionIntenciones nodo={nodo} nodos={nodos} />}
+
+      {/* Si es un nodo de acción */}
+      {nodo.type === 'action' && <SeccionAccion nodo={nodo} nodos={nodos} camposEstado={camposEstado} />}
     </aside>
   );
 }
 
 // ------------------------------------------------------
-// Sección de los nodos de intención
+// Nodos de intención
 // ------------------------------------------------------
 
 // Properties que recibe la sección de las intenciones
@@ -212,6 +217,179 @@ function SeccionIntenciones({ nodo, nodos }: PropertiesSeccionIntenciones) {
           {opcionesDestino}
         </select>
       </label>
+    </>
+  );
+}
+
+// ------------------------------------------------------
+// Nodos de acción
+// ------------------------------------------------------
+
+// Properties que recibe la sección de los nodos de acción
+type PropertiesSeccionAccion = {
+  nodo: ActionNode;         // Nodo de acción seleccionado
+  nodos: CustomNode[];      // Nodos del lienzo
+  camposEstado: string[];   // Campos extra del estado
+};
+
+/**
+ * Zona del panel para editar la action, los resets y los clear_intent.
+ *
+ * Args:
+ *     nodo: nodo de acción seleccionado.
+ *     nodos: nodos del lienzo.
+ *     camposEstado: campos extra del estado.
+ */
+function SeccionAccion({ nodo, nodos, camposEstado }: PropertiesSeccionAccion) {
+  const reactflow = useReactFlow<CustomNode>();
+  const updateNodeData = reactflow.updateNodeData;
+
+  /**
+   * Cambia el cuerpo de la función de acción.
+   *
+   * Args:
+   *     nuevoCodigo: código Python que ha escrito el usuario.
+   */
+  function cambiarAccion(nuevoCodigo: string) {
+    updateNodeData(nodo.id, { action: nuevoCodigo });
+  }
+
+  /**
+   * Cambia los campos de un reset.
+   *
+   * Args:
+   *     posicion: posición del reset en la lista.
+   *     cambios: campos que cambian y su nuevo valor.
+   */
+  function cambiarReset(posicion: number, cambios: Partial<Reset>) {
+    const resets = [...nodo.data.resets];
+    resets[posicion] = { ...resets[posicion], ...cambios };   // Copia del reset con los campos de cambios sobrescritos
+    updateNodeData(nodo.id, { resets: resets });
+  }
+
+  /**
+   * Borra un reset.
+   *
+   * Args:
+   *     posicion: posición del reset en la lista.
+   */
+  function borrarReset(posicion: number) {
+    const resets = [...nodo.data.resets];
+    resets.splice(posicion, 1);   // Se borra 1 elemento a partir de posicion
+    updateNodeData(nodo.id, { resets: resets });
+  }
+
+  /**
+   * Añade un reset sin campo y con valor None.
+   */
+  function nuevoReset() {
+    const resetNuevo: Reset = { field: '', value: 'None' };
+    const resets = [...nodo.data.resets, resetNuevo];
+    updateNodeData(nodo.id, { resets: resets });
+  }
+
+  /**
+   * Añade o quita un clear_intent.
+   *
+   * Args:
+   *     idNodoIntencion: id del nodo de intención.
+   *     anyadir: si True se añade, si False se quita.
+   */
+  function cambiarClearIntent(idNodoIntencion: string, anyadir: boolean) {
+    let clearIntent: string[];
+    if (anyadir) {
+      clearIntent = [...nodo.data.clearIntent, idNodoIntencion];
+    } else {
+      clearIntent = nodo.data.clearIntent.filter((id) => id !== idNodoIntencion);   // Lista nueva sin ese id
+    }
+    updateNodeData(nodo.id, { clearIntent: clearIntent });
+  }
+
+  // Se crea una opción por cada campo extra del estado
+  const opcionesCampos: ReactElement[] = [];
+  for (const campo of camposEstado) {
+    if (!campo) { // Se sigue si no tiene nombre
+      continue;
+    }
+    opcionesCampos.push(
+      <option key={campo} value={campo}>{campo}</option>
+    );
+  }
+
+  // Se crea una fila por cada reset
+  const filasResets: ReactElement[] = [];
+  for (const [posicion, reset] of nodo.data.resets.entries()) {
+    filasResets.push(
+      <div key={posicion} className="panel-propiedades-fila">
+        <select
+          value={reset.field}
+          onChange={(evento) => cambiarReset(posicion, { field: evento.target.value })}
+        >
+          <option value=""></option>
+          {opcionesCampos}
+        </select>
+        <input
+          value={reset.value}
+          placeholder="Valor"
+          onChange={(evento) => cambiarReset(posicion, { value: evento.target.value })}
+        />
+        <button onClick={() => borrarReset(posicion)}>✕</button>
+      </div>
+    );
+  }
+
+  // Se crea una casilla por cada intent_node
+  const casillasClearIntent: ReactElement[] = [];
+  for (const otroNodo of nodos) {
+    if (otroNodo.type !== 'intent') {
+      continue;   // Sólo los intent_node tienen sticky_intentions
+    }
+    casillasClearIntent.push(
+      <label key={otroNodo.id} className="panel-propiedades-check">
+        <input
+          type="checkbox"
+          checked={nodo.data.clearIntent.includes(otroNodo.id)}
+          onChange={(evento) => cambiarClearIntent(otroNodo.id, evento.target.checked)}
+        />
+        {otroNodo.data.name}
+      </label>
+    );
+  }
+
+  // Se muestra un texto si no hay intent_node
+  let contenidoClearIntent: ReactElement | ReactElement[];
+  if (casillasClearIntent.length > 0) {
+    contenidoClearIntent = casillasClearIntent;
+  } else {
+    contenidoClearIntent = <div className="panel-propiedades-vacio">No hay nodos de intención en el lienzo</div>;
+  }
+
+  return (
+    <>
+      {/* action */}
+      <div className="panel-propiedades-seccion">Función de acción</div>
+
+      <label className="panel-propiedades-campo">
+        Cuerpo de la función (recibe el estado en state y devuelve el texto con el que responde el nodo)
+        <textarea
+          className="panel-propiedades-codigo"
+          value={nodo.data.action}
+          spellCheck={false}    // No busca faltas de ortografía
+          onChange={(evento) => cambiarAccion(evento.target.value)}
+        />
+      </label>
+
+      {/* resets */}
+      <div className="panel-propiedades-seccion">Campos que se modifican al salir</div>
+
+      {filasResets}
+
+      <button className="panel-propiedades-boton" onClick={nuevoReset}>Añadir campo</button>
+
+      {/* clear_intent */}
+      <div className="panel-propiedades-seccion">Borrar la sticky intention de</div>
+
+      {contenidoClearIntent}
     </>
   );
 }

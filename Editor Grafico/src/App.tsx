@@ -24,6 +24,9 @@ import './App.css';
 // Prompt por defecto de los intent_node
 const PROMPT_INTENT_POR_DEFECTO = 'Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.';
 
+// Cuerpo por defecto de la función de los action_node
+const ACCION_POR_DEFECTO = 'return ""';
+
 // ------------------------------------------------------
 // Contenido inicial del lienzo
 // ------------------------------------------------------
@@ -40,7 +43,7 @@ const nodosIniciales: CustomNode[] = [
   { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA', prompt: '' } },
   { id: 'reserva_sala_estudio', type: 'bot', position: { x: 250, y: 150 }, data: { name: 'reserva_sala_estudio' } },
   { id: 'chatbot_default', type: 'chatbot', position: { x: 500, y: 150 }, data: { name: 'chatbot_default', prompt: '' } },
-  { id: 'hacer_reserva', type: 'action', position: { x: 250, y: 300 }, data: { name: 'hacer_reserva' } },
+  { id: 'hacer_reserva', type: 'action', position: { x: 250, y: 300 }, data: { name: 'hacer_reserva', action: ACCION_POR_DEFECTO, resets: [], clearIntent: [] } },
 ];
 
 // Aristas con las que arranca el lienzo (source y target son los id de los nodos que unen)
@@ -112,7 +115,7 @@ function crearNodo(tipo: string, id: string, posicion: XYPosition): CustomNode {
     return { id: id, type: 'intent', position: posicion, data: { name: id, prompt: PROMPT_INTENT_POR_DEFECTO, intents: [], default: '' } };
   }
   if (tipo === 'action') {
-    return { id: id, type: 'action', position: posicion, data: { name: id } };
+    return { id: id, type: 'action', position: posicion, data: { name: id, action: ACCION_POR_DEFECTO, resets: [], clearIntent: [] } };
   }
   if (tipo === 'bot') {
     return { id: id, type: 'bot', position: posicion, data: { name: id } };
@@ -176,16 +179,23 @@ function creaAristasIntenciones(nodos: CustomNode[]): Edge[] {
 }
 
 /**
- * Quita de un nodo de intención las referencias a nodos borrados.
+ * Quita de un nodo las referencias a nodos borrados.
  *
  * Args:
  *     nodo: nodo del lienzo.
  *     idsBorrados: id de los nodos borrados.
  *
  * Returns:
- *     CustomNode: el mismo nodo si no es de intención, o una copia sin referencias a los nodos borrados.
+ *     CustomNode: el mismo nodo si no guarda referencias a otros nodos, o una copia sin referencias a los nodos borrados.
  */
 function quitarReferencias(nodo: CustomNode, idsBorrados: string[]): CustomNode {
+  // Si es un nodo de acción, se quitan de clear_intent
+  if (nodo.type === 'action') {
+    const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));   // Lista nueva sin los id borrados
+    return { ...nodo, data: { ...nodo.data, clearIntent: clearIntent } };
+  }
+
+  // Si no es de intención ni de acción, se devuelve el mismo nodo
   if (nodo.type !== 'intent') {
     return nodo;
   }
@@ -303,7 +313,7 @@ function Editor() {
   // Si hay un nodo seleccionado se muestran sus propiedades, y si no, la configuración del bot
   let panelDerecho: ReactElement;
   if (nodoSeleccionado) {
-    panelDerecho = <PanelPropiedades nodo={nodoSeleccionado} nodos={nodes} />;
+    panelDerecho = <PanelPropiedades nodo={nodoSeleccionado} nodos={nodes} camposEstado={config.stateFields} />;
   } else {
     panelDerecho = <PanelConfiguracion config={config} setConfig={setConfig} nodos={nodes} />;
   }
