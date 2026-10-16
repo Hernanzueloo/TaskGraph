@@ -7,6 +7,9 @@
  * Aquí se guarda todo el estado del editor (nodos, aristas y configuración del bot).
  */
 
+// TODO lógica de generación de código
+// TODO lógica de guardar el proyecto
+// TODO pensar manera de hablar con el chatbot en la web
 import { useState, useCallback } from 'react';
 import type { DragEvent, ReactElement } from 'react';
 import { ReactFlow, ReactFlowProvider, Controls, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
@@ -270,6 +273,7 @@ function Editor() {
   }, []);
 
   // El usuario ha unido dos nodos con una arista
+  // TODO impedir que un nodo se conecte consigo mismo y que tenga más de una arista de salida
   const onConnect: OnConnect = useCallback((conexion) => {
     setEdges((aristasActuales) => addEdge(conexion, aristasActuales));
   }, []);

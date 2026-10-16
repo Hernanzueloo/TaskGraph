@@ -28,6 +28,7 @@ export type BotConfig = {
 
   // with_state(*fields)
   stateFields: string[];    // Nombres de los campos extra del estado
+  // TODO meter y definir herramientas
 };
 
 // ------------------------------------------------------

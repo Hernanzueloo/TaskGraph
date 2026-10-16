@@ -215,6 +215,8 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
       {filasCampos}
 
       <button className="panel-propiedades-boton" onClick={nuevoCampo}>Añadir campo</button>
+      {/* TODO sección para herramientas */}
+      {/* TODO sección para RAGs */}
     </aside>
   );
 }

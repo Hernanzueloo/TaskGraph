@@ -11,6 +11,7 @@ import './nodos.css';
 // ------------------------------------------------------
 
 // Datos de un nodo chatbot
+// TODO añadir los fields que faltan al chatbot
 type DatosChatbot = {
   name: string;     // Nombre del nodo dentro del grafo
   prompt: string;   // Prompt de sistema para el LLM del nodo
@@ -46,6 +47,7 @@ type DatosAction = {
 };
 
 // Datos de un nodo subchatbot
+// TODO añadir lógica de subchatbots
 type DatosBot = {
   name: string;     // Nombre del nodo dentro del grafo
 };
