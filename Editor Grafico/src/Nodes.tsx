@@ -4,54 +4,54 @@
 
 import { Handle, Position } from '@xyflow/react';
 import type { Node, NodeProps, NodeTypes } from '@xyflow/react';
-import './nodos.css';
+import './Nodes.css';
 
 // ------------------------------------------------------
 // Definición de los datos que guarda cada nodo
 // ------------------------------------------------------
 
 // Diccionario de los campos extra del estado
-export type CampoValor = {
+export type FieldValue = {
   field: string;    // Nombre del campo del estado
   value: string;    // Valor que se le asigna
 };
 
 // Datos de un nodo chatbot
 // TODO añadir tools, knowledge, knowledge_top_k y parallel_tool_calls
-type DatosChatbot = {
+type ChatbotData = {
   name: string;               // Nombre del nodo dentro del grafo
   prompt: string;             // Prompt de sistema para el LLM del nodo
   requiredFields: string[];   // Campos del estado que tienen que estar rellenos para pasar al goto
-  sets: CampoValor[];         // Asignaciones a campos del estado al pasar por el nodo
+  sets: FieldValue[];         // Asignaciones a campos del estado al pasar por el nodo
   clearIntent: string[];      // id de los intent_node en clear_intent
 };
 
 // Intención de un nodo de intención
-export type Intencion = {
+export type Intent = {
   name: string;     // Nombre de la intención
   target: string;   // id del nodo al que se envía el mensaje
   sticky: boolean;  // True si y sólo si la intención es una sticky_intention
 };
 
 // Datos de un nodo de intención
-type DatosIntent = {
+type IntentData = {
   name: string;           // Nombre del nodo dentro del grafo
   prompt: string;         // Prompt que explica su rol al LLM y cada categoría
-  intents: Intencion[];   // Intenciones posibles
+  intents: Intent[];      // Intenciones posibles
   default: string;        // id del nodo al que se envían los mensajes por defecto
 };
 
 // Datos de un nodo de acción
-type DatosAction = {
+type ActionData = {
   name: string;           // Nombre del nodo dentro del grafo
   action: string;         // Cuerpo de la función de acción
-  resets: CampoValor[];   // Campos del estado que se resetean al salir del nodo
+  resets: FieldValue[];   // Campos del estado que se resetean al salir del nodo
   clearIntent: string[];  // id de los intent_node en clear_intent
 };
 
 // Datos de un nodo subchatbot
 // TODO añadir lógica de subchatbots
-type DatosBot = {
+type BotData = {
   name: string;     // Nombre del nodo dentro del grafo
 };
 
@@ -60,10 +60,10 @@ type DatosBot = {
 // ------------------------------------------------------
 
 // Node<datos que guarda el nodo, valor del campo type>
-export type ChatbotNode = Node<DatosChatbot, 'chatbot'>;
-export type IntentNode = Node<DatosIntent, 'intent'>;
-export type ActionNode = Node<DatosAction, 'action'>;
-export type BotNode = Node<DatosBot, 'bot'>;
+export type ChatbotNode = Node<ChatbotData, 'chatbot'>;
+export type IntentNode = Node<IntentData, 'intent'>;
+export type ActionNode = Node<ActionData, 'action'>;
+export type BotNode = Node<BotData, 'bot'>;
 
 // Definición del tipo de dato que representa un nodo genérico
 export type CustomNode = ChatbotNode | IntentNode | ActionNode | BotNode;

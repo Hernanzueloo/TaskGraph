@@ -4,7 +4,8 @@
 
 import { useReactFlow } from '@xyflow/react';
 import type { ReactElement } from 'react';
-import type { ActionNode, CampoValor, ChatbotNode, CustomNode, IntentNode, Intencion } from './nodos.tsx';
+import { camposElegibles } from './BotConfig.ts';
+import type { ActionNode, ChatbotNode, CustomNode, FieldValue, Intent, IntentNode } from './Nodes.tsx';
 import './RightPanel.css';
 
 // Properties que recibe el panel
@@ -145,7 +146,7 @@ function SeccionIntenciones({ nodo, nodos }: PropertiesSeccionIntenciones) {
    *     posicion: posición de la intención en la lista.
    *     cambios: campos que cambian y su nuevo valor.
    */
-  function cambiarIntencion(posicion: number, cambios: Partial<Intencion>) {
+  function cambiarIntencion(posicion: number, cambios: Partial<Intent>) {
     const intenciones = [...nodo.data.intents];
     intenciones[posicion] = { ...intenciones[posicion], ...cambios };   // Copia de la intención con los campos de cambios sobrescritos
     updateNodeData(nodo.id, { intents: intenciones });
@@ -167,7 +168,7 @@ function SeccionIntenciones({ nodo, nodos }: PropertiesSeccionIntenciones) {
    * Añade una intención vacía.
    */
   function nuevaIntencion() {
-    const intencionNueva: Intencion = { name: '', target: '', sticky: false };
+    const intencionNueva: Intent = { name: '', target: '', sticky: false };
     const intenciones = [...nodo.data.intents, intencionNueva];
     updateNodeData(nodo.id, { intents: intenciones });
   }
@@ -312,26 +313,6 @@ function SeccionAccion({ nodo, nodos, camposEstado }: PropertiesSeccionAccion) {
 // ------------------------------------------------------
 
 /**
- * Devuelve los campos del estado que se pueden elegir.
- *
- * Args:
- *     camposEstado: campos extra del estado.
- *
- * Returns:
- *     string[]: campos que se pueden elegir.
- */
-function camposElegibles(camposEstado: string[]): string[] {
-  const campos: string[] = [];
-  for (const campo of camposEstado) {
-    if (!campo || campos.includes(campo)) { // Sin nombre o repetido
-      continue;
-    }
-    campos.push(campo);
-  }
-  return campos;
-}
-
-/**
  * Devuelve una copia de la lista con el elemento añadido o quitado.
  *
  * Args:
@@ -351,9 +332,9 @@ function cambiarSeleccion(lista: string[], elemento: string, marcar: boolean): s
 
 // Properties que recibe la lista de campos y valores
 type PropertiesListaCampoValor = {
-  lista: CampoValor[];                        // Asignaciones de un valor a un campo del estado
+  lista: FieldValue[];                        // Asignaciones de un valor a un campo del estado
   camposEstado: string[];                     // Campos extra del estado
-  guardar: (lista: CampoValor[]) => void;     // Función para guardar la lista nueva en el nodo
+  guardar: (lista: FieldValue[]) => void;     // Función para guardar la lista nueva en el nodo
 };
 
 /**
@@ -372,7 +353,7 @@ function ListaCampoValor({ lista, camposEstado, guardar }: PropertiesListaCampoV
    *     posicion: posición de la asignación en la lista.
    *     cambios: campos que cambian y su nuevo valor.
    */
-  function cambiarAsignacion(posicion: number, cambios: Partial<CampoValor>) {
+  function cambiarAsignacion(posicion: number, cambios: Partial<FieldValue>) {
     const listaNueva = [...lista];
     listaNueva[posicion] = { ...listaNueva[posicion], ...cambios };   // Copia de la asignación con los campos de cambios sobrescritos
     guardar(listaNueva);
@@ -394,7 +375,7 @@ function ListaCampoValor({ lista, camposEstado, guardar }: PropertiesListaCampoV
    * Añade una asignación sin campo y con valor None.
    */
   function nuevaAsignacion() {
-    const asignacionNueva: CampoValor = { field: '', value: 'None' };
+    const asignacionNueva: FieldValue = { field: '', value: 'None' };
     const listaNueva = [...lista, asignacionNueva];
     guardar(listaNueva);
   }

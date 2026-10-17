@@ -6,10 +6,10 @@ import { useReactFlow } from '@xyflow/react';
 import type { ReactElement } from 'react';
 import { nodoDeEntrada } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
-import type { CustomNode } from './nodos.tsx';
+import type { CustomNode } from './Nodes.tsx';
 import './RightPanel.css';
 
-// La configuración se guarda en App.tsx en lugar de en el panel para que no se pierda cuando el panel se elimine al seleccionar un nodo
+// La configuración se guarda en App.tsx en lugar de en el panel para que no se pierda cuando el panel se elimine al seleccionar otra cosa
 
 // Definición del tipo de dato que contiene la configuración, la función para actualizarla y los nodos del lienzo
 type PropertiesRightPanelBot = {

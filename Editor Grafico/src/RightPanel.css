@@ -115,3 +115,16 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelNode.t
   width: 100%;
   padding: 6px;
 }
+
+/* Texto de ayuda debajo del título de una sección */
+.right-panel-ayuda {
+  margin-bottom: 8px;
+  color: #777777;
+  font-size: 12px;
+}
+
+/* Botón para borrar lo que se está editando */
+.right-panel-boton-borrar {
+  margin-top: 20px;
+  color: #b91010;
+}
