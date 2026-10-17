@@ -2,15 +2,17 @@
 En este archivo se definen los estilos de la barra lateral de la izquierda (LeftPanel.tsx).
 */
 
-/* Barra lateral con los distintos bloques */
+/* Barra lateral con los distintos bloques y las herramientas */
 .left-panel {
+  display: flex;
+  flex-direction: column;             /* Coloca los elementos uno debajo de otro */
   width: 180px;
   padding: 10px;
   border-right: 1px solid #aaaaaa;    /* Línea que separa la barra del lienzo */
   background: #ffffff;
 }
 
-/* Título de la barra lateral */
+/* Título de cada parte de la barra lateral */
 .left-panel-titulo {
   margin-bottom: 10px;
   font-weight: 600;       /* Negrita */
@@ -21,4 +23,64 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
 .left-panel-bloque {
   margin-bottom: 20px;    /* Separación vertical entre un bloque y el siguiente */
   cursor: grab;           /* El ratón se convierte en una mano al pasar por encima */
+}
+
+/* Lista de herramientas creadas */
+.left-panel-lista {
+  flex: 1;                /* Ocupa todo el espacio vertical libre */
+  min-height: 0;
+  overflow-y: auto;       /* Barra de desplazamiento vertical */
+  margin-bottom: 10px;
+}
+
+/* Texto cuando no hay herramientas */
+.left-panel-vacio {
+  color: #777777;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Cada herramienta de la lista */
+.left-panel-herramienta {
+  display: flex;          /* Nombre + tipo en la misma fila */
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding: 6px 8px;
+  border: 1px solid #dddddd;
+  border-radius: 6px;     /* Esquinas redondeadas */
+  font-size: 13px;
+  cursor: pointer;        /* El ratón se convierte en una mano para indicar que se puede hacer click */
+}
+
+/* Herramienta seleccionada */
+.left-panel-herramienta-seleccionada {
+  border-color: #555555;
+  background: #eeeeee;
+}
+
+/* Nombre de la herramienta */
+.left-panel-herramienta-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Tipo de la herramienta */
+.left-panel-herramienta-tipo {
+  font-size: 10px;
+  text-transform: uppercase;  /* Mayúsculas */
+  opacity: 0.75;
+}
+
+/* Lista desplegable para elegir el tipo de la herramienta a crear */
+.left-panel-crear-tipo {
+  margin-bottom: 6px;
+  padding: 6px;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Botón para crear la herramienta nueva */
+.left-panel-crear-boton {
+  padding: 6px;
 }
