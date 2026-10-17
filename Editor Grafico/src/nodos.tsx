@@ -10,11 +10,20 @@ import './nodos.css';
 // Definición de los datos que guarda cada nodo
 // ------------------------------------------------------
 
+// Diccionario de los campos extra del estado
+export type CampoValor = {
+  field: string;    // Nombre del campo del estado
+  value: string;    // Valor que se le asigna
+};
+
 // Datos de un nodo chatbot
-// TODO añadir los fields que faltan al chatbot
+// TODO añadir tools, knowledge, knowledge_top_k y parallel_tool_calls
 type DatosChatbot = {
-  name: string;     // Nombre del nodo dentro del grafo
-  prompt: string;   // Prompt de sistema para el LLM del nodo
+  name: string;               // Nombre del nodo dentro del grafo
+  prompt: string;             // Prompt de sistema para el LLM del nodo
+  requiredFields: string[];   // Campos del estado que tienen que estar rellenos para pasar al goto
+  sets: CampoValor[];         // Asignaciones a campos del estado al pasar por el nodo
+  clearIntent: string[];      // id de los intent_node en clear_intent
 };
 
 // Intención de un nodo de intención
@@ -32,17 +41,11 @@ type DatosIntent = {
   default: string;        // id del nodo al que se envían los mensajes por defecto
 };
 
-// Diccionario de resets de un action_node
-export type Reset = {
-  field: string;    // Nombre del campo del estado
-  value: string;    // Valor que se le asigna
-};
-
 // Datos de un nodo de acción
 type DatosAction = {
   name: string;           // Nombre del nodo dentro del grafo
   action: string;         // Cuerpo de la función de acción
-  resets: Reset[];        // Campos del estado que se resetean al salir del nodo
+  resets: CampoValor[];   // Campos del estado que se resetean al salir del nodo
   clearIntent: string[];  // id de los intent_node en clear_intent
 };
 

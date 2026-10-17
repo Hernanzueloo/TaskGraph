@@ -1,9 +1,9 @@
 /*
-En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.tsx y BotConfigPanel.tsx).
+En este archivo se definen los estilos del panel de la derecha (RightPanelNode.tsx y RightPanelBot.tsx).
 */
 
 /* Panel de la derecha */
-.panel-propiedades {
+.right-panel {
   width: 280px;
   padding: 10px;
   border-left: 1px solid #aaaaaa;   /* Línea que separa el panel del lienzo */
@@ -12,20 +12,20 @@ En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.
 }
 
 /* Título del panel */
-.panel-propiedades-titulo {
+.right-panel-titulo {
   margin-bottom: 10px;
   font-weight: 600;     /* Negrita */
   text-align: center;
 }
 
 /* Texto gris que indica que se puede seleccionar un nodo */
-.panel-propiedades-vacio {
+.right-panel-vacio {
   color: #777777;
   text-align: center;
 }
 
 /* Título de sección del panel de configuración del bot */
-.panel-propiedades-seccion {
+.right-panel-seccion {
   margin: 16px 0 8px;                 /* Por encima y por debajo */
   padding-bottom: 4px;
   border-bottom: 1px solid #dddddd;   /* Línea debajo del título */
@@ -35,16 +35,16 @@ En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.
 }
 
 /* Nombre del campo y debajo el cuadro para escribir */
-.panel-propiedades-campo {
+.right-panel-campo {
   display: block;       /* Ocupa una línea entera */
   margin-bottom: 10px;
   font-size: 13px;
 }
 
 /* Cuadro para escribir o elegir el valor de un campo */
-.panel-propiedades-campo input,
-.panel-propiedades-campo textarea,
-.panel-propiedades-campo select {
+.right-panel-campo input,
+.right-panel-campo textarea,
+.right-panel-campo select {
   display: block;             /* Ocupa una línea entera */
   width: 100%;
   box-sizing: border-box;     /* El ancho incluye el relleno y el borde */
@@ -54,13 +54,13 @@ En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.
 }
 
 /* Cuadro de texto de varias líneas (se usa para el prompt) */
-.panel-propiedades-campo textarea {
+.right-panel-campo textarea {
   height: 200px;
   resize: vertical;     /* Altura redimensionable */
 }
 
 /* Checkbox + texto al lado */
-.panel-propiedades-check {
+.right-panel-check {
   display: flex;          /* Casilla + texto en la misma fila */
   align-items: center;    /* Centra verticalmente la casilla con el texto */
   gap: 6px;               /* Espacio entre la casilla y el texto */
@@ -73,14 +73,14 @@ En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.
 /* ------------------------------------------------------ */
 
 /* Fila de campo (cuadro de texto + botón de borrar) */
-.panel-propiedades-fila {
+.right-panel-fila {
   display: flex;          /* Cuadro de texto + botón en la misma fila */
   gap: 4px;               /* Espacio entre el cuadro de texto y el botón */
   margin-bottom: 6px;
 }
 
 /* Cuadro de texto de la fila */
-.panel-propiedades-fila input {
+.right-panel-fila input {
   flex: 1;                /* Ocupa todo el ancho que deja libre el botón */
   min-width: 0;           /* Para que el cuadro de texto no se salga del panel al encogerlo */
   padding: 6px;
@@ -88,7 +88,7 @@ En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.
 }
 
 /* Lista desplegable de la fila */
-.panel-propiedades-fila select {
+.right-panel-fila select {
   flex: 1;                /* Comparte el ancho con el cuadro de texto */
   min-width: 0;           /* Para que no se salga del panel al encogerlo */
   padding: 6px;
@@ -96,14 +96,14 @@ En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.
 }
 
 /* Cuadro de texto para escribir código Python */
-.panel-propiedades-campo textarea.panel-propiedades-codigo {
+.right-panel-campo textarea.right-panel-codigo {
   height: 150px;
   font-family: ui-monospace, Consolas, monospace;   /* Todos los caracteres miden lo mismo */
   font-size: 12px;
 }
 
 /* Cuadro de una intención */
-.panel-propiedades-tarjeta {
+.right-panel-tarjeta {
   margin-bottom: 8px;
   padding: 8px;
   border: 1px solid #dddddd;
@@ -111,7 +111,7 @@ En este archivo se definen los estilos del panel de la derecha (PropertiesPanel.
 }
 
 /* Botón que ocupa todo el ancho del panel (Se usa para el botón de añadir campo) */
-.panel-propiedades-boton {
+.right-panel-boton {
   width: 100%;
   padding: 6px;
 }

@@ -1,9 +1,9 @@
 /*
-En este archivo se definen los estilos de la barra lateral de la izquierda (ObjectsBar.tsx).
+En este archivo se definen los estilos de la barra lateral de la izquierda (LeftPanel.tsx).
 */
 
 /* Barra lateral con los distintos bloques */
-.barra-lateral {
+.left-panel {
   width: 180px;
   padding: 10px;
   border-right: 1px solid #aaaaaa;    /* Línea que separa la barra del lienzo */
@@ -11,14 +11,14 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Obje
 }
 
 /* Título de la barra lateral */
-.barra-lateral-titulo {
+.left-panel-titulo {
   margin-bottom: 10px;
   font-weight: 600;       /* Negrita */
   text-align: center;
 }
 
 /* Bloques arrastrables */
-.barra-lateral-bloque {
+.left-panel-bloque {
   margin-bottom: 20px;    /* Separación vertical entre un bloque y el siguiente */
   cursor: grab;           /* El ratón se convierte en una mano al pasar por encima */
 }

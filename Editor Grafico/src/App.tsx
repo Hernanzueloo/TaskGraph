@@ -1,8 +1,8 @@
 /**
  * En este archivo se define el componente principal del editor, divide la pantalla en tres partes:
- * - Barra lateral (izquierda): bloques que se arrastran al lienzo para crear nodos (ObjectsBar.tsx).
+ * - Barra lateral (izquierda): bloques que se arrastran al lienzo para crear nodos (LeftPanel.tsx).
  * - Lienzo (centro): nodos y aristas del bot, dibujados con React Flow.
- * - Panel (derecha): configuración del bot (BotConfigPanel.tsx) o propiedades del nodo seleccionado (PropertiesPanel.tsx).
+ * - Panel (derecha): configuración del bot (RightPanelBot.tsx) o propiedades del nodo seleccionado (RightPanelNode.tsx).
  *
  * Aquí se guarda todo el estado del editor (nodos, aristas y configuración del bot).
  */
@@ -16,9 +16,9 @@ import { ReactFlow, ReactFlowProvider, Controls, MarkerType, applyNodeChanges, a
 import type { Edge, DefaultEdgeOptions, NodeOrigin, OnNodesChange, OnNodesDelete, OnEdgesChange, OnConnect, XYPosition } from '@xyflow/react';
 import { nodeTypes } from './nodos.tsx';
 import type { CustomNode, Intencion } from './nodos.tsx';
-import { BarraLateral } from './ObjectsBar.tsx';
-import { PanelPropiedades } from './PropertiesPanel.tsx';
-import { PanelConfiguracion } from './BotConfigPanel.tsx';
+import { LeftPanel } from './LeftPanel.tsx';
+import { RightPanelNode } from './RightPanelNode.tsx';
+import { RightPanelBot } from './RightPanelBot.tsx';
 import { configInicial } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
 import '@xyflow/react/dist/style.css';
@@ -43,9 +43,9 @@ const intencionesIniciales: Intencion[] = [
 // Nodos con los que arranca el lienzo
 const nodosIniciales: CustomNode[] = [
   { id: 'intent_node', type: 'intent', position: { x: 250, y: 0 }, data: { name: 'intent_node', prompt: PROMPT_INTENT_POR_DEFECTO, intents: intencionesIniciales, default: 'chatbot_default' } },
-  { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA', prompt: '' } },
+  { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA', prompt: '', requiredFields: [], sets: [], clearIntent: [] } },
   { id: 'reserva_sala_estudio', type: 'bot', position: { x: 250, y: 150 }, data: { name: 'reserva_sala_estudio' } },
-  { id: 'chatbot_default', type: 'chatbot', position: { x: 500, y: 150 }, data: { name: 'chatbot_default', prompt: '' } },
+  { id: 'chatbot_default', type: 'chatbot', position: { x: 500, y: 150 }, data: { name: 'chatbot_default', prompt: '', requiredFields: [], sets: [], clearIntent: [] } },
   { id: 'hacer_reserva', type: 'action', position: { x: 250, y: 300 }, data: { name: 'hacer_reserva', action: ACCION_POR_DEFECTO, resets: [], clearIntent: [] } },
 ];
 
@@ -112,7 +112,7 @@ function idGenerator(tipo: string, nodos: CustomNode[]): string {
  */
 function crearNodo(tipo: string, id: string, posicion: XYPosition): CustomNode {
   if (tipo === 'chatbot') {
-    return { id: id, type: 'chatbot', position: posicion, data: { name: id, prompt: '' } };
+    return { id: id, type: 'chatbot', position: posicion, data: { name: id, prompt: '', requiredFields: [], sets: [], clearIntent: [] } };
   }
   if (tipo === 'intent') {
     return { id: id, type: 'intent', position: posicion, data: { name: id, prompt: PROMPT_INTENT_POR_DEFECTO, intents: [], default: '' } };
@@ -192,6 +192,12 @@ function creaAristasIntenciones(nodos: CustomNode[]): Edge[] {
  *     CustomNode: el mismo nodo si no guarda referencias a otros nodos, o una copia sin referencias a los nodos borrados.
  */
 function quitarReferencias(nodo: CustomNode, idsBorrados: string[]): CustomNode {
+  // Si es un nodo chatbot, se quitan de clear_intent
+  if (nodo.type === 'chatbot') {
+    const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));   // Lista nueva sin los id borrados
+    return { ...nodo, data: { ...nodo.data, clearIntent: clearIntent } };
+  }
+
   // Si es un nodo de acción, se quitan de clear_intent
   if (nodo.type === 'action') {
     const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));   // Lista nueva sin los id borrados
@@ -247,7 +253,7 @@ function Editor() {
   // setNodes y setEdges reciben una función que devuelve la nueva lista a partir de la actual.
   // useCallback hace que se use siempre la misma función en lugar de crear una nueva cada vez que se redibuja la pantalla.
 
-  // El usuario ha seleccionado, movido, borrado o editado nodos
+  // El usuario ha cambiado algo de los nodos
   const onNodesChange: OnNodesChange<CustomNode> = useCallback((cambios) => {
     setNodes((nodosActuales) => applyNodeChanges(cambios, nodosActuales));
   }, []);
@@ -317,9 +323,9 @@ function Editor() {
   // Si hay un nodo seleccionado se muestran sus propiedades, y si no, la configuración del bot
   let panelDerecho: ReactElement;
   if (nodoSeleccionado) {
-    panelDerecho = <PanelPropiedades nodo={nodoSeleccionado} nodos={nodes} camposEstado={config.stateFields} />;
+    panelDerecho = <RightPanelNode nodo={nodoSeleccionado} nodos={nodes} camposEstado={config.stateFields} />;
   } else {
-    panelDerecho = <PanelConfiguracion config={config} setConfig={setConfig} nodos={nodes} />;
+    panelDerecho = <RightPanelBot config={config} setConfig={setConfig} nodos={nodes} />;
   }
 
   // Aristas del lienzo
@@ -328,7 +334,7 @@ function Editor() {
 
   return (
     <div className="editor">
-      <BarraLateral />
+      <LeftPanel />
 
       <div className="editor-lienzo">
         <ReactFlow

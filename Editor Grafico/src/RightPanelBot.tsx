@@ -2,16 +2,17 @@
  * En este archivo se define el panel de la derecha que permite editar la configuración general del bot (BotConfig.ts).
  */
 
+import { useReactFlow } from '@xyflow/react';
 import type { ReactElement } from 'react';
 import { nodoDeEntrada } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
 import type { CustomNode } from './nodos.tsx';
-import './PropertiesPanel.css';
+import './RightPanel.css';
 
-// La configuración no se guarda en App.tsx en lugar de en el panel para que no se pierda cuando el panel se elimine al seleccionar un nodo
+// La configuración se guarda en App.tsx en lugar de en el panel para que no se pierda cuando el panel se elimine al seleccionar un nodo
 
 // Definición del tipo de dato que contiene la configuración, la función para actualizarla y los nodos del lienzo
-type PropertiesPanelConfiguracion = {
+type PropertiesRightPanelBot = {
   config: BotConfig;                          // Configuración actual del bot
   setConfig: (config: BotConfig) => void;     // Función para guardar una configuración nueva
   nodos: CustomNode[];                        // Nodos del lienzo
@@ -25,7 +26,11 @@ type PropertiesPanelConfiguracion = {
  *     setConfig: función para guardar una configuración nueva.
  *     nodos: nodos del lienzo.
  */
-export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanelConfiguracion) {
+export function RightPanelBot({ config, setConfig, nodos }: PropertiesRightPanelBot) {
+  // Función de React Flow para cambiar los datos de un nodo
+  const reactflow = useReactFlow<CustomNode>();
+  const updateNodeData = reactflow.updateNodeData;
+
   /**
    * Guarda una configuración nueva en la que sólo cambian los campos indicados.
    * No se modifica config directamente porque React sólo redibuja la pantalla si recibe un objeto nuevo.
@@ -43,7 +48,7 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
    *
    * Args:
    *     posicion: posición del campo en la lista.
-   *     valor: nombre nuevo del campo.
+   *     valor: nuevo nombre del campo.
    */
   function cambiarCampo(posicion: number, valor: string) {
     const campos = [...config.stateFields];
@@ -52,15 +57,25 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
   }
 
   /**
-   * Borra un campo del estado.
+   * Borra un campo del estado y lo quita de los required_fields de los nodos chatbot.
    *
    * Args:
    *     posicion: posición del campo en la lista.
    */
   function borrarCampo(posicion: number) {
+    const campoBorrado = config.stateFields[posicion];
+
     const campos = [...config.stateFields];
     campos.splice(posicion, 1);   // Se borra 1 elemento a partir de posicion
     cambiarConfig({ stateFields: campos });
+
+    // Se quita el campo borrado de los required_fields de los chatbots
+    for (const nodo of nodos) {
+      if (nodo.type === 'chatbot' && nodo.data.requiredFields.includes(campoBorrado)) {
+        const requiredFields = nodo.data.requiredFields.filter((campo) => campo !== campoBorrado);   // Lista nueva sin el campo borrado
+        updateNodeData(nodo.id, { requiredFields: requiredFields });
+      }
+    }
   }
 
   /**
@@ -86,7 +101,7 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
   const filasCampos: ReactElement[] = [];
   for (const [posicion, campo] of config.stateFields.entries()) {
     filasCampos.push(
-      <div key={posicion} className="panel-propiedades-fila">
+      <div key={posicion} className="right-panel-fila">
         <input
           value={campo}
           onChange={(evento) => cambiarCampo(posicion, evento.target.value)}
@@ -97,15 +112,15 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
   }
 
   return (
-    <aside className="panel-propiedades">
-      <div className="panel-propiedades-titulo">Configuración del bot</div>
-      <div className="panel-propiedades-vacio">Selecciona un nodo para editarlo</div>
+    <div className="right-panel">
+      <div className="right-panel-titulo">Configuración del bot</div>
+      <div className="right-panel-vacio">Selecciona un nodo para editarlo</div>
 
       {/* LLM: TaskBotBuilder(model, provider, temperature)       */}
-      <div className="panel-propiedades-seccion">LLM</div>
+      <div className="right-panel-seccion">LLM</div>
 
       {/* provider (lista de opciones) */}
-      <label className="panel-propiedades-campo">
+      <label className="right-panel-campo">
         Proveedor
         <select
           value={config.provider}
@@ -118,7 +133,7 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
       </label>
 
       {/* model */}
-      <label className="panel-propiedades-campo">
+      <label className="right-panel-campo">
         Modelo
         <input
           value={config.model}
@@ -127,7 +142,7 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
       </label>
 
       {/* temperature */}
-      <label className="panel-propiedades-campo">
+      <label className="right-panel-campo">
         Temperatura
         <input
           type="number"
@@ -139,9 +154,9 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
       </label>
 
       {/* Nodo de entrada */}
-      <div className="panel-propiedades-seccion">Nodo de entrada</div>
+      <div className="right-panel-seccion">Nodo de entrada</div>
 
-      <label className="panel-propiedades-campo">
+      <label className="right-panel-campo">
         <select
           value={idEntrada}
           onChange={(evento) => cambiarConfig({ entryNode: evento.target.value })}
@@ -151,10 +166,10 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
       </label>
 
       {/* Memoria: resumen y persistencia */}
-      <div className="panel-propiedades-seccion">Memoria</div>
+      <div className="right-panel-seccion">Memoria</div>
 
       {/* Activar los resúmenes */}
-      <label className="panel-propiedades-check">
+      <label className="right-panel-check">
         <input
           type="checkbox"
           checked={config.summarization}
@@ -166,7 +181,7 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
       {/* threshold y keep (sólo se muestran si los resúmenes están activados) */}
       {config.summarization && (
         <>
-          <label className="panel-propiedades-campo">
+          <label className="right-panel-campo">
             Número de mensajes a partir del cual se resume
             <input
               type="number"
@@ -176,7 +191,7 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
             />
           </label>
 
-          <label className="panel-propiedades-campo">
+          <label className="right-panel-campo">
             Número de mensajes que se mantienen tras resumir
             <input
               type="number"
@@ -189,7 +204,7 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
       )}
 
       {/* Activar la persistencia */}
-      <label className="panel-propiedades-check">
+      <label className="right-panel-check">
         <input
           type="checkbox"
           checked={config.sqliteMemory}
@@ -200,7 +215,7 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
 
       {/* db_path (sólo se muestra si la persistencia está activada) */}
       {config.sqliteMemory && (
-        <label className="panel-propiedades-campo">
+        <label className="right-panel-campo">
           Archivo de la base de datos
           <input
             value={config.dbPath}
@@ -210,13 +225,13 @@ export function PanelConfiguracion({ config, setConfig, nodos }: PropertiesPanel
       )}
 
       {/* Campos extra del estado */}
-      <div className="panel-propiedades-seccion">Campos del estado</div>
+      <div className="right-panel-seccion">Campos del estado</div>
 
       {filasCampos}
 
-      <button className="panel-propiedades-boton" onClick={nuevoCampo}>Añadir campo</button>
+      <button className="right-panel-boton" onClick={nuevoCampo}>Añadir campo</button>
       {/* TODO sección para herramientas */}
       {/* TODO sección para RAGs */}
-    </aside>
+    </div>
   );
 }

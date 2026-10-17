@@ -5,7 +5,7 @@
 
 import type { DragEvent } from 'react';
 import './nodos.css';
-import './ObjectsBar.css';
+import './LeftPanel.css';
 
 /**
  * Se ejecuta cuando el usuario empieza a arrastrar un bloque.
@@ -21,16 +21,16 @@ function alArrastrar(evento: DragEvent<HTMLDivElement>, tipo: string) {
 }
 
 /**
- * Barra lateral con un bloque por cada tipo de nodo.
+ * Barra lateral izquierda.
  */
-export function BarraLateral() {
+export function LeftPanel() {
   return (
-    <aside className="barra-lateral">
-      <div className="barra-lateral-titulo">Nodos</div>
+    <div className="left-panel">
+      <div className="left-panel-titulo">Nodos</div>
 
       {/* Bloque para crear un nodo chatbot */}
       <div
-        className="nodo nodo-chatbot barra-lateral-bloque"
+        className="nodo nodo-chatbot left-panel-bloque"
         draggable
         onDragStart={(evento) => alArrastrar(evento, 'chatbot')}
       >
@@ -39,7 +39,7 @@ export function BarraLateral() {
 
       {/* Bloque para crear un nodo de intención */}
       <div
-        className="nodo nodo-intent barra-lateral-bloque"
+        className="nodo nodo-intent left-panel-bloque"
         draggable
         onDragStart={(evento) => alArrastrar(evento, 'intent')}
       >
@@ -48,7 +48,7 @@ export function BarraLateral() {
 
       {/* Bloque para crear un nodo de acción */}
       <div
-        className="nodo nodo-action barra-lateral-bloque"
+        className="nodo nodo-action left-panel-bloque"
         draggable
         onDragStart={(evento) => alArrastrar(evento, 'action')}
       >
@@ -57,12 +57,12 @@ export function BarraLateral() {
 
       {/* Bloque para crear un nodo subchatbot */}
       <div
-        className="nodo nodo-bot barra-lateral-bloque"
+        className="nodo nodo-bot left-panel-bloque"
         draggable
         onDragStart={(evento) => alArrastrar(evento, 'bot')}
       >
         Subchatbot
       </div>
-    </aside>
+    </div>
   );
 }
