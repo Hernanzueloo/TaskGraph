@@ -2,7 +2,7 @@
  * En este archivo se define la configuración general del bot:
  */
 
-import type { CustomNode } from './nodos.tsx';
+import type { CustomNode } from './Nodes.tsx';
 
 // ------------------------------------------------------
 // Definición del tipo de datos de la configuración
@@ -81,4 +81,28 @@ export function nodoDeEntrada(config: BotConfig, nodos: CustomNode[]): string {
 
   // Si no hay nodoss
   return '';
+}
+
+// ------------------------------------------------------
+// Campos del estado
+// ------------------------------------------------------
+
+/**
+ * Devuelve los campos del estado que se pueden elegir.
+ *
+ * Args:
+ *     camposEstado: campos extra del estado.
+ *
+ * Returns:
+ *     string[]: campos que se pueden elegir.
+ */
+export function camposElegibles(camposEstado: string[]): string[] {
+  const campos: string[] = [];
+  for (const campo of camposEstado) {
+    if (!campo || campos.includes(campo)) { // Sin nombre o repetido
+      continue;
+    }
+    campos.push(campo);
+  }
+  return campos;
 }

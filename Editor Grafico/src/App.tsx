@@ -1,10 +1,10 @@
 /**
  * En este archivo se define el componente principal del editor, divide la pantalla en tres partes:
- * - Barra lateral (izquierda): bloques que se arrastran al lienzo para crear nodos (LeftPanel.tsx).
+ * - Barra lateral (izquierda): bloques que se arrastran al lienzo para crear nodos y lista de herramientas (LeftPanel.tsx).
  * - Lienzo (centro): nodos y aristas del bot, dibujados con React Flow.
- * - Panel (derecha): configuración del bot (RightPanelBot.tsx) o propiedades del nodo seleccionado (RightPanelNode.tsx).
+ * - Panel (derecha): configuración del bot (RightPanelBot.tsx) o propiedades del nodo o herramienta seleccionada (RightPanelNode.tsx).
  *
- * Aquí se guarda todo el estado del editor (nodos, aristas y configuración del bot).
+ * Aquí se guarda todo el estado del editor (nodos, aristas, configuración del bot y herramientas).
  */
 
 // TODO lógica de generación de código
@@ -14,13 +14,16 @@ import { useState, useCallback } from 'react';
 import type { DragEvent, ReactElement } from 'react';
 import { ReactFlow, ReactFlowProvider, Controls, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
 import type { Edge, DefaultEdgeOptions, NodeOrigin, OnNodesChange, OnNodesDelete, OnEdgesChange, OnConnect, XYPosition } from '@xyflow/react';
-import { nodeTypes } from './nodos.tsx';
-import type { CustomNode, Intencion } from './nodos.tsx';
+import { nodeTypes } from './Nodes.tsx';
+import type { CustomNode, Intent } from './Nodes.tsx';
 import { LeftPanel } from './LeftPanel.tsx';
 import { RightPanelNode } from './RightPanelNode.tsx';
 import { RightPanelBot } from './RightPanelBot.tsx';
+import { RightPanelTool } from './RightPanelTool.tsx';
 import { configInicial } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
+import { crearHerramienta } from './Tools.ts';
+import type { Tool } from './Tools.ts';
 import '@xyflow/react/dist/style.css';
 import './App.css';
 
@@ -35,7 +38,7 @@ const ACCION_POR_DEFECTO = 'return ""';
 // ------------------------------------------------------
 
 // Intenciones del nodo de intención inicial
-const intencionesIniciales: Intencion[] = [
+const intencionesIniciales: Intent[] = [
   { name: 'QA_general', target: 'chatbot_QandA', sticky: false },
   { name: 'reserva_sala_estudio', target: 'reserva_sala_estudio', sticky: true },
 ];
@@ -74,21 +77,21 @@ const estiloAristaIntencion = { strokeDasharray: '6 4' };
 // ------------------------------------------------------
 
 /**
- * Genera un id que no tenga ningún otro nodo, con el formato tipo_número (chatbot_1, chatbot_2...).
+ * Genera un id que no tenga ningún otro elemento, con el formato tipo_número (chatbot_1, chatbot_2...).
  *
  * Args:
- *     tipo: tipo del nodo nuevo.
- *     nodos: nodos que hay en el lienzo.
+ *     tipo: prefijo del id.
+ *     elementos: nodos que hay en el lienzo o herramientas creadas.
  *
  * Returns:
  *     string: primer id libre.
  */
-function idGenerator(tipo: string, nodos: CustomNode[]): string {
+function idGenerator(tipo: string, elementos: { id: string }[]): string {
   let numero = 1;
   let id = `${tipo}_${numero}`;
 
-  // Mientras algún nodo ya tenga ese id, se prueba con el siguiente número
-  while (nodos.some((nodo) => nodo.id === id)) {
+  // Mientras algún elemento ya tenga ese id, se prueba con el siguiente número
+  while (elementos.some((elemento) => elemento.id === id)) {
     numero++;
     id = `${tipo}_${numero}`;
   }
@@ -149,28 +152,34 @@ function creaAristasIntenciones(nodos: CustomNode[]): Edge[] {
       continue;
     }
 
-    for (const [posicion, intencion] of nodo.data.intents.entries()) {
-      if (!intencion.target) { // Si no se ha elegido el nodo destino
-        continue;
+    const salidas: { destino: string; etiqueta: string }[] = [];
+    for (const intencion of nodo.data.intents) {
+      if (intencion.target) { // Si se ha elegido el nodo destino
+        salidas.push({ destino: intencion.target, etiqueta: intencion.name });
       }
-      aristas.push({
-        id: `${nodo.id}__intencion_${posicion}`,
-        source: nodo.id,
-        target: intencion.target,
-        label: intencion.name,
-        style: estiloAristaIntencion,
-        selectable: false,
-        deletable: false,
-      });
+    }
+    if (nodo.data.default) {
+      salidas.push({ destino: nodo.data.default, etiqueta: 'default' });
     }
 
-    // Una arista del nodo por defecto
-    if (nodo.data.default) {
+    // Se agrupan las etiquetas por nodo destino
+    const etiquetas: Record<string, string[]> = {};
+    for (const salida of salidas) {
+      if (!(salida.destino in etiquetas)) {
+        etiquetas[salida.destino] = [];
+      }
+      if (salida.etiqueta) {
+        etiquetas[salida.destino].push(salida.etiqueta);
+      }
+    }
+
+    // Una arista por nodo destino
+    for (const destino in etiquetas) {
       aristas.push({
-        id: `${nodo.id}__default`,
+        id: `${nodo.id}__${destino}`,
         source: nodo.id,
-        target: nodo.data.default,
-        label: 'default',
+        target: destino,
+        label: etiquetas[destino].join(', '),
         style: estiloAristaIntencion,
         selectable: false,
         deletable: false,
@@ -210,7 +219,7 @@ function quitarReferencias(nodo: CustomNode, idsBorrados: string[]): CustomNode 
   }
 
   // Quita toda referencia a nodos borrados
-  const intenciones: Intencion[] = [];
+  const intenciones: Intent[] = [];
   for (const intencion of nodo.data.intents) {
     if (idsBorrados.includes(intencion.target)) {
       intenciones.push({ ...intencion, target: '' });
@@ -237,9 +246,11 @@ function quitarReferencias(nodo: CustomNode, idsBorrados: string[]): CustomNode 
  */
 function Editor() {
   // Estado del editor (React vuelve a dibujar la pantalla cada vez que cambia)
-  const [nodes, setNodes] = useState<CustomNode[]>(nodosIniciales);    // Nodos del lienzo
-  const [edges, setEdges] = useState<Edge[]>(aristasIniciales);         // Aristas del lienzo
-  const [config, setConfig] = useState<BotConfig>(configInicial);       // Configuración general del bot
+  const [nodes, setNodes] = useState<CustomNode[]>(nodosIniciales);                 // Nodos del lienzo
+  const [edges, setEdges] = useState<Edge[]>(aristasIniciales);                     // Aristas del lienzo
+  const [config, setConfig] = useState<BotConfig>(configInicial);                   // Configuración general del bot
+  const [herramientas, setHerramientas] = useState<Tool[]>([]);                     // Herramientas creadas
+  const [idHerramientaSeleccionada, setIdHerramientaSeleccionada] = useState('');   // id de la herramienta seleccionada
 
   // Función de React Flow que convierte una posición de la pantalla en una posición del lienzo (para ajustar desplazamientos y zoom)
   const reactflow = useReactFlow();
@@ -299,7 +310,7 @@ function Editor() {
     evento.preventDefault();
 
     // Tipo de nodo que guardó la barra lateral al empezar a arrastrar el bloque
-    const tipo = evento.dataTransfer.getData('application/reactflow');
+    const tipo = evento.dataTransfer.getData('application/tipoNodo');
     if (!tipo) {
       return;
     }
@@ -314,16 +325,85 @@ function Editor() {
   }, [screenToFlowPosition]);   // La función depende de la función externa screenToFlowPosition
 
   // ------------------------------------------------------
+  // Funciones para manejar las herramientas
+  // ------------------------------------------------------
+
+  /**
+   * Selecciona una herramienta.
+   *
+   * Args:
+   *     id: id de la herramienta.
+   */
+  function seleccionarHerramienta(id: string) {
+    setIdHerramientaSeleccionada(id);
+    setNodes((nodosActuales) => nodosActuales.map((nodo) => ({ ...nodo, selected: false })));   // Copia de cada nodo sin seleccionar
+  }
+
+  /**
+   * Crea una herramienta nueva y la selecciona.
+   *
+   * Args:
+   *     tipo: tipo de la herramienta (save, set, sql, search o custom).
+   */
+  function nuevaHerramienta(tipo: string) {
+    const id = idGenerator(tipo, herramientas);
+    setHerramientas([...herramientas, crearHerramienta(tipo, id)]);   // Lista nueva con las herramientas actuales y la nueva
+    seleccionarHerramienta(id);
+  }
+
+  /**
+   * Guarda los cambios hechos a una herramienta.
+   *
+   * Args:
+   *     herramientaModificada: herramienta con los cambios guardados.
+   */
+  function guardarHerramienta(herramientaModificada: Tool) {
+    const herramientasNuevas: Tool[] = [];
+    for (const herramienta of herramientas) {
+      if (herramienta.id === herramientaModificada.id) {
+        herramientasNuevas.push(herramientaModificada);
+      } else {
+        herramientasNuevas.push(herramienta);
+      }
+    }
+    setHerramientas(herramientasNuevas);
+  }
+
+  /**
+   * Borra una herramienta.
+   *
+   * Args:
+   *     id: id de la herramienta.
+   */
+  function borrarHerramienta(id: string) {
+    setHerramientas(herramientas.filter((herramienta) => herramienta.id !== id));   // Lista nueva sin esa herramienta
+    setIdHerramientaSeleccionada('');
+    // TODO quitar la herramienta de los nodos chatbot que la usen
+  }
+
+  // ------------------------------------------------------
   // Panel de la derecha
   // ------------------------------------------------------
 
   // Nodo que está seleccionado (undefined si no hay ninguno)
   const nodoSeleccionado = nodes.find((nodo) => nodo.selected);
 
-  // Si hay un nodo seleccionado se muestran sus propiedades, y si no, la configuración del bot
+  // Herramienta seleccionada
+  const herramientaSeleccionada = herramientas.find((herramienta) => herramienta.id === idHerramientaSeleccionada);
+
+  // Se muestran las propiedades del nodo o herramienta seleccionada, y si no, la configuración del bot
   let panelDerecho: ReactElement;
   if (nodoSeleccionado) {
     panelDerecho = <RightPanelNode nodo={nodoSeleccionado} nodos={nodes} camposEstado={config.stateFields} />;
+  } else if (herramientaSeleccionada) {
+    panelDerecho = (
+      <RightPanelTool
+        herramienta={herramientaSeleccionada}
+        camposEstado={config.stateFields}
+        guardar={guardarHerramienta}
+        borrar={() => borrarHerramienta(herramientaSeleccionada.id)}
+      />
+    );
   } else {
     panelDerecho = <RightPanelBot config={config} setConfig={setConfig} nodos={nodes} />;
   }
@@ -334,22 +414,30 @@ function Editor() {
 
   return (
     <div className="editor">
-      <LeftPanel />
+      <LeftPanel
+        herramientas={herramientas}
+        idHerramientaSeleccionada={idHerramientaSeleccionada}
+        seleccionarHerramienta={seleccionarHerramienta}
+        nuevaHerramienta={nuevaHerramienta}
+      />
 
       <div className="editor-lienzo">
         <ReactFlow
-          nodes={nodes}                             // Nodos que se dibujan en el lienzo
-          edges={todasLasAristas}                   // Aristas que se dibujan en el lienzo
-          nodeTypes={nodeTypes}                     // Define el componente que dibuja cada tipo de nodo
-          defaultEdgeOptions={defaultEdgeOptions}   // Define las opciones que se aplican a todas las aristas
-          nodeOrigin={origenNodos}                  // Define el punto del nodo desde el que se mide su position
-          onNodesChange={onNodesChange}             // Función que se llama cuando el usuario selecciona, mueve, borra o edita un nodo
-          onNodesDelete={onNodesDelete}             // Función que se llama cuando el usuario borra nodos
-          onEdgesChange={onEdgesChange}             // Función que se llama cuando el usuario selecciona o borra una arista
-          onConnect={onConnect}                     // Función que se llama cuando el usuario une dos nodos con una arista
-          onDragOver={onDragOver}                   // Función que se llama mientras el usuario arrastra un bloque por encima del lienzo
-          onDrop={onDrop}                           // Función que se llama cuando el usuario suelta un bloque sobre el lienzo
-          fitView={true}                            // Ajusta el zoom al arrancar para que se vean todos los nodos
+          nodes={nodes}                                               // Nodos que se dibujan en el lienzo
+          edges={todasLasAristas}                                     // Aristas que se dibujan en el lienzo
+          nodeTypes={nodeTypes}                                       // Define el componente que dibuja cada tipo de nodo
+          defaultEdgeOptions={defaultEdgeOptions}                     // Define las opciones que se aplican a todas las aristas
+          nodeOrigin={origenNodos}                                    // Define el punto del nodo desde el que se mide su position
+          onNodesChange={onNodesChange}                               // Función que se llama cuando el usuario selecciona, mueve, borra o edita un nodo
+          onNodesDelete={onNodesDelete}                               // Función que se llama cuando el usuario borra nodos
+          onEdgesChange={onEdgesChange}                               // Función que se llama cuando el usuario selecciona o borra una arista
+          onConnect={onConnect}                                       // Función que se llama cuando el usuario une dos nodos con una arista
+          onDragOver={onDragOver}                                     // Función que se llama mientras el usuario arrastra un bloque por encima del lienzo
+          onDrop={onDrop}                                             // Función que se llama cuando el usuario suelta un bloque sobre el lienzo
+          onNodeClick={() => setIdHerramientaSeleccionada('')}        // Al hacer click en un nodo deja de haber una herramienta seleccionada
+          onNodeDragStart={() => setIdHerramientaSeleccionada('')}    // Al arrastrar un nodo deja de haber una herramienta seleccionada
+          onPaneClick={() => setIdHerramientaSeleccionada('')}        // Al hacer click en el deja de haber una herramienta seleccionada
+          fitView={true}                                              // Ajusta el zoom al arrancar para que se vean todos los nodos
         >
           <Controls />
         </ReactFlow>

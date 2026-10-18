@@ -6,7 +6,7 @@
 
 
 import { useState } from 'react';
-import type { DragEvent, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { TOOL_TYPES } from './Tools.ts';
 import type { Tool } from './Tools.ts';
 import './Nodes.css';
@@ -21,19 +21,6 @@ type PropertiesLeftPanel = {
 };
 
 /**
- * Se ejecuta cuando el usuario empieza a arrastrar un bloque.
- * Guarda el tipo del bloque en el arrastre para que el lienzo sepa qué nodo crear al soltarlo.
- *
- * Args:
- *     evento: información del arrastre.
- *     tipo: tipo de nodo del bloque arrastrado.
- */
-function alArrastrar(evento: DragEvent<HTMLDivElement>, tipo: string) {
-  evento.dataTransfer.setData('application/reactflow', tipo);   // Guarda el tipo de nodo en 'application/reactflow'
-  evento.dataTransfer.effectAllowed = 'move';                   // Icono del ratón mientras se arrastra
-}
-
-/**
  * Barra lateral izquierda.
  *
  * Args:
@@ -43,7 +30,7 @@ function alArrastrar(evento: DragEvent<HTMLDivElement>, tipo: string) {
  *     nuevaHerramienta: función para crear una herramienta.
  */
 export function LeftPanel({ herramientas, idHerramientaSeleccionada, seleccionarHerramienta, nuevaHerramienta }: PropertiesLeftPanel) {
-  // Tipo de herramienta elegido en la lista desplegable para crear una nueva
+  // Tipo de la herramienta elegido en la lista desplegable para crear una nueva
   const [tipoNuevo, setTipoNuevo] = useState('save');
 
   // Creación de la lista desplegable de tipos de herramientas
@@ -74,11 +61,13 @@ export function LeftPanel({ herramientas, idHerramientaSeleccionada, seleccionar
     <div className="left-panel">
       <div className="left-panel-titulo">Nodos</div>
 
+      {/* Al empezar a arrastrar un bloque se guarda su tipo en 'application/tipoNodo' */}
+
       {/* Bloque para crear un nodo chatbot */}
       <div
         className="nodo nodo-chatbot left-panel-bloque"
         draggable
-        onDragStart={(evento) => alArrastrar(evento, 'chatbot')}
+        onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'chatbot')}
       >
         Chatbot
       </div>
@@ -87,7 +76,7 @@ export function LeftPanel({ herramientas, idHerramientaSeleccionada, seleccionar
       <div
         className="nodo nodo-intent left-panel-bloque"
         draggable
-        onDragStart={(evento) => alArrastrar(evento, 'intent')}
+        onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'intent')}
       >
         Intención
       </div>
@@ -96,7 +85,7 @@ export function LeftPanel({ herramientas, idHerramientaSeleccionada, seleccionar
       <div
         className="nodo nodo-action left-panel-bloque"
         draggable
-        onDragStart={(evento) => alArrastrar(evento, 'action')}
+        onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'action')}
       >
         Acción
       </div>
@@ -105,7 +94,7 @@ export function LeftPanel({ herramientas, idHerramientaSeleccionada, seleccionar
       <div
         className="nodo nodo-bot left-panel-bloque"
         draggable
-        onDragStart={(evento) => alArrastrar(evento, 'bot')}
+        onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'bot')}
       >
         Subchatbot
       </div>
