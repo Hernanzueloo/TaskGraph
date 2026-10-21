@@ -46,9 +46,9 @@ const intencionesIniciales: Intent[] = [
 // Nodos con los que arranca el lienzo
 const nodosIniciales: CustomNode[] = [
   { id: 'intent_node', type: 'intent', position: { x: 250, y: 0 }, data: { name: 'intent_node', prompt: PROMPT_INTENT_POR_DEFECTO, intents: intencionesIniciales, default: 'chatbot_default' } },
-  { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA', prompt: '', requiredFields: [], sets: [], clearIntent: [] } },
+  { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA', prompt: '', tools: [], parallelToolCalls: true, requiredFields: [], sets: [], clearIntent: [] } },
   { id: 'reserva_sala_estudio', type: 'bot', position: { x: 250, y: 150 }, data: { name: 'reserva_sala_estudio' } },
-  { id: 'chatbot_default', type: 'chatbot', position: { x: 500, y: 150 }, data: { name: 'chatbot_default', prompt: '', requiredFields: [], sets: [], clearIntent: [] } },
+  { id: 'chatbot_default', type: 'chatbot', position: { x: 500, y: 150 }, data: { name: 'chatbot_default', prompt: '', tools: [], parallelToolCalls: true, requiredFields: [], sets: [], clearIntent: [] } },
   { id: 'hacer_reserva', type: 'action', position: { x: 250, y: 300 }, data: { name: 'hacer_reserva', action: ACCION_POR_DEFECTO, resets: [], clearIntent: [] } },
 ];
 
@@ -115,7 +115,7 @@ function idGenerator(tipo: string, elementos: { id: string }[]): string {
  */
 function crearNodo(tipo: string, id: string, posicion: XYPosition): CustomNode {
   if (tipo === 'chatbot') {
-    return { id: id, type: 'chatbot', position: posicion, data: { name: id, prompt: '', requiredFields: [], sets: [], clearIntent: [] } };
+    return { id: id, type: 'chatbot', position: posicion, data: { name: id, prompt: '', tools: [], parallelToolCalls: true, requiredFields: [], sets: [], clearIntent: [] } };
   }
   if (tipo === 'intent') {
     return { id: id, type: 'intent', position: posicion, data: { name: id, prompt: PROMPT_INTENT_POR_DEFECTO, intents: [], default: '' } };
@@ -378,7 +378,15 @@ function Editor() {
   function borrarHerramienta(id: string) {
     setHerramientas(herramientas.filter((herramienta) => herramienta.id !== id));   // Lista nueva sin esa herramienta
     setIdHerramientaSeleccionada('');
-    // TODO quitar la herramienta de los nodos chatbot que la usen
+
+    // Se quita la herramienta de los nodos chatbot que la usen
+    setNodes((nodosActuales) => nodosActuales.map((nodo) => {
+      if (nodo.type !== 'chatbot') {
+        return nodo;
+      }
+      const tools = nodo.data.tools.filter((idHerramienta) => idHerramienta !== id);   // Lista nueva sin esa herramienta
+      return { ...nodo, data: { ...nodo.data, tools: tools } };
+    }));
   }
 
   // ------------------------------------------------------
@@ -394,7 +402,7 @@ function Editor() {
   // Se muestran las propiedades del nodo o herramienta seleccionada, y si no, la configuración del bot
   let panelDerecho: ReactElement;
   if (nodoSeleccionado) {
-    panelDerecho = <RightPanelNode nodo={nodoSeleccionado} nodos={nodes} camposEstado={config.stateFields} />;
+    panelDerecho = <RightPanelNode nodo={nodoSeleccionado} nodos={nodes} camposEstado={config.stateFields} herramientas={herramientas} />;
   } else if (herramientaSeleccionada) {
     panelDerecho = (
       <RightPanelTool

@@ -12,7 +12,7 @@ import './RightPanel.css';
 // La configuración se guarda en App.tsx en lugar de en el panel para que no se pierda cuando el panel se elimine al seleccionar otra cosa
 
 // Definición del tipo de dato que contiene la configuración, la función para actualizarla y los nodos del lienzo
-type PropertiesRightPanelBot = {
+type RightPanelBotProps = {
   config: BotConfig;                          // Configuración actual del bot
   setConfig: (config: BotConfig) => void;     // Función para guardar una configuración nueva
   nodos: CustomNode[];                        // Nodos del lienzo
@@ -26,7 +26,7 @@ type PropertiesRightPanelBot = {
  *     setConfig: función para guardar una configuración nueva.
  *     nodos: nodos del lienzo.
  */
-export function RightPanelBot({ config, setConfig, nodos }: PropertiesRightPanelBot) {
+export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) {
   // Función de React Flow para cambiar los datos de un nodo
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;

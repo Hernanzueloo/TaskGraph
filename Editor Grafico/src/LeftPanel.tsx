@@ -13,7 +13,7 @@ import './Nodes.css';
 import './LeftPanel.css';
 
 // Properties que recibe el panel
-type PropertiesLeftPanel = {
+type LeftPanelProps = {
   herramientas: Tool[];                          // Herramientas creadas
   idHerramientaSeleccionada: string;             // id de la herramienta seleccionada
   seleccionarHerramienta: (id: string) => void;  // Función para seleccionar una herramienta
@@ -29,7 +29,7 @@ type PropertiesLeftPanel = {
  *     seleccionarHerramienta: función para seleccionar una herramienta.
  *     nuevaHerramienta: función para crear una herramienta.
  */
-export function LeftPanel({ herramientas, idHerramientaSeleccionada, seleccionarHerramienta, nuevaHerramienta }: PropertiesLeftPanel) {
+export function LeftPanel({ herramientas, idHerramientaSeleccionada, seleccionarHerramienta, nuevaHerramienta }: LeftPanelProps) {
   // Tipo de la herramienta elegido en la lista desplegable para crear una nueva
   const [tipoNuevo, setTipoNuevo] = useState('save');
 

@@ -17,10 +17,12 @@ export type FieldValue = {
 };
 
 // Datos de un nodo chatbot
-// TODO añadir tools, knowledge, knowledge_top_k y parallel_tool_calls
+// TODO añadir knowledge y knowledge_top_k
 type ChatbotData = {
   name: string;               // Nombre del nodo dentro del grafo
   prompt: string;             // Prompt de sistema para el LLM del nodo
+  tools: string[];            // id de las herramientas del chatbot
+  parallelToolCalls: boolean; // True si y sólo si el LLM puede llamar a varias herramientas en un mismo mensaje
   requiredFields: string[];   // Campos del estado que tienen que estar rellenos para pasar al goto
   sets: FieldValue[];         // Asignaciones a campos del estado al pasar por el nodo
   clearIntent: string[];      // id de los intent_node en clear_intent

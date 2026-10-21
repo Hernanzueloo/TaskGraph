@@ -9,7 +9,7 @@ import type { Tool, ToolCustom, ToolSave, ToolSearch, ToolSet, ToolSql } from '.
 import './RightPanel.css';
 
 // Properties que recibe el panel
-type PropertiesRightPanelTool = {
+type RightPanelToolProps = {
   herramienta: Tool;                     // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
@@ -25,7 +25,7 @@ type PropertiesRightPanelTool = {
  *     guardar: función para guardar la herramienta modificada.
  *     borrar: función para borrar la herramienta.
  */
-export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: PropertiesRightPanelTool) {
+export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: RightPanelToolProps) {
   let textoTipo = ''; // Texto que describe el tipo de la herramienta
   for (const tipo of TOOL_TYPES) {
     if (tipo.tipo === herramienta.type) {
@@ -73,7 +73,7 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: P
 // ------------------------------------------------------
 
 // Properties que recibe la sección de tool_save
-type PropertiesSeccionSave = {
+type SeccionSaveProps = {
   herramienta: ToolSave;                 // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
@@ -87,7 +87,7 @@ type PropertiesSeccionSave = {
  *     camposEstado: campos extra del estado.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionSave({ herramienta, camposEstado, guardar }: PropertiesSeccionSave) {
+function SeccionSave({ herramienta, camposEstado, guardar }: SeccionSaveProps) {
   return (
     <>
       <div className="right-panel-seccion">Guardar un valor</div>
@@ -150,7 +150,7 @@ function SeccionSave({ herramienta, camposEstado, guardar }: PropertiesSeccionSa
 // ------------------------------------------------------
 
 // Properties que recibe la sección de tool_set
-type PropertiesSeccionSet = {
+type SeccionSetProps = {
   herramienta: ToolSet;                  // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
@@ -164,7 +164,7 @@ type PropertiesSeccionSet = {
  *     camposEstado: campos extra del estado.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionSet({ herramienta, camposEstado, guardar }: PropertiesSeccionSet) {
+function SeccionSet({ herramienta, camposEstado, guardar }: SeccionSetProps) {
   return (
     <>
       <div className="right-panel-seccion">Fijar un valor</div>
@@ -198,7 +198,7 @@ function SeccionSet({ herramienta, camposEstado, guardar }: PropertiesSeccionSet
 // ------------------------------------------------------
 
 // Properties que recibe la sección de tool_sql
-type PropertiesSeccionSql = {
+type SeccionSqlProps = {
   herramienta: ToolSql;                  // Herramienta seleccionada
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
 };
@@ -210,7 +210,7 @@ type PropertiesSeccionSql = {
  *     herramienta: herramienta seleccionada.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionSql({ herramienta, guardar }: PropertiesSeccionSql) {
+function SeccionSql({ herramienta, guardar }: SeccionSqlProps) {
   return (
     <>
       <div className="right-panel-seccion">Consulta SQL</div>
@@ -266,7 +266,7 @@ function SeccionSql({ herramienta, guardar }: PropertiesSeccionSql) {
 // ------------------------------------------------------
 
 // Properties que recibe la sección de tool_search
-type PropertiesSeccionSearch = {
+type SeccionSearchProps = {
   herramienta: ToolSearch;               // Herramienta seleccionada
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
 };
@@ -278,7 +278,7 @@ type PropertiesSeccionSearch = {
  *     herramienta: herramienta seleccionada.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionSearch({ herramienta, guardar }: PropertiesSeccionSearch) {
+function SeccionSearch({ herramienta, guardar }: SeccionSearchProps) {
   return (
     <>
       <div className="right-panel-seccion">Búsqueda web</div>
@@ -314,7 +314,7 @@ function SeccionSearch({ herramienta, guardar }: PropertiesSeccionSearch) {
 // ------------------------------------------------------
 
 // Properties que recibe la sección de tool_custom
-type PropertiesSeccionCustom = {
+type SeccionCustomProps = {
   herramienta: ToolCustom;               // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
@@ -328,7 +328,7 @@ type PropertiesSeccionCustom = {
  *     camposEstado: campos extra del estado.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionCustom({ herramienta, camposEstado, guardar }: PropertiesSeccionCustom) {
+function SeccionCustom({ herramienta, camposEstado, guardar }: SeccionCustomProps) {
   return (
     <>
       <div className="right-panel-seccion">Función personalizada</div>
@@ -383,7 +383,7 @@ function opcionesCampos(camposEstado: string[]): ReactElement[] {
 }
 
 // Properties que recibe la lista de textos
-type PropertiesListaTextos = {
+type ListaTextosProps = {
   lista: string[];                        // Textos de la lista
   placeholder: string;                    // Texto de ejemplo para los cuadros vacíos
   textoBoton: string;                     // Texto del botón para añadir un elemento
@@ -399,7 +399,7 @@ type PropertiesListaTextos = {
  *     textoBoton: texto del botón para añadir un elemento.
  *     guardar: función para guardar la lista nueva.
  */
-function ListaTextos({ lista, placeholder, textoBoton, guardar }: PropertiesListaTextos) {
+function ListaTextos({ lista, placeholder, textoBoton, guardar }: ListaTextosProps) {
 
   /**
    * Cambia un texto de la lista.
