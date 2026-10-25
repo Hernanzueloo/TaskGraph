@@ -73,6 +73,20 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
 
       {/* Si es un nodo de acción */}
       {nodo.type === 'action' && <SeccionAccion nodo={nodo} nodos={nodos} camposEstado={camposEstado} />}
+
+      {/* Si es un nodo subchatbot */}
+      {nodo.type === 'bot' && (
+        <>
+          {/* clear_intent */}
+          <div className="right-panel-seccion">Borrar la sticky intention de</div>
+
+          <CasillasClearIntent
+            seleccionados={nodo.data.clearIntent}
+            nodos={nodos}
+            guardar={(clearIntent) => updateNodeData(nodo.id, { clearIntent: clearIntent })}
+          />
+        </>
+      )}
     </div>
   );
 }

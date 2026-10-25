@@ -8,11 +8,10 @@
  */
 
 // TODO lógica de generación de código
-// TODO lógica de guardar el proyecto
 // TODO pensar manera de hablar con el chatbot en la web
 import { useState, useCallback } from 'react';
 import type { DragEvent, ReactElement } from 'react';
-import { ReactFlow, ReactFlowProvider, Controls, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
+import { ReactFlow, ReactFlowProvider, Controls, Panel, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
 import type { Edge, DefaultEdgeOptions, NodeOrigin, OnNodesChange, OnNodesDelete, OnEdgesChange, OnConnect, XYPosition } from '@xyflow/react';
 import { nodeTypes } from './Nodes.tsx';
 import type { CustomNode, Intent } from './Nodes.tsx';
@@ -21,7 +20,7 @@ import { RightPanelNode } from './RightPanelNode.tsx';
 import { RightPanelBot } from './RightPanelBot.tsx';
 import { RightPanelTool } from './RightPanelTool.tsx';
 import { RightPanelKnowledge } from './RightPanelKnowledge.tsx';
-import { configInicial } from './BotConfig.ts';
+import { configInicial, nodoDeEntrada } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
 import { crearHerramienta } from './Tools.ts';
 import type { Tool } from './Tools.ts';
@@ -49,7 +48,7 @@ const intencionesIniciales: Intent[] = [
 const nodosIniciales: CustomNode[] = [
   { id: 'intent_node', type: 'intent', position: { x: 250, y: 0 }, data: { name: 'intent_node', prompt: PROMPT_INTENT_POR_DEFECTO, intents: intencionesIniciales, default: 'chatbot_default' } },
   { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA', prompt: '', tools: [], parallelToolCalls: true, requiredFields: [], sets: [], knowledge: '', knowledgeTopK: 3, clearIntent: [] } },
-  { id: 'reserva_sala_estudio', type: 'bot', position: { x: 250, y: 150 }, data: { name: 'reserva_sala_estudio' } },
+  { id: 'reserva_sala_estudio', type: 'bot', position: { x: 250, y: 150 }, data: { name: 'reserva_sala_estudio', clearIntent: [] } },
   { id: 'chatbot_default', type: 'chatbot', position: { x: 500, y: 150 }, data: { name: 'chatbot_default', prompt: '', tools: [], parallelToolCalls: true, requiredFields: [], sets: [], knowledge: '', knowledgeTopK: 3, clearIntent: [] } },
   { id: 'hacer_reserva', type: 'action', position: { x: 250, y: 300 }, data: { name: 'hacer_reserva', action: ACCION_POR_DEFECTO, resets: [], clearIntent: [] } },
 ];
@@ -126,7 +125,7 @@ function crearNodo(tipo: string, id: string, posicion: XYPosition): CustomNode {
     return { id: id, type: 'action', position: posicion, data: { name: id, action: ACCION_POR_DEFECTO, resets: [], clearIntent: [] } };
   }
   if (tipo === 'bot') {
-    return { id: id, type: 'bot', position: posicion, data: { name: id } };
+    return { id: id, type: 'bot', position: posicion, data: { name: id, clearIntent: [] } };
   }
 
   // Se lanza una excepción si el tipo no es uno de los soportados
@@ -215,12 +214,13 @@ function quitarReferencias(nodo: CustomNode, idsBorrados: string[]): CustomNode 
     return { ...nodo, data: { ...nodo.data, clearIntent: clearIntent } };
   }
 
-  // Si no es de intención ni de acción, se devuelve el mismo nodo
-  if (nodo.type !== 'intent') {
-    return nodo;
+  // Si es un nodo subchatbot, se quitan de clear_intent
+  if (nodo.type === 'bot') {
+    const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));   // Lista nueva sin los id borrados
+    return { ...nodo, data: { ...nodo.data, clearIntent: clearIntent } };
   }
 
-  // Quita toda referencia a nodos borrados
+  // Si es un nodo de intención, se quita toda referencia a nodos borrados
   const intenciones: Intent[] = [];
   for (const intencion of nodo.data.intents) {
     if (idsBorrados.includes(intencion.target)) {
@@ -294,8 +294,12 @@ function Editor() {
   }, []);
 
   // El usuario ha unido dos nodos con una arista
-  // TODO impedir que un nodo se conecte consigo mismo
   const onConnect: OnConnect = useCallback((conexion) => {
+    // Un nodo no se puede conectar consigo mismo
+    if (conexion.source === conexion.target) {
+      return;
+    }
+
     setEdges((aristasActuales) => {
       // Se borra la arista que ya estaba conectada al nodo
       const aristasNuevas = aristasActuales.filter((arista) => arista.source !== conexion.source);
@@ -462,6 +466,56 @@ function Editor() {
   }
 
   // ------------------------------------------------------
+  // Funciones para guardar y abrir el proyecto
+  // ------------------------------------------------------
+
+  /**
+   * Descarga el proyecto en un .json.
+   */
+  function guardarProyecto() {
+    const proyecto = { nodes: nodes, edges: edges, config: config, herramientas: herramientas, bases: bases };
+    const archivo = new Blob([JSON.stringify(proyecto, null, 2)], { type: 'application/json' });   // Archivo en memoria con el proyecto
+
+    // Se crea un enlace de descarga y se pulsa
+    const enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(archivo);
+    enlace.download = `${config.name || 'proyecto'}.json`;  // Se guarda con el nombre del bot (o "proyecto" si no tiene)
+    enlace.click();
+  }
+
+  /**
+   * Abre un proyecto guardado en un .json.
+   */
+  function abrirProyecto() {
+    // Selector de archivos
+    const selector = document.createElement('input');
+    selector.type = 'file';
+    selector.accept = '.json';
+
+    // Se abre el proyecto del archivo
+    selector.onchange = async () => {
+      const archivo = selector.files?.[0];
+      if (!archivo) {
+        return;
+      }
+
+      try {
+        const proyecto = JSON.parse(await archivo.text());
+        setNodes(proyecto.nodes);
+        setEdges(proyecto.edges);
+        setConfig(proyecto.config);
+        setHerramientas(proyecto.herramientas);
+        setBases(proyecto.bases);
+        setIdHerramientaSeleccionada('');
+        setIdBaseSeleccionada('');
+      } catch {
+        alert('El archivo no es un proyecto válido.');
+      }
+    };
+    selector.click();
+  }
+
+  // ------------------------------------------------------
   // Panel de la derecha
   // ------------------------------------------------------
 
@@ -507,6 +561,17 @@ function Editor() {
     panelDerecho = <RightPanelBot config={config} setConfig={setConfig} nodos={nodes} />;
   }
 
+  // Al nodo de entrada se le añade la clase "nodo-entrada"
+  const idEntrada = nodoDeEntrada(config, nodes);
+  const nodosLienzo: CustomNode[] = [];
+  for (const nodo of nodes) {
+    let clase = '';
+    if (nodo.id === idEntrada) {
+      clase = 'nodo-entrada';
+    }
+    nodosLienzo.push({ ...nodo, className: clase });
+  }
+
   // Aristas del lienzo
   const aristasIntenciones = creaAristasIntenciones(nodes);
   const todasLasAristas = [...edges, ...aristasIntenciones];
@@ -526,7 +591,7 @@ function Editor() {
 
       <div className="editor-lienzo">
         <ReactFlow
-          nodes={nodes}                                               // Nodos que se dibujan en el lienzo
+          nodes={nodosLienzo}                                         // Nodos que se dibujan en el lienzo
           edges={todasLasAristas}                                     // Aristas que se dibujan en el lienzo
           nodeTypes={nodeTypes}                                       // Define el componente que dibuja cada tipo de nodo
           defaultEdgeOptions={defaultEdgeOptions}                     // Define las opciones que se aplican a todas las aristas
@@ -543,6 +608,12 @@ function Editor() {
           fitView={true}                                              // Ajusta el zoom al arrancar para que se vean todos los nodos
         >
           <Controls />
+
+          {/* Botones para guardar y abrir el proyecto */}
+          <Panel position="top-right">
+            <button onClick={guardarProyecto}>Guardar proyecto</button>
+            <button onClick={abrirProyecto}>Abrir proyecto</button>
+          </Panel>
         </ReactFlow>
       </div>
 

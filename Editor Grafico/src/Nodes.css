@@ -30,6 +30,12 @@ En este archivo se definen los estilos de los nodos (Nodes.tsx y LeftPanel.tsx).
 .nodo-action  { border-color: #b91010; background: #eeeeee; }
 .nodo-bot     { border-color: #215918; background: #eeeeee; }
 
+/* Nodo de entrada */
+.react-flow__node.nodo-entrada .nodo {
+  border-style: double;
+  border-width: 5px;
+}
+
 /* Nodo seleccionado: React Flow añade la clase "selected" al nodo y le pone una sombra alrededor */
 .react-flow__node.selected .nodo {
   box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.25);

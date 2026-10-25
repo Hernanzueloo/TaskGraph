@@ -102,7 +102,7 @@ export function LeftPanel({
         draggable
         onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'chatbot')}
       >
-        Chatbot
+        Chatbot node
       </div>
 
       {/* Bloque para crear un nodo de intención */}

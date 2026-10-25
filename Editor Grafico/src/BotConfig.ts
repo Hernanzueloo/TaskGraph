@@ -9,6 +9,8 @@ import type { CustomNode } from './Nodes.tsx';
 // ------------------------------------------------------
 
 export type BotConfig = {
+  name: string;             // Nombre del bot
+
   // TaskBotBuilder(model, provider, temperature)
   model: string;            // Nombre del modelo del LLM
   provider: string;         // Proveedor del LLM (soportados groq, openai y anthropic)
@@ -37,6 +39,8 @@ export type BotConfig = {
 
 // Se usan los mismos valores por defecto que en la librería
 export const configInicial: BotConfig = {
+  name: 'chatbot',
+
   model: 'gpt-4o-mini',
   provider: 'openai',
   temperature: 0,

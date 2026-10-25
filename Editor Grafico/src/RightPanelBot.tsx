@@ -116,6 +116,15 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
       <div className="right-panel-titulo">Configuración del bot</div>
       <div className="right-panel-vacio">Selecciona un nodo para editarlo</div>
 
+      {/* name */}
+      <label className="right-panel-campo">
+        Nombre del bot
+        <input
+          value={config.name}
+          onChange={(evento) => cambiarConfig({ name: evento.target.value })}
+        />
+      </label>
+
       {/* LLM: TaskBotBuilder(model, provider, temperature)       */}
       <div className="right-panel-seccion">LLM</div>
 

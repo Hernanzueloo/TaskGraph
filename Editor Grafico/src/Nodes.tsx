@@ -55,7 +55,8 @@ type ActionData = {
 // Datos de un nodo subchatbot
 // TODO añadir lógica de subchatbots
 type BotData = {
-  name: string;     // Nombre del nodo dentro del grafo
+  name: string;           // Nombre del nodo dentro del grafo
+  clearIntent: string[];  // id de los intent_node en clear_intent
 };
 
 // ------------------------------------------------------
@@ -85,7 +86,7 @@ function ChatbotNodo({ data }: NodeProps<ChatbotNode>) {
   return (
     <div className="nodo nodo-chatbot">
       <Handle type="target" position={Position.Top} />
-      <div className="nodo-tipo">Chatbot</div>
+      <div className="nodo-tipo">Chatbot node</div>
       <div className="nodo-nombre">{data.name}</div>
       <Handle type="source" position={Position.Bottom} />
     </div>
