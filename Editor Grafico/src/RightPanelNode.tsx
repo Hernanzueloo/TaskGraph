@@ -7,14 +7,16 @@ import type { ReactElement } from 'react';
 import { camposElegibles } from './BotConfig.ts';
 import type { ActionNode, ChatbotNode, CustomNode, FieldValue, Intent, IntentNode } from './Nodes.tsx';
 import type { Tool } from './Tools.ts';
+import type { KnowledgeBase } from './Knowledge.ts';
 import './RightPanel.css';
 
 // Properties que recibe el panel
 type RightPanelNodeProps = {
-  nodo: CustomNode;         // Nodo seleccionado cuyos parámetros se editan
-  nodos: CustomNode[];      // Nodos del lienzo
-  camposEstado: string[];   // Campos extra del estado
-  herramientas: Tool[];     // Herramientas creadas
+  nodo: CustomNode;                     // Nodo seleccionado cuyos parámetros se editan
+  nodos: CustomNode[];                  // Nodos del lienzo
+  camposEstado: string[];               // Campos extra del estado
+  herramientas: Tool[];                 // Herramientas creadas
+  bases: KnowledgeBase[];               // Bases de conocimiento creadas
 };
 
 /**
@@ -25,8 +27,9 @@ type RightPanelNodeProps = {
  *     nodos: nodos del lienzo.
  *     camposEstado: campos extra del estado.
  *     herramientas: herramientas creadas.
+ *     bases: bases de conocimiento creadas.
  */
-export function RightPanelNode({ nodo, nodos, camposEstado, herramientas }: RightPanelNodeProps) {
+export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases }: RightPanelNodeProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
 
@@ -55,7 +58,15 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas }: Righ
       )}
 
       {/* Si es un nodo chatbot */}
-      {nodo.type === 'chatbot' && <SeccionChatbot nodo={nodo} nodos={nodos} camposEstado={camposEstado} herramientas={herramientas} />}
+      {nodo.type === 'chatbot' && (
+        <SeccionChatbot
+          nodo={nodo}
+          nodos={nodos}
+          camposEstado={camposEstado}
+          herramientas={herramientas}
+          bases={bases}
+        />
+      )}
 
       {/* Si es un nodo de intención */}
       {nodo.type === 'intent' && <SeccionIntenciones nodo={nodo} nodos={nodos} />}
@@ -72,10 +83,11 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas }: Righ
 
 // Properties que recibe la sección de los nodos chatbot
 type SeccionChatbotProps = {
-  nodo: ChatbotNode;        // Nodo chatbot seleccionado
-  nodos: CustomNode[];      // Nodos del lienzo
-  camposEstado: string[];   // Campos extra del estado
-  herramientas: Tool[];     // Herramientas creadas
+  nodo: ChatbotNode;                    // Nodo chatbot seleccionado
+  nodos: CustomNode[];                  // Nodos del lienzo
+  camposEstado: string[];               // Campos extra del estado
+  herramientas: Tool[];                 // Herramientas creadas
+  bases: KnowledgeBase[];               // Bases de conocimiento creadas
 };
 
 /**
@@ -86,8 +98,9 @@ type SeccionChatbotProps = {
  *     nodos: nodos del lienzo.
  *     camposEstado: campos extra del estado.
  *     herramientas: herramientas creadas.
+ *     bases: bases de conocimiento creadas.
  */
-function SeccionChatbot({ nodo, nodos, camposEstado, herramientas }: SeccionChatbotProps) {
+function SeccionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: SeccionChatbotProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
   
@@ -102,6 +115,14 @@ function SeccionChatbot({ nodo, nodos, camposEstado, herramientas }: SeccionChat
         />
         {herramienta.name}
       </label>
+    );
+  }
+
+  // Se crea una opción por cada base de conocimiento
+  const opcionesBases: ReactElement[] = [];
+  for (const base of bases) {
+    opcionesBases.push(
+      <option key={base.id} value={base.id}>{base.name}</option>
     );
   }
 
@@ -142,6 +163,36 @@ function SeccionChatbot({ nodo, nodos, camposEstado, herramientas }: SeccionChat
         camposEstado={camposEstado}
         guardar={(sets) => updateNodeData(nodo.id, { sets: sets })}
       />
+
+      {/* knowledge */}
+      <div className="right-panel-seccion">Base de conocimiento (RAG)</div>
+
+      {bases.length === 0 && <div className="right-panel-vacio">No hay bases de conocimiento creadas</div>}
+      {bases.length > 0 && (
+        <label className="right-panel-campo">
+          Base de conocimiento en la que se buscan los documentos para responder
+          <select
+            value={nodo.data.knowledge}
+            onChange={(evento) => updateNodeData(nodo.id, { knowledge: evento.target.value })}
+          >
+            <option value="">Ninguna</option>
+            {opcionesBases}
+          </select>
+        </label>
+      )}
+
+      {/* knowledge_top_k (si el nodo tiene base de conocimiento) */}
+      {nodo.data.knowledge && (
+        <label className="right-panel-campo">
+          Número de documentos que se recuperan
+          <input
+            type="number"
+            min={1}
+            value={nodo.data.knowledgeTopK}
+            onChange={(evento) => updateNodeData(nodo.id, { knowledgeTopK: Number(evento.target.value) })}
+          />
+        </label>
+      )}
 
       {/* clear_intent */}
       <div className="right-panel-seccion">Borrar la sticky intention de</div>

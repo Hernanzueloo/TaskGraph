@@ -231,7 +231,6 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
 
       <button className="right-panel-boton" onClick={nuevoCampo}>Añadir campo</button>
       {/* TODO sección para herramientas */}
-      {/* TODO sección para RAGs */}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 En este archivo se definen los estilos de la barra lateral de la izquierda (LeftPanel.tsx).
 */
 
-/* Barra lateral con los distintos bloques y las herramientas */
+/* Barra lateral con los distintos bloques, las herramientas y las bases de conocimiento */
 .left-panel {
   display: flex;
   flex-direction: column;             /* Coloca los elementos uno debajo de otro */
@@ -25,23 +25,23 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   cursor: grab;           /* El ratón se convierte en una mano al pasar por encima */
 }
 
-/* Lista de herramientas creadas */
+/* Lista de herramientas o bases de conocimiento creadas */
 .left-panel-lista {
-  flex: 1;                /* Ocupa todo el espacio vertical libre */
+  flex: 1;                /* Ocupa todo el espacio vertical libre*/
   min-height: 0;
   overflow-y: auto;       /* Barra de desplazamiento vertical */
   margin-bottom: 10px;
 }
 
-/* Texto cuando no hay herramientas */
+/* Texto cuando la lista está vacía */
 .left-panel-vacio {
   color: #777777;
   font-size: 13px;
   text-align: center;
 }
 
-/* Cada herramienta de la lista */
-.left-panel-herramienta {
+/* Cada elemento de la lista */
+.left-panel-elemento {
   display: flex;          /* Nombre + tipo en la misma fila */
   align-items: center;
   gap: 6px;
@@ -53,21 +53,21 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   cursor: pointer;        /* El ratón se convierte en una mano para indicar que se puede hacer click */
 }
 
-/* Herramienta seleccionada */
-.left-panel-herramienta-seleccionada {
+/* Elemento seleccionado */
+.left-panel-elemento-seleccionado {
   border-color: #555555;
   background: #eeeeee;
 }
 
-/* Nombre de la herramienta */
-.left-panel-herramienta-nombre {
+/* Nombre del elemento */
+.left-panel-elemento-nombre {
   flex: 1;
   min-width: 0;
   overflow: hidden;
 }
 
-/* Tipo de la herramienta */
-.left-panel-herramienta-tipo {
+/* Tipo del elemento */
+.left-panel-elemento-tipo {
   font-size: 10px;
   text-transform: uppercase;  /* Mayúsculas */
   opacity: 0.75;
@@ -80,7 +80,8 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* Botón para crear la herramienta nueva */
+/* Botón para crear una nueva herramienta/base conocimiento */
 .left-panel-crear-boton {
+  margin-bottom: 20px;
   padding: 6px;
 }
