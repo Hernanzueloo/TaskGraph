@@ -77,6 +77,21 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
       {/* Si es un nodo subchatbot */}
       {nodo.type === 'bot' && (
         <>
+          {/* bot */}
+          <div className="right-panel-seccion">Subchatbot</div>
+          <div className="right-panel-ayuda">
+            El subchatbot se diseña y se guarda en su propio proyecto. Tiene su propio estado y, si guarda la memoria en SQLite, tiene que usar un archivo distinto al de este bot.
+          </div>
+
+          <label className="right-panel-campo">
+            Nombre del proyecto del subchatbot
+            <input
+              value={nodo.data.bot}
+              placeholder="reservas"
+              onChange={(evento) => updateNodeData(nodo.id, { bot: evento.target.value })}
+            />
+          </label>
+
           {/* clear_intent */}
           <div className="right-panel-seccion">Borrar la sticky intention de</div>
 

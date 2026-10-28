@@ -53,9 +53,9 @@ type ActionData = {
 };
 
 // Datos de un nodo subchatbot
-// TODO añadir lógica de subchatbots
 type BotData = {
   name: string;           // Nombre del nodo dentro del grafo
+  bot: string;            // Nombre del proyecto del subchatbot
   clearIntent: string[];  // id de los intent_node en clear_intent
 };
 
