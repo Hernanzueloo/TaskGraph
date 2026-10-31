@@ -8,7 +8,6 @@ import { TOOL_TYPES } from './Tools.ts';
 import type { Tool, ToolCustom, ToolSave, ToolSearch, ToolSet, ToolSql } from './Tools.ts';
 import './RightPanel.css';
 
-// Properties que recibe el panel
 type RightPanelToolProps = {
   herramienta: Tool;                     // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
@@ -26,7 +25,7 @@ type RightPanelToolProps = {
  *     borrar: función para borrar la herramienta.
  */
 export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: RightPanelToolProps) {
-  let textoTipo = ''; // Texto que describe el tipo de la herramienta
+  let textoTipo = '';
   for (const tipo of TOOL_TYPES) {
     if (tipo.tipo === herramienta.type) {
       textoTipo = tipo.texto;
@@ -72,7 +71,6 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: R
 // tool_save
 // ------------------------------------------------------
 
-// Properties que recibe la sección de tool_save
 type SeccionSaveProps = {
   herramienta: ToolSave;                 // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
@@ -137,7 +135,7 @@ function SeccionSave({ herramienta, camposEstado, guardar }: SeccionSaveProps) {
         <textarea
           className="right-panel-codigo"
           value={herramienta.validator}
-          spellCheck={false}    // No busca faltas de ortografía
+          spellCheck={false}
           onChange={(evento) => guardar({ ...herramienta, validator: evento.target.value })}
         />
       </label>
@@ -149,7 +147,6 @@ function SeccionSave({ herramienta, camposEstado, guardar }: SeccionSaveProps) {
 // tool_set
 // ------------------------------------------------------
 
-// Properties que recibe la sección de tool_set
 type SeccionSetProps = {
   herramienta: ToolSet;                  // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
@@ -197,7 +194,6 @@ function SeccionSet({ herramienta, camposEstado, guardar }: SeccionSetProps) {
 // tool_sql
 // ------------------------------------------------------
 
-// Properties que recibe la sección de tool_sql
 type SeccionSqlProps = {
   herramienta: ToolSql;                  // Herramienta seleccionada
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
@@ -231,7 +227,7 @@ function SeccionSql({ herramienta, guardar }: SeccionSqlProps) {
         <textarea
           className="right-panel-codigo"
           value={herramienta.query}
-          spellCheck={false}    // No busca faltas de ortografía
+          spellCheck={false}
           onChange={(evento) => guardar({ ...herramienta, query: evento.target.value })}
         />
       </label>
@@ -265,7 +261,6 @@ function SeccionSql({ herramienta, guardar }: SeccionSqlProps) {
 // tool_search
 // ------------------------------------------------------
 
-// Properties que recibe la sección de tool_search
 type SeccionSearchProps = {
   herramienta: ToolSearch;               // Herramienta seleccionada
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
@@ -313,7 +308,6 @@ function SeccionSearch({ herramienta, guardar }: SeccionSearchProps) {
 // tool_custom
 // ------------------------------------------------------
 
-// Properties que recibe la sección de tool_custom
 type SeccionCustomProps = {
   herramienta: ToolCustom;               // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
@@ -339,7 +333,7 @@ function SeccionCustom({ herramienta, camposEstado, guardar }: SeccionCustomProp
         <textarea
           className="right-panel-codigo"
           value={herramienta.func}
-          spellCheck={false}    // No busca faltas de ortografía
+          spellCheck={false}
           onChange={(evento) => guardar({ ...herramienta, func: evento.target.value })}
         />
       </label>
@@ -382,7 +376,6 @@ function opcionesCampos(camposEstado: string[]): ReactElement[] {
   return opciones;
 }
 
-// Properties que recibe la lista de textos
 type ListaTextosProps = {
   lista: string[];                        // Textos de la lista
   placeholder: string;                    // Texto de ejemplo para los cuadros vacíos
@@ -422,7 +415,7 @@ function ListaTextos({ lista, placeholder, textoBoton, guardar }: ListaTextosPro
    */
   function borrarTexto(posicion: number) {
     const listaNueva = [...lista];
-    listaNueva.splice(posicion, 1);   // Se borra 1 elemento a partir de posicion
+    listaNueva.splice(posicion, 1);
     guardar(listaNueva);
   }
 

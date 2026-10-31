@@ -7,7 +7,6 @@
  * Aquí se guarda todo el estado del editor (nodos, aristas, configuración del bot, herramientas y bases de conocimiento).
  */
 
-// TODO lógica de generación de código
 // TODO pensar manera de hablar con el chatbot en la web
 import { useState, useCallback } from 'react';
 import type { DragEvent, ReactElement } from 'react';
@@ -25,26 +24,22 @@ import type { BotConfig } from './BotConfig.ts';
 import { crearHerramienta } from './Tools.ts';
 import type { Tool } from './Tools.ts';
 import type { KnowledgeBase } from './Knowledge.ts';
+import { generarCodigo } from './CodeGenerator.ts';
 import '@xyflow/react/dist/style.css';
 import './App.css';
 
-// Prompt por defecto de los intent_node
 const PROMPT_INTENT_POR_DEFECTO = 'Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.';
-
-// Cuerpo por defecto de la función de los action_node
 const ACCION_POR_DEFECTO = 'return ""';
 
 // ------------------------------------------------------
 // Contenido inicial del lienzo
 // ------------------------------------------------------
 
-// Intenciones del nodo de intención inicial
 const intencionesIniciales: Intent[] = [
   { name: 'QA_general', target: 'chatbot_QandA', sticky: false },
   { name: 'reserva_sala_estudio', target: 'reserva_sala_estudio', sticky: true },
 ];
 
-// Nodos con los que arranca el lienzo
 const nodosIniciales: CustomNode[] = [
   { id: 'intent_node', type: 'intent', position: { x: 250, y: 0 }, data: { name: 'intent_node', prompt: PROMPT_INTENT_POR_DEFECTO, intents: intencionesIniciales, default: 'chatbot_default' } },
   { id: 'chatbot_QandA', type: 'chatbot', position: { x: 0, y: 150 }, data: { name: 'chatbot_QandA', prompt: '', tools: [], parallelToolCalls: true, requiredFields: [], sets: [], knowledge: '', knowledgeTopK: 3, clearIntent: [] } },
@@ -53,7 +48,6 @@ const nodosIniciales: CustomNode[] = [
   { id: 'hacer_reserva', type: 'action', position: { x: 250, y: 300 }, data: { name: 'hacer_reserva', action: ACCION_POR_DEFECTO, resets: [], clearIntent: [] } },
 ];
 
-// Aristas con las que arranca el lienzo (source y target son los id de los nodos que unen)
 const aristasIniciales: Edge[] = [];
 
 // ------------------------------------------------------
@@ -70,7 +64,6 @@ const defaultEdgeOptions: DefaultEdgeOptions = {
 // La posición de un nodo es la de su centro
 const origenNodos: NodeOrigin = [0.5, 0.5];
 
-// Estilo de las aristas que salen de los nodos de intención
 const estiloAristaIntencion = { strokeDasharray: '6 4' };
 
 // ------------------------------------------------------
@@ -91,7 +84,6 @@ function idGenerator(tipo: string, elementos: { id: string }[]): string {
   let numero = 1;
   let id = `${tipo}_${numero}`;
 
-  // Mientras algún elemento ya tenga ese id, se prueba con el siguiente número
   while (elementos.some((elemento) => elemento.id === id)) {
     numero++;
     id = `${tipo}_${numero}`;
@@ -128,7 +120,6 @@ function crearNodo(tipo: string, id: string, posicion: XYPosition): CustomNode {
     return { id: id, type: 'bot', position: posicion, data: { name: id, bot: '', clearIntent: [] } };
   }
 
-  // Se lanza una excepción si el tipo no es uno de los soportados
   throw new Error(`Tipo de nodo desconocido: ${tipo}`);
 }
 
@@ -155,7 +146,7 @@ function creaAristasIntenciones(nodos: CustomNode[]): Edge[] {
 
     const salidas: { destino: string; etiqueta: string }[] = [];
     for (const intencion of nodo.data.intents) {
-      if (intencion.target) { // Si se ha elegido el nodo destino
+      if (intencion.target) {
         salidas.push({ destino: intencion.target, etiqueta: intencion.name });
       }
     }
@@ -202,21 +193,18 @@ function creaAristasIntenciones(nodos: CustomNode[]): Edge[] {
  *     CustomNode: el mismo nodo si no guarda referencias a otros nodos, o una copia sin referencias a los nodos borrados.
  */
 function quitarReferencias(nodo: CustomNode, idsBorrados: string[]): CustomNode {
-  // Si es un nodo chatbot, se quitan de clear_intent
   if (nodo.type === 'chatbot') {
-    const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));   // Lista nueva sin los id borrados
+    const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));
     return { ...nodo, data: { ...nodo.data, clearIntent: clearIntent } };
   }
 
-  // Si es un nodo de acción, se quitan de clear_intent
   if (nodo.type === 'action') {
-    const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));   // Lista nueva sin los id borrados
+    const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));
     return { ...nodo, data: { ...nodo.data, clearIntent: clearIntent } };
   }
 
-  // Si es un nodo subchatbot, se quitan de clear_intent
   if (nodo.type === 'bot') {
-    const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));   // Lista nueva sin los id borrados
+    const clearIntent = nodo.data.clearIntent.filter((id) => !idsBorrados.includes(id));
     return { ...nodo, data: { ...nodo.data, clearIntent: clearIntent } };
   }
 
@@ -230,7 +218,6 @@ function quitarReferencias(nodo: CustomNode, idsBorrados: string[]): CustomNode 
     }
   }
 
-  // Borra el nodo por defecto si era un nodo borrado
   let idDefault = nodo.data.default;
   if (idsBorrados.includes(idDefault)) {
     idDefault = '';
@@ -247,26 +234,21 @@ function quitarReferencias(nodo: CustomNode, idsBorrados: string[]): CustomNode 
  * Editor completo: barra lateral, lienzo y panel de la derecha.
  */
 function Editor() {
-  // Estado del editor (React vuelve a dibujar la pantalla cada vez que cambia)
-  const [nodes, setNodes] = useState<CustomNode[]>(nodosIniciales);                 // Nodos del lienzo
-  const [edges, setEdges] = useState<Edge[]>(aristasIniciales);                     // Aristas del lienzo
-  const [config, setConfig] = useState<BotConfig>(configInicial);                   // Configuración general del bot
-  const [herramientas, setHerramientas] = useState<Tool[]>([]);                     // Herramientas creadas
-  const [idHerramientaSeleccionada, setIdHerramientaSeleccionada] = useState('');   // id de la herramienta seleccionada
-  const [bases, setBases] = useState<KnowledgeBase[]>([]);                          // Bases de conocimiento creadas
-  const [idBaseSeleccionada, setIdBaseSeleccionada] = useState('');                 // id de la base seleccionada
+  // Estado del editor
+  const [nodes, setNodes] = useState<CustomNode[]>(nodosIniciales);
+  const [edges, setEdges] = useState<Edge[]>(aristasIniciales);
+  const [config, setConfig] = useState<BotConfig>(configInicial);
+  const [herramientas, setHerramientas] = useState<Tool[]>([]);
+  const [idHerramientaSeleccionada, setIdHerramientaSeleccionada] = useState('');
+  const [bases, setBases] = useState<KnowledgeBase[]>([]);
+  const [idBaseSeleccionada, setIdBaseSeleccionada] = useState('');
 
-  // Función de React Flow que convierte una posición de la pantalla en una posición del lienzo (para ajustar desplazamientos y zoom)
   const reactflow = useReactFlow();
   const screenToFlowPosition = reactflow.screenToFlowPosition;
 
   // ------------------------------------------------------
   // Funciones a las que llama React Flow
   // ------------------------------------------------------
-
-  // Cada vez que el usuario hace algún cambio, React Flow avisa de los cmabios.
-  // setNodes y setEdges reciben una función que devuelve la nueva lista a partir de la actual.
-  // useCallback hace que se use siempre la misma función en lugar de crear una nueva cada vez que se redibuja la pantalla.
 
   // El usuario ha cambiado algo de los nodos
   const onNodesChange: OnNodesChange<CustomNode> = useCallback((cambios) => {
@@ -275,7 +257,6 @@ function Editor() {
 
   // El usuario ha borrado nodos
   const onNodesDelete: OnNodesDelete<CustomNode> = useCallback((nodosBorrados) => {
-    // Quita de los nodos de intención las referencias a los nodos borrados
     const idsBorrados = nodosBorrados.map((nodo) => nodo.id);
     setNodes((nodosActuales) => nodosActuales.map((nodo) => quitarReferencias(nodo, idsBorrados)));
 
@@ -295,7 +276,6 @@ function Editor() {
 
   // El usuario ha unido dos nodos con una arista
   const onConnect: OnConnect = useCallback((conexion) => {
-    // Un nodo no se puede conectar consigo mismo
     if (conexion.source === conexion.target) {
       return;
     }
@@ -332,9 +312,9 @@ function Editor() {
     setNodes((nodosActuales) => {
       const id = idGenerator(tipo, nodosActuales);
       const nodoNuevo = crearNodo(tipo, id, posicion);
-      return [...nodosActuales, nodoNuevo];   // Lista nueva con los nodos actuales y el nuevo nodo
+      return [...nodosActuales, nodoNuevo];
     });
-  }, [screenToFlowPosition]);   // La función depende de la función externa screenToFlowPosition
+  }, [screenToFlowPosition]);
 
   // ------------------------------------------------------
   // Funciones para manejar las herramientas
@@ -349,7 +329,7 @@ function Editor() {
   function seleccionarHerramienta(id: string) {
     setIdHerramientaSeleccionada(id);
     setIdBaseSeleccionada('');
-    setNodes((nodosActuales) => nodosActuales.map((nodo) => ({ ...nodo, selected: false })));   // Copia de cada nodo sin seleccionar
+    setNodes((nodosActuales) => nodosActuales.map((nodo) => ({ ...nodo, selected: false })));
   }
 
   /**
@@ -360,7 +340,7 @@ function Editor() {
    */
   function nuevaHerramienta(tipo: string) {
     const id = idGenerator(tipo, herramientas);
-    setHerramientas([...herramientas, crearHerramienta(tipo, id)]);   // Lista nueva con las herramientas actuales y la nueva
+    setHerramientas([...herramientas, crearHerramienta(tipo, id)]);
     seleccionarHerramienta(id);
   }
 
@@ -389,7 +369,7 @@ function Editor() {
    *     id: id de la herramienta.
    */
   function borrarHerramienta(id: string) {
-    setHerramientas(herramientas.filter((herramienta) => herramienta.id !== id));   // Lista nueva sin esa herramienta
+    setHerramientas(herramientas.filter((herramienta) => herramienta.id !== id));
     setIdHerramientaSeleccionada('');
 
     // Se quita la herramienta de los nodos chatbot que la usen
@@ -397,7 +377,7 @@ function Editor() {
       if (nodo.type !== 'chatbot') {
         return nodo;
       }
-      const tools = nodo.data.tools.filter((idHerramienta) => idHerramienta !== id);   // Lista nueva sin esa herramienta
+      const tools = nodo.data.tools.filter((idHerramienta) => idHerramienta !== id);
       return { ...nodo, data: { ...nodo.data, tools: tools } };
     }));
   }
@@ -415,7 +395,7 @@ function Editor() {
   function seleccionarBase(id: string) {
     setIdBaseSeleccionada(id);
     setIdHerramientaSeleccionada('');
-    setNodes((nodosActuales) => nodosActuales.map((nodo) => ({ ...nodo, selected: false })));   // Copia de cada nodo sin seleccionar
+    setNodes((nodosActuales) => nodosActuales.map((nodo) => ({ ...nodo, selected: false })));
   }
 
   /**
@@ -424,7 +404,7 @@ function Editor() {
   function nuevaBase() {
     const id = idGenerator('knowledge', bases);
     const baseNueva: KnowledgeBase = { id: id, name: id, source: 'path', path: '', documents: '', provider: 'openai', model: '' };
-    setBases([...bases, baseNueva]);   // Lista nueva con las bases de conocimiento actuales y la nueva
+    setBases([...bases, baseNueva]);
     seleccionarBase(id);
   }
 
@@ -453,7 +433,7 @@ function Editor() {
    *     id: id de la base de conocimiento.
    */
   function borrarBase(id: string) {
-    setBases(bases.filter((base) => base.id !== id));   // Lista nueva sin esa base de conocimiento
+    setBases(bases.filter((base) => base.id !== id));
     setIdBaseSeleccionada('');
 
     // Se quita la base de conocimiento de los nodos chatbot que la usen
@@ -474,12 +454,12 @@ function Editor() {
    */
   function guardarProyecto() {
     const proyecto = { nodes: nodes, edges: edges, config: config, herramientas: herramientas, bases: bases };
-    const archivo = new Blob([JSON.stringify(proyecto, null, 2)], { type: 'application/json' });   // Archivo en memoria con el proyecto
+    const archivo = new Blob([JSON.stringify(proyecto, null, 2)], { type: 'application/json' });
 
     // Se crea un enlace de descarga y se pulsa
     const enlace = document.createElement('a');
     enlace.href = URL.createObjectURL(archivo);
-    enlace.download = `${config.name || 'proyecto'}.json`;  // Se guarda con el nombre del bot (o "proyecto" si no tiene)
+    enlace.download = `${config.name || 'proyecto'}.json`;
     enlace.click();
   }
 
@@ -487,7 +467,6 @@ function Editor() {
    * Abre un proyecto guardado en un .json.
    */
   function abrirProyecto() {
-    // Selector de archivos
     const selector = document.createElement('input');
     selector.type = 'file';
     selector.accept = '.json';
@@ -515,17 +494,25 @@ function Editor() {
     selector.click();
   }
 
+  /**
+   * Descarga el código Python del bot
+   */
+  function descargarCodigo() {
+    const archivo = new Blob([generarCodigo(config)], { type: 'text/x-python' });
+
+    // Se crea un enlace de descarga y se pulsa
+    const enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(archivo);
+    enlace.download = `${config.name || 'chatbot'}.py`;
+    enlace.click();
+  }
+
   // ------------------------------------------------------
   // Panel de la derecha
   // ------------------------------------------------------
 
-  // Nodo que está seleccionado (undefined si no hay ninguno)
   const nodoSeleccionado = nodes.find((nodo) => nodo.selected);
-
-  // Herramienta seleccionada
   const herramientaSeleccionada = herramientas.find((herramienta) => herramienta.id === idHerramientaSeleccionada);
-
-  // Base de conocimiento seleccionada
   const baseSeleccionada = bases.find((base) => base.id === idBaseSeleccionada);
 
   // Se muestran las propiedades del nodo, herramienta o base de conocimiento seleccionada, y si no, la configuración del bot
@@ -591,28 +578,29 @@ function Editor() {
 
       <div className="editor-lienzo">
         <ReactFlow
-          nodes={nodosLienzo}                                         // Nodos que se dibujan en el lienzo
-          edges={todasLasAristas}                                     // Aristas que se dibujan en el lienzo
-          nodeTypes={nodeTypes}                                       // Define el componente que dibuja cada tipo de nodo
-          defaultEdgeOptions={defaultEdgeOptions}                     // Define las opciones que se aplican a todas las aristas
-          nodeOrigin={origenNodos}                                    // Define el punto del nodo desde el que se mide su position
-          onNodesChange={onNodesChange}                               // Función que se llama cuando el usuario selecciona, mueve, borra o edita un nodo
-          onNodesDelete={onNodesDelete}                               // Función que se llama cuando el usuario borra nodos
-          onEdgesChange={onEdgesChange}                               // Función que se llama cuando el usuario selecciona o borra una arista
-          onConnect={onConnect}                                       // Función que se llama cuando el usuario une dos nodos con una arista
-          onDragOver={onDragOver}                                     // Función que se llama mientras el usuario arrastra un bloque por encima del lienzo
-          onDrop={onDrop}                                             // Función que se llama cuando el usuario suelta un bloque sobre el lienzo
-          onNodeClick={() => { setIdHerramientaSeleccionada(''); setIdBaseSeleccionada(''); }}      // Al hacer click en un nodo deja de haber una herramienta o base seleccionada
-          onNodeDragStart={() => { setIdHerramientaSeleccionada(''); setIdBaseSeleccionada(''); }}  // Al arrastrar un nodo deja de haber una herramienta o base seleccionada
-          onPaneClick={() => { setIdHerramientaSeleccionada(''); setIdBaseSeleccionada(''); }}      // Al hacer click en el lienzo deja de haber una herramienta o base seleccionada
-          fitView={true}                                              // Ajusta el zoom al arrancar para que se vean todos los nodos
+          nodes={nodosLienzo}
+          edges={todasLasAristas}
+          nodeTypes={nodeTypes}
+          defaultEdgeOptions={defaultEdgeOptions}
+          nodeOrigin={origenNodos}
+          onNodesChange={onNodesChange}
+          onNodesDelete={onNodesDelete}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+          onNodeClick={() => { setIdHerramientaSeleccionada(''); setIdBaseSeleccionada(''); }}
+          onNodeDragStart={() => { setIdHerramientaSeleccionada(''); setIdBaseSeleccionada(''); }}
+          onPaneClick={() => { setIdHerramientaSeleccionada(''); setIdBaseSeleccionada(''); }}
+          fitView={true}
         >
           <Controls />
 
-          {/* Botones para guardar y abrir el proyecto */}
+          {/* Botones para guardar, abrir el proyecto y para descargar el código */}
           <Panel position="top-right">
             <button onClick={guardarProyecto}>Guardar proyecto</button>
             <button onClick={abrirProyecto}>Abrir proyecto</button>
+            <button onClick={descargarCodigo}>Generar código</button>
           </Panel>
         </ReactFlow>
       </div>

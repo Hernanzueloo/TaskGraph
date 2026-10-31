@@ -10,6 +10,7 @@ import type { CustomNode } from './Nodes.tsx';
 
 export type BotConfig = {
   name: string;             // Nombre del bot
+  welcomeMessage: string;   // welcome_message de bot.chat
 
   // TaskBotBuilder(model, provider, temperature)
   model: string;            // Nombre del modelo del LLM
@@ -40,6 +41,7 @@ export type BotConfig = {
 // Se usan los mismos valores por defecto que en la librería
 export const configInicial: BotConfig = {
   name: 'chatbot',
+  welcomeMessage: 'Chatbot conectado.\n',
 
   model: 'gpt-4o-mini',
   provider: 'openai',
@@ -72,18 +74,15 @@ export const configInicial: BotConfig = {
  *     string: id del nodo de entrada.
  */
 export function nodoDeEntrada(config: BotConfig, nodos: CustomNode[]): string {
-  // Nodo de entrada elegido por el usuario
   const entradaUser = nodos.some((nodo) => nodo.id === config.entryNode);
   if (entradaUser) {
     return config.entryNode;
   }
 
-  // Primer nodo añadido
   if (nodos.length > 0) {
     return nodos[0].id;
   }
 
-  // Si no hay nodoss
   return '';
 }
 
@@ -103,7 +102,7 @@ export function nodoDeEntrada(config: BotConfig, nodos: CustomNode[]): string {
 export function camposElegibles(camposEstado: string[]): string[] {
   const campos: string[] = [];
   for (const campo of camposEstado) {
-    if (!campo || campos.includes(campo)) { // Sin nombre o repetido
+    if (!campo || campos.includes(campo)) {
       continue;
     }
     campos.push(campo);

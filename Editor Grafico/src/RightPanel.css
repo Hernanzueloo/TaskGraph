@@ -102,6 +102,11 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelNode.t
   font-size: 12px;
 }
 
+/* Cuadro de texto para el mensaje de bienvenida */
+.right-panel-campo textarea.right-panel-bienvenida {
+  height: 60px;
+}
+
 /* Cuadro de una intención */
 .right-panel-tarjeta {
   margin-bottom: 8px;

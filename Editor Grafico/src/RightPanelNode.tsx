@@ -10,7 +10,6 @@ import type { Tool } from './Tools.ts';
 import type { KnowledgeBase } from './Knowledge.ts';
 import './RightPanel.css';
 
-// Properties que recibe el panel
 type RightPanelNodeProps = {
   nodo: CustomNode;                     // Nodo seleccionado cuyos parámetros se editan
   nodos: CustomNode[];                  // Nodos del lienzo
@@ -110,7 +109,6 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
 // Nodos chatbot
 // ------------------------------------------------------
 
-// Properties que recibe la sección de los nodos chatbot
 type SeccionChatbotProps = {
   nodo: ChatbotNode;                    // Nodo chatbot seleccionado
   nodos: CustomNode[];                  // Nodos del lienzo
@@ -239,7 +237,6 @@ function SeccionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Secc
 // Nodos de intención
 // ------------------------------------------------------
 
-// Properties que recibe la sección de las intenciones
 type SeccionIntencionesProps = {
   nodo: IntentNode;       // Nodo de intención seleccionado
   nodos: CustomNode[];    // Nodos del lienzo
@@ -265,7 +262,7 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
    */
   function cambiarIntencion(posicion: number, cambios: Partial<Intent>) {
     const intenciones = [...nodo.data.intents];
-    intenciones[posicion] = { ...intenciones[posicion], ...cambios };   // Copia de la intención con los campos de cambios sobrescritos
+    intenciones[posicion] = { ...intenciones[posicion], ...cambios };
     updateNodeData(nodo.id, { intents: intenciones });
   }
 
@@ -277,7 +274,7 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
    */
   function borrarIntencion(posicion: number) {
     const intenciones = [...nodo.data.intents];
-    intenciones.splice(posicion, 1);   // Se borra 1 elemento a partir de posicion
+    intenciones.splice(posicion, 1);
     updateNodeData(nodo.id, { intents: intenciones });
   }
 
@@ -293,7 +290,7 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
   // Se crea una opción por cada nodo al que se puede enviar el mensaje
   const opcionesDestino: ReactElement[] = [];
   for (const otroNodo of nodos) {
-    if (otroNodo.id === nodo.id) { // No se puede redirigir el mensaje a sí mismo
+    if (otroNodo.id === nodo.id) {
       continue;
     }
     opcionesDestino.push(
@@ -370,7 +367,6 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
 // Nodos de acción
 // ------------------------------------------------------
 
-// Properties que recibe la sección de los nodos de acción
 type SeccionAccionProps = {
   nodo: ActionNode;         // Nodo de acción seleccionado
   nodos: CustomNode[];      // Nodos del lienzo
@@ -399,7 +395,7 @@ function SeccionAccion({ nodo, nodos, camposEstado }: SeccionAccionProps) {
         <textarea
           className="right-panel-codigo"
           value={nodo.data.action}
-          spellCheck={false}    // No busca faltas de ortografía
+          spellCheck={false}
           onChange={(evento) => updateNodeData(nodo.id, { action: evento.target.value })}
         />
       </label>
@@ -444,10 +440,9 @@ function cambiarSeleccion(lista: string[], elemento: string, marcar: boolean): s
   if (marcar) {
     return [...lista, elemento];
   }
-  return lista.filter((otroElemento) => otroElemento !== elemento);   // Lista nueva sin ese elemento
+  return lista.filter((otroElemento) => otroElemento !== elemento);
 }
 
-// Properties que recibe la lista de campos y valores
 type ListaCampoValorProps = {
   lista: FieldValue[];                        // Asignaciones de un valor a un campo del estado
   camposEstado: string[];                     // Campos extra del estado
@@ -472,7 +467,7 @@ function ListaCampoValor({ lista, camposEstado, guardar }: ListaCampoValorProps)
    */
   function cambiarAsignacion(posicion: number, cambios: Partial<FieldValue>) {
     const listaNueva = [...lista];
-    listaNueva[posicion] = { ...listaNueva[posicion], ...cambios };   // Copia de la asignación con los campos de cambios sobrescritos
+    listaNueva[posicion] = { ...listaNueva[posicion], ...cambios };
     guardar(listaNueva);
   }
 
@@ -484,7 +479,7 @@ function ListaCampoValor({ lista, camposEstado, guardar }: ListaCampoValorProps)
    */
   function borrarAsignacion(posicion: number) {
     const listaNueva = [...lista];
-    listaNueva.splice(posicion, 1);   // Se borra 1 elemento a partir de posicion
+    listaNueva.splice(posicion, 1);
     guardar(listaNueva);
   }
 
@@ -535,7 +530,6 @@ function ListaCampoValor({ lista, camposEstado, guardar }: ListaCampoValorProps)
   );
 }
 
-// Properties que reciben las casillas de los campos del estado
 type CasillasCamposEstadoProps = {
   seleccionados: string[];                    // Nombres de los campos marcados
   camposEstado: string[];                     // Campos extra del estado
@@ -566,7 +560,6 @@ function CasillasCamposEstado({ seleccionados, camposEstado, guardar }: Casillas
     );
   }
 
-  // Se muestra un texto si no hay campos
   if (casillas.length === 0) {
     return <div className="right-panel-vacio">No hay campos del estado en la configuración del bot</div>;
   }
@@ -574,7 +567,6 @@ function CasillasCamposEstado({ seleccionados, camposEstado, guardar }: Casillas
   return <>{casillas}</>;
 }
 
-// Properties que reciben las casillas de clear_intent
 type CasillasClearIntentProps = {
   seleccionados: string[];                    // id de los intent_node marcados
   nodos: CustomNode[];                        // Nodos del lienzo
@@ -608,7 +600,6 @@ function CasillasClearIntent({ seleccionados, nodos, guardar }: CasillasClearInt
     );
   }
 
-  // Se muestra un texto si no hay intent_node
   if (casillas.length === 0) {
     return <div className="right-panel-vacio">No hay nodos de intención en el lienzo</div>;
   }

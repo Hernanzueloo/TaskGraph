@@ -11,7 +11,6 @@ import './RightPanel.css';
 
 // La configuración se guarda en App.tsx en lugar de en el panel para que no se pierda cuando el panel se elimine al seleccionar otra cosa
 
-// Definición del tipo de dato que contiene la configuración, la función para actualizarla y los nodos del lienzo
 type RightPanelBotProps = {
   config: BotConfig;                          // Configuración actual del bot
   setConfig: (config: BotConfig) => void;     // Función para guardar una configuración nueva
@@ -27,7 +26,6 @@ type RightPanelBotProps = {
  *     nodos: nodos del lienzo.
  */
 export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) {
-  // Función de React Flow para cambiar los datos de un nodo
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
 
@@ -39,7 +37,7 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
    *     cambios: campos que cambian con su nuevo valor.
    */
   function cambiarConfig(cambios: Partial<BotConfig>) {
-    const configNueva = { ...config, ...cambios };    // Copia de config con los campos de cambios sobrescritos
+    const configNueva = { ...config, ...cambios };
     setConfig(configNueva);
   }
 
@@ -66,13 +64,13 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
     const campoBorrado = config.stateFields[posicion];
 
     const campos = [...config.stateFields];
-    campos.splice(posicion, 1);   // Se borra 1 elemento a partir de posicion
+    campos.splice(posicion, 1);
     cambiarConfig({ stateFields: campos });
 
     // Se quita el campo borrado de los required_fields de los chatbots
     for (const nodo of nodos) {
       if (nodo.type === 'chatbot' && nodo.data.requiredFields.includes(campoBorrado)) {
-        const requiredFields = nodo.data.requiredFields.filter((campo) => campo !== campoBorrado);   // Lista nueva sin el campo borrado
+        const requiredFields = nodo.data.requiredFields.filter((campo) => campo !== campoBorrado);
         updateNodeData(nodo.id, { requiredFields: requiredFields });
       }
     }
@@ -86,10 +84,8 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
     cambiarConfig({ stateFields: campos });
   }
 
-  // id del nodo de entrada
   const idEntrada = nodoDeEntrada(config, nodos);
 
-  // Se crea una la lista desplegable con los nodo del lienzo
   const opcionesEntrada: ReactElement[] = [];
   for (const nodo of nodos) {
     opcionesEntrada.push(
@@ -122,6 +118,16 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
         <input
           value={config.name}
           onChange={(evento) => cambiarConfig({ name: evento.target.value })}
+        />
+      </label>
+
+      {/* welcome_message */}
+      <label className="right-panel-campo">
+        Mensaje inicial
+        <textarea
+          className="right-panel-bienvenida"
+          value={config.welcomeMessage}
+          onChange={(evento) => cambiarConfig({ welcomeMessage: evento.target.value })}
         />
       </label>
 

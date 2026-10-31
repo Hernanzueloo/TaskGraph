@@ -12,7 +12,6 @@ import type { KnowledgeBase } from './Knowledge.ts';
 import './Nodes.css';
 import './LeftPanel.css';
 
-// Properties que recibe el panel
 type LeftPanelProps = {
   herramientas: Tool[];                                // Herramientas creadas
   idHerramientaSeleccionada: string;                   // id de la herramienta seleccionada
@@ -96,7 +95,6 @@ export function LeftPanel({
 
       {/* Al empezar a arrastrar un bloque se guarda su tipo en 'application/tipoNodo' */}
 
-      {/* Bloque para crear un nodo chatbot */}
       <div
         className="nodo nodo-chatbot left-panel-bloque"
         draggable
@@ -105,7 +103,6 @@ export function LeftPanel({
         Chatbot node
       </div>
 
-      {/* Bloque para crear un nodo de intención */}
       <div
         className="nodo nodo-intent left-panel-bloque"
         draggable
@@ -114,7 +111,6 @@ export function LeftPanel({
         Intención
       </div>
 
-      {/* Bloque para crear un nodo de acción */}
       <div
         className="nodo nodo-action left-panel-bloque"
         draggable
@@ -123,7 +119,6 @@ export function LeftPanel({
         Acción
       </div>
 
-      {/* Bloque para crear un nodo subchatbot */}
       <div
         className="nodo nodo-bot left-panel-bloque"
         draggable
@@ -132,7 +127,6 @@ export function LeftPanel({
         Subchatbot
       </div>
 
-      {/* Herramientas */}
       <div className="left-panel-titulo">Herramientas</div>
 
       {/* Lista de herramientas creadas */}
@@ -151,7 +145,6 @@ export function LeftPanel({
       </select>
       <button className="left-panel-crear-boton" onClick={() => nuevaHerramienta(tipoNuevo)}>Añadir herramienta</button>
 
-      {/* Bases de conocimiento */}
       <div className="left-panel-titulo">Bases de conocimiento</div>
 
       {/* Lista de bases de conocimiento creadas */}

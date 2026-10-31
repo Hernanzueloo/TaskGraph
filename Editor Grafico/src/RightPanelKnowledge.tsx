@@ -7,7 +7,6 @@ import { EMBEDDINGS_PROVIDERS } from './Knowledge.ts';
 import type { KnowledgeBase } from './Knowledge.ts';
 import './RightPanel.css';
 
-// Properties que recibe el panel
 type RightPanelKnowledgeProps = {
   base: KnowledgeBase;                        // Base de conocimiento seleccionada
   guardar: (base: KnowledgeBase) => void;     // Función para guardar la base de conocimiento modificada
