@@ -110,7 +110,6 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
   return (
     <div className="right-panel">
       <div className="right-panel-titulo">Configuración del bot</div>
-      <div className="right-panel-vacio">Selecciona un nodo para editarlo</div>
 
       {/* name */}
       <label className="right-panel-campo">

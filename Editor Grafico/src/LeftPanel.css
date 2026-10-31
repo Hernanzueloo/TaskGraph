@@ -5,31 +5,31 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
 /* Barra lateral con los distintos bloques, las herramientas y las bases de conocimiento */
 .left-panel {
   display: flex;
-  flex-direction: column;             /* Coloca los elementos uno debajo de otro */
+  flex-direction: column;
   width: 180px;
   padding: 10px;
-  border-right: 1px solid #aaaaaa;    /* Línea que separa la barra del lienzo */
+  border-right: 1px solid #aaaaaa;
   background: #ffffff;
 }
 
 /* Título de cada parte de la barra lateral */
 .left-panel-titulo {
   margin-bottom: 10px;
-  font-weight: 600;       /* Negrita */
+  font-weight: 600;
   text-align: center;
 }
 
 /* Bloques arrastrables */
 .left-panel-bloque {
-  margin-bottom: 20px;    /* Separación vertical entre un bloque y el siguiente */
-  cursor: grab;           /* El ratón se convierte en una mano al pasar por encima */
+  margin-bottom: 20px;
+  cursor: grab;
 }
 
 /* Lista de herramientas o bases de conocimiento creadas */
 .left-panel-lista {
-  flex: 1;                /* Ocupa todo el espacio vertical libre*/
+  flex: 1;
   min-height: 0;
-  overflow-y: auto;       /* Barra de desplazamiento vertical */
+  overflow-y: auto;
   margin-bottom: 10px;
 }
 
@@ -42,15 +42,15 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
 
 /* Cada elemento de la lista */
 .left-panel-elemento {
-  display: flex;          /* Nombre + tipo en la misma fila */
+  display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
   padding: 6px 8px;
   border: 1px solid #dddddd;
-  border-radius: 6px;     /* Esquinas redondeadas */
+  border-radius: 6px;
   font-size: 13px;
-  cursor: pointer;        /* El ratón se convierte en una mano para indicar que se puede hacer click */
+  cursor: pointer;
 }
 
 /* Elemento seleccionado */
@@ -69,7 +69,7 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
 /* Tipo del elemento */
 .left-panel-elemento-tipo {
   font-size: 10px;
-  text-transform: uppercase;  /* Mayúsculas */
+  text-transform: uppercase;
   opacity: 0.75;
 }
 

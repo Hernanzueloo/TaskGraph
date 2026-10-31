@@ -498,7 +498,7 @@ function Editor() {
    * Descarga el código Python del bot
    */
   function descargarCodigo() {
-    const archivo = new Blob([generarCodigo(config)], { type: 'text/x-python' });
+    const archivo = new Blob([generarCodigo(config, nodes, edges)],{ type: 'text/x-python' });
 
     // Se crea un enlace de descarga y se pulsa
     const enlace = document.createElement('a');

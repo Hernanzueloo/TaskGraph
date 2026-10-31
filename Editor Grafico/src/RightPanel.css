@@ -1,42 +1,42 @@
 /*
-En este archivo se definen los estilos del panel de la derecha (RightPanelNode.tsx y RightPanelBot.tsx).
+En este archivo se definen los estilos del panel de la derecha (RightPanelBot.tsx, RightPanelNode.tsx, RightPanelTool.tsx y RightPanelKnowledge.tsx).
 */
 
 /* Panel de la derecha */
 .right-panel {
   width: 280px;
   padding: 10px;
-  border-left: 1px solid #aaaaaa;   /* Línea que separa el panel del lienzo */
+  border-left: 1px solid #aaaaaa;
   background: #ffffff;
-  overflow-y: auto;                   /* Barra de desplazamiento vertical si el contenido no cabe */
+  overflow-y: auto;
 }
 
 /* Título del panel */
 .right-panel-titulo {
   margin-bottom: 10px;
-  font-weight: 600;     /* Negrita */
+  font-weight: 600;
   text-align: center;
 }
 
-/* Texto gris que indica que se puede seleccionar un nodo */
+/* Texto gris (subtítulo del panel o lista vacía) */
 .right-panel-vacio {
   color: #777777;
   text-align: center;
 }
 
-/* Título de sección del panel de configuración del bot */
+/* Título de sección del panel */
 .right-panel-seccion {
-  margin: 16px 0 8px;                 /* Por encima y por debajo */
+  margin: 16px 0 8px;
   padding-bottom: 4px;
-  border-bottom: 1px solid #dddddd;   /* Línea debajo del título */
+  border-bottom: 1px solid #dddddd;
   font-size: 12px;
-  font-weight: 600;                   /* Negrita */
-  text-transform: uppercase;          /* Mayúsculas */
+  font-weight: 600;
+  text-transform: uppercase;
 }
 
 /* Nombre del campo y debajo el cuadro para escribir */
 .right-panel-campo {
-  display: block;       /* Ocupa una línea entera */
+  display: block;
   margin-bottom: 10px;
   font-size: 13px;
 }
@@ -45,7 +45,7 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelNode.t
 .right-panel-campo input,
 .right-panel-campo textarea,
 .right-panel-campo select {
-  display: block;             /* Ocupa una línea entera */
+  display: block;
   width: 100%;
   box-sizing: border-box;     /* El ancho incluye el relleno y el borde */
   margin-top: 4px;
@@ -53,35 +53,35 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelNode.t
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
 }
 
-/* Cuadro de texto de varias líneas (se usa para el prompt) */
+/* Cuadro de texto de varias líneas */
 .right-panel-campo textarea {
   height: 200px;
-  resize: vertical;     /* Altura redimensionable */
+  resize: vertical;
 }
 
 /* Checkbox + texto al lado */
 .right-panel-check {
-  display: flex;          /* Casilla + texto en la misma fila */
-  align-items: center;    /* Centra verticalmente la casilla con el texto */
-  gap: 6px;               /* Espacio entre la casilla y el texto */
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 10px;
   font-size: 13px;
 }
 
 /* ------------------------------------------------------ */
-/* Lista de campos del estado                              */
+/* Listas editables                                        */
 /* ------------------------------------------------------ */
 
-/* Fila de campo (cuadro de texto + botón de borrar) */
+/* Fila de una lista (cuadro de texto + botón de borrar) */
 .right-panel-fila {
-  display: flex;          /* Cuadro de texto + botón en la misma fila */
-  gap: 4px;               /* Espacio entre el cuadro de texto y el botón */
+  display: flex;
+  gap: 4px;
   margin-bottom: 6px;
 }
 
 /* Cuadro de texto de la fila */
 .right-panel-fila input {
-  flex: 1;                /* Ocupa todo el ancho que deja libre el botón */
+  flex: 1;
   min-width: 0;           /* Para que el cuadro de texto no se salga del panel al encogerlo */
   padding: 6px;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -89,7 +89,7 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelNode.t
 
 /* Lista desplegable de la fila */
 .right-panel-fila select {
-  flex: 1;                /* Comparte el ancho con el cuadro de texto */
+  flex: 1;
   min-width: 0;           /* Para que no se salga del panel al encogerlo */
   padding: 6px;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -98,7 +98,7 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelNode.t
 /* Cuadro de texto para escribir código Python */
 .right-panel-campo textarea.right-panel-codigo {
   height: 150px;
-  font-family: ui-monospace, Consolas, monospace;   /* Todos los caracteres miden lo mismo */
+  font-family: ui-monospace, Consolas, monospace;
   font-size: 12px;
 }
 
@@ -115,7 +115,7 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelNode.t
   border-radius: 6px;
 }
 
-/* Botón que ocupa todo el ancho del panel (Se usa para el botón de añadir campo) */
+/* Botón que ocupa todo el ancho del panel */
 .right-panel-boton {
   width: 100%;
   padding: 6px;

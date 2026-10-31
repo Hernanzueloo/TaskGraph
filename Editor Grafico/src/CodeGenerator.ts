@@ -2,39 +2,43 @@
  * En este archivo se define la generación del código Python del bot diseñado en el editor.
  */
 
-import { camposElegibles } from './BotConfig.ts';
+import type { Edge } from '@xyflow/react';
+import { camposElegibles, nodoDeEntrada } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
+import type { CustomNode } from './Nodes.tsx';
 
-// TODO generar el código de las herramientas, las bases de conocimiento y los nodos
+// TODO generar el código de las herramientas, las bases de conocimiento, las tools, knowledge, los nodos de intención, acción y subchatbot
 
 /**
  * Genera el código Python que construye el bot con la librería.
  *
  * Args:
  *     config: configuración del bot.
+ *     nodos: nodos del lienzo.
+ *     aristas: aristas del lienzo creadas por el usuario.
  *
  * Returns:
  *     string: código Python del bot.
  */
-export function generarCodigo(config: BotConfig): string {
-  const lineas: string[] = [];
+export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: Edge[]): string {
+  const codigoBot: string[] = [];
 
   // Cabecera del archivo
-  lineas.push('"""');
-  lineas.push(`Chatbot ${config.name} generado con el editor gráfico.`);
-  lineas.push('Este archivo tiene que estar en la carpeta Libreria para poder importar la librería.');
-  lineas.push('"""');
-  lineas.push('');
-  lineas.push('from src import TaskBotBuilder');
-  lineas.push('');
+  codigoBot.push('"""');
+  codigoBot.push(`Chatbot ${config.name} generado con el editor gráfico.`);
+  codigoBot.push('Este archivo tiene que estar en la carpeta Libreria para poder importar la librería.');
+  codigoBot.push('"""');
+  codigoBot.push('');
+  codigoBot.push('from src import TaskBotBuilder');
+  codigoBot.push('');
 
   // TaskBotBuilder(model, provider, temperature)
-  lineas.push('bot = (');
-  lineas.push('    TaskBotBuilder(');
-  lineas.push(`        model=${JSON.stringify(config.model)},`);
-  lineas.push(`        provider=${JSON.stringify(config.provider)},`);
-  lineas.push(`        temperature=${config.temperature},`);
-  lineas.push('    )');
+  codigoBot.push('bot = (');
+  codigoBot.push('    TaskBotBuilder(');
+  codigoBot.push(`        model=${JSON.stringify(config.model)},`);
+  codigoBot.push(`        provider=${JSON.stringify(config.provider)},`);
+  codigoBot.push(`        temperature=${config.temperature},`);
+  codigoBot.push('    )');
 
   // with_state(*fields)
   const campos = camposElegibles(config.stateFields);
@@ -46,27 +50,80 @@ export function generarCodigo(config: BotConfig): string {
       }
       argumentos += JSON.stringify(campo);
     }
-    lineas.push(`    .with_state(${argumentos})`);
+    codigoBot.push(`    .with_state(${argumentos})`);
+  }
+
+  const nodoIdName: Record<string, string> = {};
+  for (const nodo of nodos) {
+    nodoIdName[nodo.id] = nodo.data.name;
+  }
+
+  const idEntrada = nodoDeEntrada(config, nodos);
+
+  for (const nodo of nodos) {
+    // add_chatbot_node(name, prompt, required_fields, goto, sets, clear_intent, entry)
+    if (nodo.type === 'chatbot') {
+      codigoBot.push('    .add_chatbot_node(');
+      codigoBot.push(`        name=${JSON.stringify(nodo.data.name)},`);
+      codigoBot.push(`        prompt=${JSON.stringify(nodo.data.prompt)},`);
+
+      if (nodo.data.requiredFields.length > 0) {
+        codigoBot.push(`        required_fields=${JSON.stringify(nodo.data.requiredFields)},`);
+      }
+
+      const arista = aristas.find((arista) => arista.source === nodo.id);
+      if (arista) {
+        codigoBot.push(`        goto=${JSON.stringify(nodoIdName[arista.target])},`);
+      }
+
+      let sets = '';
+      for (const fieldSet of nodo.data.sets) {
+        if (sets) {
+          sets += ', ';
+        }
+        sets += `${JSON.stringify(fieldSet.field)}: ${fieldSet.value}`;
+      }
+      if (sets) {
+        codigoBot.push(`        sets={${sets}},`);
+      }
+
+      let clearIntent = '';
+      for (const id of nodo.data.clearIntent) {
+        if (clearIntent) {
+          clearIntent += ', ';
+        }
+        clearIntent += JSON.stringify(nodoIdName[id]);
+      }
+      if (clearIntent) {
+        codigoBot.push(`        clear_intent=[${clearIntent}],`);
+      }
+
+      if (nodo.id === idEntrada) {
+        codigoBot.push('        entry=True,');
+      }
+
+      codigoBot.push('    )');
+    }
   }
 
   // with_summarization(threshold, keep)
   if (config.summarization) {
-    lineas.push(`    .with_summarization(threshold=${config.threshold}, keep=${config.keep})`);
+    codigoBot.push(`    .with_summarization(threshold=${config.threshold}, keep=${config.keep})`);
   }
 
   // with_sqlite_memory(db_path)
   if (config.sqliteMemory) {
-    lineas.push(`    .with_sqlite_memory(${JSON.stringify(config.dbPath)})`);
+    codigoBot.push(`    .with_sqlite_memory(${JSON.stringify(config.dbPath)})`);
   }
 
-  lineas.push('    .build()');
-  lineas.push(')');
-  lineas.push('');
+  codigoBot.push('    .build()');
+  codigoBot.push(')');
+  codigoBot.push('');
 
   // Conversación por consola
-  lineas.push('if __name__ == "__main__":');
-  lineas.push(`    bot.chat(console=True, welcome_message=${JSON.stringify(config.welcomeMessage)})`);
-  lineas.push('');
+  codigoBot.push('if __name__ == "__main__":');
+  codigoBot.push(`    bot.chat(console=True, welcome_message=${JSON.stringify(config.welcomeMessage)})`);
+  codigoBot.push('');
 
-  return lineas.join('\n');
+  return codigoBot.join('\n');
 }

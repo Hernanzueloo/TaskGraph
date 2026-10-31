@@ -5,22 +5,22 @@ En este archivo se definen los estilos de los nodos (Nodes.tsx y LeftPanel.tsx).
 /* Estilo general de los bloques */
 .nodo {
   min-width: 10px;
-  padding: 8px 10px;      /* Espacio entre el borde y el texto */
+  padding: 8px 10px;
   border: 2px solid;
-  border-radius: 10px;    /* Esquinas redondeadas */
+  border-radius: 10px;
   text-align: center;
 }
 
 /* Nombre del nodo */
 .nodo-nombre {
   font-size: 14px;
-  font-weight: 600;       /* Negrita */
+  font-weight: 600;
 }
 
 /* Texto pequeño con el tipo de nodo */
 .nodo-tipo {
   font-size: 10px;
-  text-transform: uppercase;    /* Mayúsculas */
+  text-transform: uppercase;
   opacity: 0.75;
 }
 
