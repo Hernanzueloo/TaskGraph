@@ -7,7 +7,7 @@ import { camposElegibles, nodoDeEntrada } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
 import type { CustomNode } from './Nodes.tsx';
 
-// TODO generar el código de las herramientas, las bases de conocimiento, las tools, knowledge, los nodos de intención, acción y subchatbot
+// TODO generar el código de las herramientas, las bases de conocimiento, las tools, knowledge, los nodos de intención y subchatbot
 
 /**
  * Genera el código Python que construye el bot con la librería.
@@ -31,6 +31,17 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
   codigoBot.push('');
   codigoBot.push('from src import TaskBotBuilder');
   codigoBot.push('');
+
+  // Funciones de los nodos de acción
+  for (const nodo of nodos) {
+    if (nodo.type === 'action') {
+      codigoBot.push(`def ${nodo.data.name}_action(state):`);
+      for (const linea of nodo.data.action.split('\n')) {
+        codigoBot.push(`    ${linea}`);
+      }
+      codigoBot.push('');
+    }
+  }
 
   // TaskBotBuilder(model, provider, temperature)
   codigoBot.push('bot = (');
@@ -60,6 +71,7 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
 
   const idEntrada = nodoDeEntrada(config, nodos);
 
+  // add_node
   for (const nodo of nodos) {
     // add_chatbot_node(name, prompt, required_fields, goto, sets, clear_intent, entry)
     if (nodo.type === 'chatbot') {
@@ -85,6 +97,46 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
       }
       if (sets) {
         codigoBot.push(`        sets={${sets}},`);
+      }
+
+      let clearIntent = '';
+      for (const id of nodo.data.clearIntent) {
+        if (clearIntent) {
+          clearIntent += ', ';
+        }
+        clearIntent += JSON.stringify(nodoIdName[id]);
+      }
+      if (clearIntent) {
+        codigoBot.push(`        clear_intent=[${clearIntent}],`);
+      }
+
+      if (nodo.id === idEntrada) {
+        codigoBot.push('        entry=True,');
+      }
+
+      codigoBot.push('    )');
+    }
+
+    // add_action_node(name, action, resets, goto, clear_intent, entry)
+    if (nodo.type === 'action') {
+      codigoBot.push('    .add_action_node(');
+      codigoBot.push(`        name=${JSON.stringify(nodo.data.name)},`);
+      codigoBot.push(`        action=${nodo.data.name}_action,`);
+
+      let resets = '';
+      for (const fieldReset of nodo.data.resets) {
+        if (resets) {
+          resets += ', ';
+        }
+        resets += `${JSON.stringify(fieldReset.field)}: ${fieldReset.value}`;
+      }
+      if (resets) {
+        codigoBot.push(`        resets={${resets}},`);
+      }
+
+      const arista = aristas.find((arista) => arista.source === nodo.id);
+      if (arista) {
+        codigoBot.push(`        goto=${JSON.stringify(nodoIdName[arista.target])},`);
       }
 
       let clearIntent = '';
