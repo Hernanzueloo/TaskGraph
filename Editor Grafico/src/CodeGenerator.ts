@@ -7,8 +7,8 @@ import { camposElegibles, nodoDeEntrada } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
 import type { CustomNode } from './Nodes.tsx';
 
-// TODO generar el código de las herramientas, las bases de conocimiento, las tools, knowledge y los nodos de intención
-
+// TODO generar el código de las herramientas, las bases de conocimiento, las tools y knowledge
+// TODO revisar el código para ver si define un bot válido
 /**
  * Genera el código Python que construye el bot con la librería.
  *
@@ -117,6 +117,45 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
       }
       if (clearIntent) {
         codigoBot.push(`        clear_intent=[${clearIntent}],`);
+      }
+
+      if (nodo.id === idEntrada) {
+        codigoBot.push('        entry=True,');
+      }
+
+      codigoBot.push('    )');
+    }
+
+    // add_intent_node(name, intents, default, prompt, sticky_intentions, entry)
+    if (nodo.type === 'intent') {
+      codigoBot.push('    .add_intent_node(');
+      codigoBot.push(`        name=${JSON.stringify(nodo.data.name)},`);
+
+      let intents = '';
+      for (const intencion of nodo.data.intents) {
+        if (intencion.target) {
+          if (intents) {
+            intents += ', ';
+          }
+          intents += `${JSON.stringify(intencion.name)}: ${JSON.stringify(nodoIdName[intencion.target])}`;
+        }
+      }
+      codigoBot.push(`        intents={${intents}},`);
+
+      codigoBot.push(`        default=${JSON.stringify(nodoIdName[nodo.data.default] ?? '')},`);
+      codigoBot.push(`        prompt=${JSON.stringify(nodo.data.prompt)},`);
+
+      let stickyIntentions = '';
+      for (const intencion of nodo.data.intents) {
+        if (intencion.target && intencion.sticky) {
+          if (stickyIntentions) {
+            stickyIntentions += ', ';
+          }
+          stickyIntentions += JSON.stringify(intencion.name);
+        }
+      }
+      if (stickyIntentions) {
+        codigoBot.push(`        sticky_intentions=[${stickyIntentions}],`);
       }
 
       if (nodo.id === idEntrada) {
