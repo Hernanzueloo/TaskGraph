@@ -283,7 +283,7 @@ resumen_reserva = tool_custom(
 # ------------------------------------------------------
 # Bases de conocimiento (RAG)
 # ------------------------------------------------------
-embeddings_model = get_embeddings_model("huggingface") # TODO cambiar a openai
+embeddings_model = get_embeddings_model("huggingface")
 
 knowledgebase_QandA_general = KnowledgeBase(
     Path("UAM_FAQs.txt"),

@@ -81,7 +81,7 @@ guardar_type_artworks = tool_save(
 # Base de conocimiento con las FAQs (RAG)
 # ------------------------------------------------------
 # Almacenamos las FAQS en una estructura de datos vectorial + embedding
-embeddings_model = get_embeddings_model("huggingface")  #TODO cambiar a provider="openai" (de momento se usa huggingface porque no tengo permiso para acceder a un embedding de OpenAI)
+embeddings_model = get_embeddings_model("huggingface")
 
 FAQs = KnowledgeBase(
     Path("photography_FAQs.txt"),
@@ -127,7 +127,7 @@ bot = (
         model="gpt-4o-mini",
         provider="openai",  # Se puede pasar la API Key de forma explícita con api_key="...", si no, se coge del .env
     )
-    .with_state( # TODO definir tipos de datos de los campos del state (o añadir una descripción para que un LLM lo valide)
+    .with_state(
         # Campos del flujo para reservar una cita
         "name",                     # nombre del cliente.
         "phone_number",             # número de teléfono del cliente.
@@ -139,7 +139,7 @@ bot = (
         "number_artworks",          # número de obras de arte.
         "type_artworks",            # tipo de obras de arte.
     )
-    .add_chatbot_node( # TODO pensar si tendría sentido añadir paths para agrupar los nodos
+    .add_chatbot_node(
         "chatbot_node",
         prompt=(
             "Eres un chatbot de una tienda de fotografía llamad ArtClicks, especializada en fotografías para galerías de arte. \n"

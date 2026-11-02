@@ -188,7 +188,7 @@ FAQs = [
 ]
 
 # Almacenamos las FAQS en una estructura de datos vectorial + embedding
-embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2") #TODO cambiar a un modelo de OpenAI (de momento se hace así porque no tengo permiso para acceder a un embedding de OpenAI)
+embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 vector_store_FAQs = InMemoryVectorStore(embeddings_model)
 vector_store_FAQs.add_texts(FAQs)
 
@@ -216,7 +216,6 @@ def get_FAQs_parecidas(query: str, numero_FAQs: int = 3) -> list[str]:
 # ------------------------------------------------------
 # Definimos los nodos
 # ------------------------------------------------------
-#TODO pensar si quiero añadir summary o dejarlo así al ser sólo una recreación de Taskyto
 
 def clean_text(text: str) -> str:
     """

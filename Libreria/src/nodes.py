@@ -27,7 +27,6 @@ EXIT_INTENT = "_salir" # Categoría interna que se devuelve cuando el intent rou
 # ------------------------------------------------------
 # Definición de los nodos 
 # ------------------------------------------------------
-# TODO hacer un nodo sin estructura fija a definir por el usuario
 class ChatbotNode:
     """
     Descripción del nodo que conversa con el usuario apoyándose en un LLM, puede tener herramientas.

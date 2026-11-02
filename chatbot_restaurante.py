@@ -254,7 +254,7 @@ def chatbot_node(state: State):
     valid_messages = state_messages[first_valid_idx:]
 
     # Limpiamos los mensajes válidos
-    cleaned_messages = [] # TODO ver si es posible no limpiarlos todos cada vez
+    cleaned_messages = []
     for msg in valid_messages:
         if hasattr(msg, "content") and isinstance(msg.content, str):
             msg.content = clean_text(msg.content)

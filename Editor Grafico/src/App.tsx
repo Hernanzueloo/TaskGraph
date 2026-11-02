@@ -24,7 +24,7 @@ import type { BotConfig } from './BotConfig.ts';
 import { crearHerramienta } from './Tools.ts';
 import type { Tool } from './Tools.ts';
 import type { KnowledgeBase } from './Knowledge.ts';
-import { generarCodigo } from './CodeGenerator.ts';
+import { generarCodigo, validarBot } from './CodeGenerator.ts';
 import '@xyflow/react/dist/style.css';
 import './App.css';
 
@@ -495,10 +495,30 @@ function Editor() {
   }
 
   /**
-   * Descarga el código Python del bot
+   * Comprueba si el bot es válido y se lo dice al usuario
+   */
+  function revisarBot() {
+    try {
+      validarBot(config, nodes, herramientas, bases);
+      alert('El bot es válido.');
+    } catch (error) {
+      alert((error as Error).message);
+    }
+  }
+
+  /**
+   * Genera y descarga el código Python del bot (si el bot no es válido únicamente muestra el error)
    */
   function descargarCodigo() {
-    const archivo = new Blob([generarCodigo(config, nodes, edges, herramientas, bases)],{ type: 'text/x-python' });
+    let codigo: string;
+    try {
+      codigo = generarCodigo(config, nodes, edges, herramientas, bases);
+    } catch (error) {
+      alert((error as Error).message);
+      return;
+    }
+
+    const archivo = new Blob([codigo], { type: 'text/x-python' });
 
     // Se crea un enlace de descarga y se pulsa
     const enlace = document.createElement('a');
@@ -600,6 +620,7 @@ function Editor() {
           <Panel position="top-right">
             <button onClick={guardarProyecto}>Guardar proyecto</button>
             <button onClick={abrirProyecto}>Abrir proyecto</button>
+            <button onClick={revisarBot}>Revisar bot</button>
             <button onClick={descargarCodigo}>Generar código</button>
           </Panel>
         </ReactFlow>

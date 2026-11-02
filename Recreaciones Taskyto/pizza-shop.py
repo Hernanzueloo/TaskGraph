@@ -117,7 +117,6 @@ llm_drink = llm.bind_tools([guardar_drink], parallel_tool_calls=False)
 # ------------------------------------------------------
 # Definimos los nodos
 # ------------------------------------------------------
-#TODO pensar si quiero añadir summary o dejarlo así al ser sólo una recreación del pizza-shop.py de Taskyto
 
 def clean_text(text: str) -> str:
     """

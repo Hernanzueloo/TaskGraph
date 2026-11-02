@@ -10,7 +10,144 @@ import type { CustomNode } from './Nodes.tsx';
 import { TOOL_TYPES } from './Tools.ts';
 import type { Tool } from './Tools.ts';
 
-// TODO revisar el código para ver si define un bot válido
+/**
+ * Revisa si el bot diseñado en el editor es válido.
+ *
+ * Args:
+ *     config: configuración del bot.
+ *     nodos: nodos del lienzo.
+ *     tools: tools del proyecto.
+ *     bases: bases de conocimiento del proyecto.
+ *
+ * Raises:
+ *     Error: si el bot no es válido.
+ */
+export function validarBot(config: BotConfig, nodos: CustomNode[], tools: Tool[], bases: KnowledgeBase[]) {
+  const campos = camposValid(config.stateFields);
+
+  if (nodos.length === 0) {
+    throw new Error('El bot no tiene nodos.');
+  }
+
+  // Nodos
+  const nombresNodos: string[] = [];
+  for (const nodo of nodos) {
+    const nombre = nodo.data.name;
+
+    if (!nombre) {
+      throw new Error('Hay un nodo sin nombre.');
+    }
+    if (nombre.startsWith('_')) {
+      throw new Error(`El nombre del nodo "${nombre}" no puede empezar por "_".`);
+    }
+    if (nombresNodos.includes(nombre)) {
+      throw new Error(`Hay dos nodos llamados "${nombre}".`);
+    }
+    nombresNodos.push(nombre);
+
+    if (nodo.type === 'chatbot') {
+      for (const campo of nodo.data.requiredFields) {
+        if (!campos.includes(campo)) {
+          throw new Error(`El campo "${campo}" de los required_fields del nodo "${nombre}" no está definido.`);
+        }
+      }
+      for (const fieldSet of nodo.data.sets) {
+        if (!campos.includes(fieldSet.field)) {
+          throw new Error(`El nodo "${nombre}" tiene en sets un campo vacío o que no está definido.`);
+        }
+        if (!fieldSet.value.trim()) {
+          throw new Error(`El campo "${fieldSet.field}" de los sets del nodo "${nombre}" no tiene valor.`);
+        }
+      }
+    }
+
+    if (nodo.type === 'intent') {
+      if (nodo.data.intents.length === 0) {
+        throw new Error(`El intent node "${nombre}" no tiene intenciones.`);
+      }
+      for (const intent of nodo.data.intents) {
+        if (!nodos.some((destino) => destino.id === intent.target)) {
+          throw new Error(`La intención "${intent.name}" del intent node "${nombre}" no tiene un nodo destino válido.`);
+        }
+      }
+      if (!nodo.data.default) {
+        throw new Error(`El intent node "${nombre}" no tiene un nodo por defecto.`);
+      }
+    }
+
+    if (nodo.type === 'action') {
+      if (!nodo.data.action.trim()) {
+        throw new Error(`El nodo de acción "${nombre}" no tiene código.`);
+      }
+      for (const fieldReset of nodo.data.resets) {
+        if (!campos.includes(fieldReset.field)) {
+          throw new Error(`El nodo "${nombre}" tiene en resets un campo vacío o que no está definido.`);
+        }
+        if (!fieldReset.value.trim()) {
+          throw new Error(`El campo "${fieldReset.field}" de los resets del nodo "${nombre}" no tiene valor.`);
+        }
+      }
+    }
+
+    if (nodo.type === 'bot') {
+      if (!nodo.data.bot) {
+        throw new Error(`El subchatbot "${nombre}" no tiene el nombre de su proyecto.`);
+      }
+    }
+  }
+
+  const nombresVars: string[] = ['bot'];
+
+  // Tools
+  for (const tool of tools) {
+    if (!tool.name) {
+      throw new Error('Hay una herramienta sin nombre.');
+    }
+    if (nombresVars.includes(tool.name)) {
+      throw new Error(`El nombre de la herramienta "${tool.name}" ya se usa en otra herramienta, base de conocimiento o en el bot.`);
+    }
+    nombresVars.push(tool.name);
+
+    if (tool.type === 'save' || tool.type === 'set') {
+      if (!campos.includes(tool.field)) {
+        throw new Error(`La herramienta "${tool.name}" no tiene un campo del estado en el que guardar el valor.`);
+      }
+    }
+
+    if (tool.type === 'set' && !tool.value.trim()) {
+      throw new Error(`La herramienta "${tool.name}" no tiene un valor que guardar.`);
+    }
+
+    if (tool.type === 'custom') {
+      if (tool.field && !campos.includes(tool.field)) {
+        throw new Error(`El campo "${tool.field}" de la herramienta "${tool.name}" no está en los campos del estado.`);
+      }
+      const primeraLinea = tool.func.split('\n')[0];
+      if (!primeraLinea.startsWith('def ') || !primeraLinea.includes('(')) {
+        throw new Error(`La función de la herramienta "${tool.name}" tiene que empezar con "def" en la primera línea.`);
+      }
+    }
+  }
+
+  // Bases de conocimiento
+  for (const base of bases) {
+    if (!base.name) {
+      throw new Error('Hay una base de conocimiento sin nombre.');
+    }
+    if (nombresVars.includes(base.name)) {
+      throw new Error(`El nombre de la base de conocimiento "${base.name}" ya se usa en otra herramienta, base de conocimiento o en el bot.`);
+    }
+    nombresVars.push(base.name);
+
+    if (base.source === 'path' && !base.path.trim()) {
+      throw new Error(`La base de conocimiento "${base.name}" no tiene el archivo del que leer los documentos.`);
+    }
+    if (base.source === 'list' && !base.documents.trim()) {
+      throw new Error(`La base de conocimiento "${base.name}" está vacía.`);
+    }
+  }
+}
+
 /**
  * Genera el código Python que construye el bot con la librería.
  *
@@ -23,8 +160,13 @@ import type { Tool } from './Tools.ts';
  *
  * Returns:
  *     string: código Python del bot.
+ *
+ * Raises:
+ *     Error: si el bot no es válido.
  */
 export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: Edge[], tools: Tool[], bases: KnowledgeBase[]): string {
+  validarBot(config, nodos, tools, bases);
+
   const codigoBot: string[] = [];
 
   // Cabecera del archivo
@@ -294,21 +436,19 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
 
       let intents = '';
       for (const intent of nodo.data.intents) {
-        if (intent.target) {
-          if (intents) {
-            intents += ', ';
-          }
-          intents += `${JSON.stringify(intent.name)}: ${JSON.stringify(nodoIdName[intent.target])}`;
+        if (intents) {
+          intents += ', ';
         }
+        intents += `${JSON.stringify(intent.name)}: ${JSON.stringify(nodoIdName[intent.target])}`;
       }
       codigoBot.push(`        intents={${intents}},`);
 
-      codigoBot.push(`        default=${JSON.stringify(nodoIdName[nodo.data.default] ?? '')},`);
+      codigoBot.push(`        default=${JSON.stringify(nodoIdName[nodo.data.default])},`);
       codigoBot.push(`        prompt=${JSON.stringify(nodo.data.prompt)},`);
 
       let stickyIntentions = '';
       for (const intent of nodo.data.intents) {
-        if (intent.target && intent.sticky) {
+        if (intent.sticky) {
           if (stickyIntentions) {
             stickyIntentions += ', ';
           }

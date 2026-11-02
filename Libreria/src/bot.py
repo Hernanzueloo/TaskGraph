@@ -34,7 +34,7 @@ class TaskBot:
         thread_id: str = "default",
         console: bool = False,
         welcome_message: str = "Chatbot conectado.\n",
-        exit_words: List[str] = ["salir", "exit"],  # TODO decidir si quiero dejar estas palabras de salida por defecto
+        exit_words: List[str] = ["salir", "exit"],
         show_names: bool = False,
     ) -> str:
         """
