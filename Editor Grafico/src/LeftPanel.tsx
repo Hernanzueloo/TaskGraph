@@ -13,14 +13,14 @@ import './Nodes.css';
 import './LeftPanel.css';
 
 type LeftPanelProps = {
-  herramientas: Tool[];                                // Herramientas creadas
-  idHerramientaSeleccionada: string;                   // id de la herramienta seleccionada
+  herramientas: Tool[];                         // Herramientas creadas
+  idHerramientaSelec: string;                   // id de la herramienta seleccionada
   seleccionarHerramienta: (id: string) => void;        // Función para seleccionar una herramienta
-  nuevaHerramienta: (tipo: string) => void;            // Función para crear una herramienta
-  bases: KnowledgeBase[];                              // Bases de conocimiento creadas
-  idBaseSeleccionada: string;                          // id de la base seleccionada
-  seleccionarBase: (id: string) => void;               // Función para seleccionar una base
-  nuevaBase: () => void;                               // Función para crear una base
+  newHerramienta: (tipo: string) => void;       // Función para crear una herramienta
+  bases: KnowledgeBase[];                       // Bases de conocimiento creadas
+  idBaseSelec: string;                          // id de la base seleccionada
+  seleccionarBase: (id: string) => void;        // Función para seleccionar una base
+  newBase: () => void;                          // Función para crear una base
 };
 
 /**
@@ -28,26 +28,26 @@ type LeftPanelProps = {
  *
  * Args:
  *     herramientas: herramientas creadas.
- *     idHerramientaSeleccionada: id de la herramienta seleccionada.
+ *     idHerramientaSelec: id de la herramienta seleccionada.
  *     seleccionarHerramienta: función para seleccionar una herramienta.
- *     nuevaHerramienta: función para crear una herramienta.
+ *     newHerramienta: función para crear una herramienta.
  *     bases: bases de conocimiento creadas.
- *     idBaseSeleccionada: id de la base de conocimiento seleccionada.
+ *     idBaseSelec: id de la base de conocimiento seleccionada.
  *     seleccionarBase: función para seleccionar una base de conocimiento.
- *     nuevaBase: función para crear una base de conocimiento.
+ *     newBase: función para crear una base de conocimiento.
  */
 export function LeftPanel({
   herramientas,
-  idHerramientaSeleccionada,
+  idHerramientaSelec,
   seleccionarHerramienta,
-  nuevaHerramienta,
+  newHerramienta,
   bases,
-  idBaseSeleccionada,
+  idBaseSelec,
   seleccionarBase,
-  nuevaBase,
+  newBase,
 }: LeftPanelProps) {
   // Tipo de la herramienta elegido en la lista desplegable para crear una nueva
-  const [tipoNuevo, setTipoNuevo] = useState('save');
+  const [tipoNew, setTipoNew] = useState('save');
 
   // Creación de la lista desplegable de tipos de herramientas
   const opcionesTipos: ReactElement[] = [];
@@ -61,8 +61,8 @@ export function LeftPanel({
   const elementosHerramientas: ReactElement[] = [];
   for (const herramienta of herramientas) {
     let clase = 'left-panel-elemento';
-    if (herramienta.id === idHerramientaSeleccionada) {
-      clase = clase + ' left-panel-elemento-seleccionado';
+    if (herramienta.id === idHerramientaSelec) {
+      clase = clase + ' left-panel-elemento-selec';
     }
 
     elementosHerramientas.push(
@@ -77,8 +77,8 @@ export function LeftPanel({
   const elementosBases: ReactElement[] = [];
   for (const base of bases) {
     let clase = 'left-panel-elemento';
-    if (base.id === idBaseSeleccionada) {
-      clase = clase + ' left-panel-elemento-seleccionado';
+    if (base.id === idBaseSelec) {
+      clase = clase + ' left-panel-elemento-selec';
     }
 
     elementosBases.push(
@@ -132,29 +132,29 @@ export function LeftPanel({
       {/* Lista de herramientas creadas */}
       <div className="left-panel-lista">
         {elementosHerramientas}
-        {herramientas.length === 0 && <div className="left-panel-vacio">Todavía no hay herramientas</div>}
+        {herramientas.length === 0 && <div className="left-panel-empty">Todavía no hay herramientas</div>}
       </div>
 
       {/* Creación de una herramienta nueva */}
       <select
         className="left-panel-crear-tipo"
-        value={tipoNuevo}
-        onChange={(evento) => setTipoNuevo(evento.target.value)}
+        value={tipoNew}
+        onChange={(evento) => setTipoNew(evento.target.value)}
       >
         {opcionesTipos}
       </select>
-      <button className="left-panel-crear-boton" onClick={() => nuevaHerramienta(tipoNuevo)}>Añadir herramienta</button>
+      <button className="left-panel-crear-boton" onClick={() => newHerramienta(tipoNew)}>Añadir herramienta</button>
 
       <div className="left-panel-titulo">Bases de conocimiento</div>
 
       {/* Lista de bases de conocimiento creadas */}
       <div className="left-panel-lista">
         {elementosBases}
-        {bases.length === 0 && <div className="left-panel-vacio">Todavía no hay bases de conocimiento</div>}
+        {bases.length === 0 && <div className="left-panel-empty">Todavía no hay bases de conocimiento</div>}
       </div>
 
       {/* Creación de una base de conocimiento nueva */}
-      <button className="left-panel-crear-boton" onClick={() => nuevaBase()}>Añadir base de conocimiento</button>
+      <button className="left-panel-crear-boton" onClick={() => newBase()}>Añadir base de conocimiento</button>
     </div>
   );
 }

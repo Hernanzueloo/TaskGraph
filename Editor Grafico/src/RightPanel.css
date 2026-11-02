@@ -19,8 +19,8 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
 }
 
 /* Texto gris (subtítulo del panel o lista vacía) */
-.right-panel-vacio {
-  color: #777777;
+.right-panel-empty {
+  color: #6e6b6b;
   text-align: center;
 }
 
@@ -28,7 +28,7 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
 .right-panel-seccion {
   margin: 16px 0 8px;
   padding-bottom: 4px;
-  border-bottom: 1px solid #dddddd;
+  border-bottom: 1px solid #e4e1e1;
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
@@ -50,7 +50,7 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
   box-sizing: border-box;     /* El ancho incluye el relleno y el borde */
   margin-top: 4px;
   padding: 6px;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: system-ui;
 }
 
 /* Cuadro de texto de varias líneas */
@@ -84,7 +84,7 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
   flex: 1;
   min-width: 0;           /* Para que el cuadro de texto no se salga del panel al encogerlo */
   padding: 6px;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: system-ui;
 }
 
 /* Lista desplegable de la fila */
@@ -92,13 +92,13 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
   flex: 1;
   min-width: 0;           /* Para que no se salga del panel al encogerlo */
   padding: 6px;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: system-ui;
 }
 
 /* Cuadro de texto para escribir código Python */
 .right-panel-campo textarea.right-panel-codigo {
   height: 150px;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: monospace;
   font-size: 12px;
 }
 
@@ -111,7 +111,7 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
 .right-panel-tarjeta {
   margin-bottom: 8px;
   padding: 8px;
-  border: 1px solid #dddddd;
+  border: 1px solid #d8d2d2;
   border-radius: 6px;
 }
 
@@ -124,12 +124,12 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
 /* Texto de ayuda debajo del título de una sección */
 .right-panel-ayuda {
   margin-bottom: 8px;
-  color: #777777;
+  color: #6e6b6b;
   font-size: 12px;
 }
 
 /* Botón para borrar lo que se está editando */
 .right-panel-boton-borrar {
   margin-top: 20px;
-  color: #b91010;
+  color: #a71616;
 }

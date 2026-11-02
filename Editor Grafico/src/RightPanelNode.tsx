@@ -4,7 +4,7 @@
 
 import { useReactFlow } from '@xyflow/react';
 import type { ReactElement } from 'react';
-import { camposElegibles } from './BotConfig.ts';
+import { camposValid } from './BotConfig.ts';
 import type { ActionNode, ChatbotNode, CustomNode, FieldValue, Intent, IntentNode } from './Nodes.tsx';
 import type { Tool } from './Tools.ts';
 import type { KnowledgeBase } from './Knowledge.ts';
@@ -58,7 +58,7 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
 
       {/* Si es un nodo chatbot */}
       {nodo.type === 'chatbot' && (
-        <SeccionChatbot
+        <SectionChatbot
           nodo={nodo}
           nodos={nodos}
           camposEstado={camposEstado}
@@ -68,10 +68,10 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
       )}
 
       {/* Si es un nodo de intención */}
-      {nodo.type === 'intent' && <SeccionIntenciones nodo={nodo} nodos={nodos} />}
+      {nodo.type === 'intent' && <SectionIntents nodo={nodo} nodos={nodos} />}
 
       {/* Si es un nodo de acción */}
-      {nodo.type === 'action' && <SeccionAccion nodo={nodo} nodos={nodos} camposEstado={camposEstado} />}
+      {nodo.type === 'action' && <SectionAccion nodo={nodo} nodos={nodos} camposEstado={camposEstado} />}
 
       {/* Si es un nodo subchatbot */}
       {nodo.type === 'bot' && (
@@ -94,8 +94,8 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
           {/* clear_intent */}
           <div className="right-panel-seccion">Borrar la sticky intention de</div>
 
-          <CasillasClearIntent
-            seleccionados={nodo.data.clearIntent}
+          <BloqueClearIntent
+            selecs={nodo.data.clearIntent}
             nodos={nodos}
             guardar={(clearIntent) => updateNodeData(nodo.id, { clearIntent: clearIntent })}
           />
@@ -109,7 +109,7 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
 // Nodos chatbot
 // ------------------------------------------------------
 
-type SeccionChatbotProps = {
+type SectionChatbotProps = {
   nodo: ChatbotNode;                    // Nodo chatbot seleccionado
   nodos: CustomNode[];                  // Nodos del lienzo
   camposEstado: string[];               // Campos extra del estado
@@ -127,13 +127,13 @@ type SeccionChatbotProps = {
  *     herramientas: herramientas creadas.
  *     bases: bases de conocimiento creadas.
  */
-function SeccionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: SeccionChatbotProps) {
+function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: SectionChatbotProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
   
-  const casillasHerramientas: ReactElement[] = [];
+  const bloqueHerramientas: ReactElement[] = [];
   for (const herramienta of herramientas) {
-    casillasHerramientas.push(
+    bloqueHerramientas.push(
       <label key={herramienta.id} className="right-panel-check">
         <input
           type="checkbox"
@@ -158,8 +158,8 @@ function SeccionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Secc
       {/* tools */}
       <div className="right-panel-seccion">Herramientas</div>
 
-      {casillasHerramientas}
-      {herramientas.length === 0 && <div className="right-panel-vacio">No hay herramientas creadas</div>}
+      {bloqueHerramientas}
+      {herramientas.length === 0 && <div className="right-panel-empty">No hay herramientas creadas</div>}
 
       {/* parallel_tool_calls */}
       {nodo.data.tools.length > 0 && (
@@ -176,8 +176,8 @@ function SeccionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Secc
       {/* required_fields */}
       <div className="right-panel-seccion">Campos necesarios para avanzar</div>
 
-      <CasillasCamposEstado
-        seleccionados={nodo.data.requiredFields}
+      <BloqueCamposEstado
+        selecs={nodo.data.requiredFields}
         camposEstado={camposEstado}
         guardar={(requiredFields) => updateNodeData(nodo.id, { requiredFields: requiredFields })}
       />
@@ -194,7 +194,7 @@ function SeccionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Secc
       {/* knowledge */}
       <div className="right-panel-seccion">Base de conocimiento (RAG)</div>
 
-      {bases.length === 0 && <div className="right-panel-vacio">No hay bases de conocimiento creadas</div>}
+      {bases.length === 0 && <div className="right-panel-empty">No hay bases de conocimiento creadas</div>}
       {bases.length > 0 && (
         <label className="right-panel-campo">
           Base de conocimiento en la que se buscan los documentos para responder
@@ -224,8 +224,8 @@ function SeccionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Secc
       {/* clear_intent */}
       <div className="right-panel-seccion">Borrar la sticky intention de</div>
 
-      <CasillasClearIntent
-        seleccionados={nodo.data.clearIntent}
+      <BloqueClearIntent
+        selecs={nodo.data.clearIntent}
         nodos={nodos}
         guardar={(clearIntent) => updateNodeData(nodo.id, { clearIntent: clearIntent })}
       />
@@ -237,7 +237,7 @@ function SeccionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Secc
 // Nodos de intención
 // ------------------------------------------------------
 
-type SeccionIntencionesProps = {
+type SectionIntentsProps = {
   nodo: IntentNode;       // Nodo de intención seleccionado
   nodos: CustomNode[];    // Nodos del lienzo
 };
@@ -249,7 +249,7 @@ type SeccionIntencionesProps = {
  *     nodo: nodo de intención seleccionado.
  *     nodos: nodos del lienzo.
  */
-function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
+function SectionIntents({ nodo, nodos }: SectionIntentsProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
 
@@ -260,10 +260,10 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
    *     posicion: posición de la intención en la lista.
    *     cambios: campos que cambian y su nuevo valor.
    */
-  function cambiarIntencion(posicion: number, cambios: Partial<Intent>) {
-    const intenciones = [...nodo.data.intents];
-    intenciones[posicion] = { ...intenciones[posicion], ...cambios };
-    updateNodeData(nodo.id, { intents: intenciones });
+  function cambiarIntent(posicion: number, cambios: Partial<Intent>) {
+    const intents = [...nodo.data.intents];
+    intents[posicion] = { ...intents[posicion], ...cambios };
+    updateNodeData(nodo.id, { intents: intents });
   }
 
   /**
@@ -272,19 +272,19 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
    * Args:
    *     posicion: posición de la intención en la lista.
    */
-  function borrarIntencion(posicion: number) {
-    const intenciones = [...nodo.data.intents];
-    intenciones.splice(posicion, 1);
-    updateNodeData(nodo.id, { intents: intenciones });
+  function borrarIntent(posicion: number) {
+    const intents = [...nodo.data.intents];
+    intents.splice(posicion, 1);
+    updateNodeData(nodo.id, { intents: intents });
   }
 
   /**
    * Añade una intención vacía.
    */
-  function nuevaIntencion() {
-    const intencionNueva: Intent = { name: '', target: '', sticky: false };
-    const intenciones = [...nodo.data.intents, intencionNueva];
-    updateNodeData(nodo.id, { intents: intenciones });
+  function newIntent() {
+    const intentNew: Intent = { name: '', target: '', sticky: false };
+    const intents = [...nodo.data.intents, intentNew];
+    updateNodeData(nodo.id, { intents: intents });
   }
 
   // Se crea una opción por cada nodo al que se puede enviar el mensaje
@@ -299,25 +299,25 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
   }
 
   // Se crea una recuadro por cada intención
-  const cuadroIntenciones: ReactElement[] = [];
-  for (const [posicion, intencion] of nodo.data.intents.entries()) {
-    cuadroIntenciones.push(
+  const bloqueIntents: ReactElement[] = [];
+  for (const [posicion, intent] of nodo.data.intents.entries()) {
+    bloqueIntents.push(
       <div key={posicion} className="right-panel-tarjeta">
         <div className="right-panel-fila">
           <input
-            value={intencion.name}
+            value={intent.name}
             placeholder="Nombre de la intención"
-            onChange={(evento) => cambiarIntencion(posicion, { name: evento.target.value })}
+            onChange={(evento) => cambiarIntent(posicion, { name: evento.target.value })}
           />
-          <button onClick={() => borrarIntencion(posicion)}>✕</button>
+          <button onClick={() => borrarIntent(posicion)}>✕</button>
         </div>
 
         {/* Nodo al que se redirige el mensaje */}
         <label className="right-panel-campo">
           Nodo destino
           <select
-            value={intencion.target}
-            onChange={(evento) => cambiarIntencion(posicion, { target: evento.target.value })}
+            value={intent.target}
+            onChange={(evento) => cambiarIntent(posicion, { target: evento.target.value })}
           >
             <option value=""></option>
             {opcionesDestino}
@@ -328,8 +328,8 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
         <label className="right-panel-check">
           <input
             type="checkbox"
-            checked={intencion.sticky}
-            onChange={(evento) => cambiarIntencion(posicion, { sticky: evento.target.checked })}
+            checked={intent.sticky}
+            onChange={(evento) => cambiarIntent(posicion, { sticky: evento.target.checked })}
           />
           Sticky (mantener el proceso entre mensajes)
         </label>
@@ -342,9 +342,9 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
       {/* intents y sticky_intentions */}
       <div className="right-panel-seccion">Intenciones</div>
 
-      {cuadroIntenciones}
+      {bloqueIntents}
 
-      <button className="right-panel-boton" onClick={nuevaIntencion}>Añadir intención</button>
+      <button className="right-panel-boton" onClick={newIntent}>Añadir intención</button>
 
       {/* default */}
       <div className="right-panel-seccion">Intención por defecto</div>
@@ -367,7 +367,7 @@ function SeccionIntenciones({ nodo, nodos }: SeccionIntencionesProps) {
 // Nodos de acción
 // ------------------------------------------------------
 
-type SeccionAccionProps = {
+type SectionAccionProps = {
   nodo: ActionNode;         // Nodo de acción seleccionado
   nodos: CustomNode[];      // Nodos del lienzo
   camposEstado: string[];   // Campos extra del estado
@@ -381,7 +381,7 @@ type SeccionAccionProps = {
  *     nodos: nodos del lienzo.
  *     camposEstado: campos extra del estado.
  */
-function SeccionAccion({ nodo, nodos, camposEstado }: SeccionAccionProps) {
+function SectionAccion({ nodo, nodos, camposEstado }: SectionAccionProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
 
@@ -412,8 +412,8 @@ function SeccionAccion({ nodo, nodos, camposEstado }: SeccionAccionProps) {
       {/* clear_intent */}
       <div className="right-panel-seccion">Borrar la sticky intention de</div>
 
-      <CasillasClearIntent
-        seleccionados={nodo.data.clearIntent}
+      <BloqueClearIntent
+        selecs={nodo.data.clearIntent}
         nodos={nodos}
         guardar={(clearIntent) => updateNodeData(nodo.id, { clearIntent: clearIntent })}
       />
@@ -466,9 +466,9 @@ function ListaCampoValor({ lista, camposEstado, guardar }: ListaCampoValorProps)
    *     cambios: campos que cambian y su nuevo valor.
    */
   function cambiarAsignacion(posicion: number, cambios: Partial<FieldValue>) {
-    const listaNueva = [...lista];
-    listaNueva[posicion] = { ...listaNueva[posicion], ...cambios };
-    guardar(listaNueva);
+    const listaNew = [...lista];
+    listaNew[posicion] = { ...listaNew[posicion], ...cambios };
+    guardar(listaNew);
   }
 
   /**
@@ -478,23 +478,23 @@ function ListaCampoValor({ lista, camposEstado, guardar }: ListaCampoValorProps)
    *     posicion: posición de la asignación en la lista.
    */
   function borrarAsignacion(posicion: number) {
-    const listaNueva = [...lista];
-    listaNueva.splice(posicion, 1);
-    guardar(listaNueva);
+    const listaNew = [...lista];
+    listaNew.splice(posicion, 1);
+    guardar(listaNew);
   }
 
   /**
    * Añade una asignación sin campo y con valor None.
    */
-  function nuevaAsignacion() {
-    const asignacionNueva: FieldValue = { field: '', value: 'None' };
-    const listaNueva = [...lista, asignacionNueva];
-    guardar(listaNueva);
+  function newAsignacion() {
+    const asignacionNew: FieldValue = { field: '', value: 'None' };
+    const listaNew = [...lista, asignacionNew];
+    guardar(listaNew);
   }
 
   // Se crea una opción por cada campo extra del estado
   const opcionesCampos: ReactElement[] = [];
-  for (const campo of camposElegibles(camposEstado)) {
+  for (const campo of camposValid(camposEstado)) {
     opcionesCampos.push(
       <option key={campo} value={campo}>{campo}</option>
     );
@@ -525,84 +525,84 @@ function ListaCampoValor({ lista, camposEstado, guardar }: ListaCampoValorProps)
   return (
     <>
       {filas}
-      <button className="right-panel-boton" onClick={nuevaAsignacion}>Añadir campo</button>
+      <button className="right-panel-boton" onClick={newAsignacion}>Añadir campo</button>
     </>
   );
 }
 
-type CasillasCamposEstadoProps = {
-  seleccionados: string[];                    // Nombres de los campos marcados
+type BloqueCamposEstadoProps = {
+  selecs: string[];                    // Nombres de los campos marcados
   camposEstado: string[];                     // Campos extra del estado
-  guardar: (seleccionados: string[]) => void; // Función para guardar los campos marcados en el nodo
+  guardar: (selecs: string[]) => void; // Función para guardar los campos marcados en el nodo
 };
 
 /**
  * Una casilla por cada campo extra del estado.
  *
  * Args:
- *     seleccionados: nombres de los campos marcados.
+ *     selecs: nombres de los campos marcados.
  *     camposEstado: campos extra del estado.
  *     guardar: función para guardar los campos marcados en el nodo.
  */
-function CasillasCamposEstado({ seleccionados, camposEstado, guardar }: CasillasCamposEstadoProps) {
+function BloqueCamposEstado({ selecs, camposEstado, guardar }: BloqueCamposEstadoProps) {
   // Se crea una casilla por cada campo del estado
-  const casillas: ReactElement[] = [];
-  for (const campo of camposElegibles(camposEstado)) {
-    casillas.push(
+  const bloque: ReactElement[] = [];
+  for (const campo of camposValid(camposEstado)) {
+    bloque.push(
       <label key={campo} className="right-panel-check">
         <input
           type="checkbox"
-          checked={seleccionados.includes(campo)}
-          onChange={(evento) => guardar(cambiarSeleccion(seleccionados, campo, evento.target.checked))}
+          checked={selecs.includes(campo)}
+          onChange={(evento) => guardar(cambiarSeleccion(selecs, campo, evento.target.checked))}
         />
         {campo}
       </label>
     );
   }
 
-  if (casillas.length === 0) {
-    return <div className="right-panel-vacio">No hay campos del estado en la configuración del bot</div>;
+  if (bloque.length === 0) {
+    return <div className="right-panel-empty">No hay campos del estado en la configuración del bot</div>;
   }
 
-  return <>{casillas}</>;
+  return <>{bloque}</>;
 }
 
-type CasillasClearIntentProps = {
-  seleccionados: string[];                    // id de los intent_node marcados
+type BloqueClearIntentProps = {
+  selecs: string[];                    // id de los intent_node marcados
   nodos: CustomNode[];                        // Nodos del lienzo
-  guardar: (seleccionados: string[]) => void; // Función para guardar los intent_node marcados en el nodo
+  guardar: (selecs: string[]) => void; // Función para guardar los intent_node marcados en el nodo
 };
 
 /**
  * Una casilla por cada intent_node del lienzo.
  *
  * Args:
- *     seleccionados: id de los intent_node marcados.
+ *     selecs: id de los intent_node marcados.
  *     nodos: nodos del lienzo.
  *     guardar: función para guardar los intent_node marcados en el nodo.
  */
-function CasillasClearIntent({ seleccionados, nodos, guardar }: CasillasClearIntentProps) {
+function BloqueClearIntent({ selecs, nodos, guardar }: BloqueClearIntentProps) {
   // Se crea una casilla por cada intent_node
-  const casillas: ReactElement[] = [];
+  const bloque: ReactElement[] = [];
   for (const otroNodo of nodos) {
     if (otroNodo.type !== 'intent') {
       continue;   // Sólo los intent_node tienen sticky_intentions
     }
-    casillas.push(
+    bloque.push(
       <label key={otroNodo.id} className="right-panel-check">
         <input
           type="checkbox"
-          checked={seleccionados.includes(otroNodo.id)}
-          onChange={(evento) => guardar(cambiarSeleccion(seleccionados, otroNodo.id, evento.target.checked))}
+          checked={selecs.includes(otroNodo.id)}
+          onChange={(evento) => guardar(cambiarSeleccion(selecs, otroNodo.id, evento.target.checked))}
         />
         {otroNodo.data.name}
       </label>
     );
   }
 
-  if (casillas.length === 0) {
-    return <div className="right-panel-vacio">No hay nodos de intención en el lienzo</div>;
+  if (bloque.length === 0) {
+    return <div className="right-panel-empty">No hay nodos de intención en el lienzo</div>;
   }
 
-  return <>{casillas}</>;
+  return <>{bloque}</>;
 }

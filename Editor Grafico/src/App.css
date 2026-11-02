@@ -11,6 +11,6 @@ barra lateral a la izquierda, lienzo en el centro y panel a la derecha.
 }
 
 /* Contenedor del lienzo y ocupa todo el espacio que dejan libre la barra lateral y el panel */
-.editor-lienzo {
+.lienzo {
   flex: 1;
 }

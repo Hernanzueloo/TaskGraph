@@ -25,10 +25,10 @@ En este archivo se definen los estilos de los nodos (Nodes.tsx y LeftPanel.tsx).
 }
 
 /* Color de cada tipo de bloque */
-.nodo-chatbot { border-color: #6366f1; background: #eeeeee; }
-.nodo-intent  { border-color: #f59e0b; background: #eeeeee; }
-.nodo-action  { border-color: #b91010; background: #eeeeee; }
-.nodo-bot     { border-color: #215918; background: #eeeeee; }
+.nodo-chatbot { border-color: #3d3fb1; background: #eeeeee; }
+.nodo-intent  { border-color: #dc9212; background: #eeeeee; }
+.nodo-action  { border-color: #9c1212; background: #eeeeee; }
+.nodo-bot     { border-color: #1d5215; background: #eeeeee; }
 
 /* Nodo de entrada */
 .react-flow__node.nodo-entrada .nodo {
@@ -36,7 +36,7 @@ En este archivo se definen los estilos de los nodos (Nodes.tsx y LeftPanel.tsx).
   border-width: 5px;
 }
 
-/* Nodo seleccionado: React Flow añade la clase "selected" al nodo y le pone una sombra alrededor */
+/* Nodo seleccionado (clase "selected de React Flow")*/
 .react-flow__node.selected .nodo {
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 4px #0d0c0d56;
 }

@@ -20,13 +20,13 @@ export type FieldValue = {
 type ChatbotData = {
   name: string;               // Nombre del nodo dentro del grafo
   prompt: string;             // Prompt de sistema para el LLM del nodo
-  tools: string[];            // id de las herramientas del chatbot
-  parallelToolCalls: boolean; // True si y sólo si el LLM puede llamar a varias herramientas en un mismo mensaje
-  requiredFields: string[];   // Campos del estado que tienen que estar rellenos para pasar al goto
-  sets: FieldValue[];         // Asignaciones a campos del estado al pasar por el nodo
-  knowledge: string;          // id de la base de conocimiento
-  knowledgeTopK: number;      // Número de documentos que se recuperan de la base
-  clearIntent: string[];      // id de los intent_node en clear_intent
+  tools: string[];            // id de las tools que puede usar el nodo
+  parallelToolCalls: boolean; // Si vale False el LLM no podrá llamar a varias tools en un mismo mensaje (si dos escribieran el mismo campo a la vez LangGraph lanzaría un InvalidUpdateError)
+  requiredFields: string[];   // Campos del estado que tienen que estar rellenos para que se pase el flujo de ejecución a goto
+  sets: FieldValue[];         // Campos del estado en los que se guarda el valor dado al pasar por el nodo
+  knowledge: string;          // id de la base de conocimiento (RAG) sobre la que responder
+  knowledgeTopK: number;      // Número de líneas que se recuperan de la base de conocimiento (RAG)
+  clearIntent: string[];      // id de los intent nodes de los que se borra la sticky intention al llegar al nodo
 };
 
 // Intención de un nodo de intención
@@ -40,23 +40,23 @@ export type Intent = {
 type IntentData = {
   name: string;           // Nombre del nodo dentro del grafo
   prompt: string;         // Prompt que explica su rol al LLM y cada categoría
-  intents: Intent[];      // Intenciones posibles
-  default: string;        // id del nodo al que se envían los mensajes por defecto
+  intents: Intent[];      // Opciones de intención
+  default: string;        // id del nodo al que se mandan los mensajes si el LLM no consigue identificar una intención de las dadas y no hay un sticky_intention guardado
 };
 
 // Datos de un nodo de acción
 type ActionData = {
   name: string;           // Nombre del nodo dentro del grafo
-  action: string;         // Cuerpo de la función de acción
-  resets: FieldValue[];   // Campos del estado que se resetean al salir del nodo
-  clearIntent: string[];  // id de los intent_node en clear_intent
+  action: string;         // Función que recibe el estado, ejecuta la acción definida y devuelve el texto con el que responde el nodo
+  resets: FieldValue[];   // Campos del estado que se deben modificar al salir del nodo
+  clearIntent: string[];  // id de los intent nodes de los que se borra la sticky intention al llegar al nodo
 };
 
 // Datos de un nodo subchatbot
 type BotData = {
   name: string;           // Nombre del nodo dentro del grafo
-  bot: string;            // Nombre del proyecto del subchatbot
-  clearIntent: string[];  // id de los intent_node en clear_intent
+  bot: string;            // Nombre del proyecto del chatbot que actuará como nodo
+  clearIntent: string[];  // id de los intent nodes de los que se borra la sticky intention al llegar al nodo
 };
 
 // ------------------------------------------------------

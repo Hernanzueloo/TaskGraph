@@ -24,14 +24,14 @@ type RightPanelKnowledgeProps = {
 export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowledgeProps) {
   // Se crea una opción por cada proveedor de embeddings y se buscan el modelo por defecto y la API Key del proveedor elegido
   const opcionesProveedores: ReactElement[] = [];
-  let modeloPorDefecto = '';
+  let defaultModel = '';
   let apiKey = '';
   for (const proveedor of EMBEDDINGS_PROVIDERS) {
     opcionesProveedores.push(
       <option key={proveedor.provider} value={proveedor.provider}>{proveedor.texto}</option>
     );
     if (proveedor.provider === base.provider) {
-      modeloPorDefecto = proveedor.modelo;
+      defaultModel = proveedor.model;
       apiKey = proveedor.apiKey;
     }
   }
@@ -45,7 +45,7 @@ export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowled
   return (
     <div className="right-panel">
       <div className="right-panel-titulo">Base de conocimiento</div>
-      <div className="right-panel-vacio">RAG (KnowledgeBase)</div>
+      <div className="right-panel-empty">RAG (KnowledgeBase)</div>
 
       {/* name */}
       <label className="right-panel-campo">
@@ -111,7 +111,7 @@ export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowled
         Modelo
         <input
           value={base.model}
-          placeholder={modeloPorDefecto}
+          placeholder={defaultModel}
           onChange={(evento) => guardar({ ...base, model: evento.target.value })}
         />
       </label>

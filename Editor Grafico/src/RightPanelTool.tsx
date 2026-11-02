@@ -3,7 +3,7 @@
  */
 
 import type { ReactElement } from 'react';
-import { camposElegibles } from './BotConfig.ts';
+import { camposValid } from './BotConfig.ts';
 import { TOOL_TYPES } from './Tools.ts';
 import type { Tool, ToolCustom, ToolSave, ToolSearch, ToolSet, ToolSql } from './Tools.ts';
 import './RightPanel.css';
@@ -35,7 +35,7 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: R
   return (
     <div className="right-panel">
       <div className="right-panel-titulo">Herramienta</div>
-      <div className="right-panel-vacio">{textoTipo}</div>
+      <div className="right-panel-empty">{textoTipo}</div>
 
       {/* name */}
       <label className="right-panel-campo">
@@ -56,11 +56,11 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: R
       </label>
 
       {/* Parámetros de cada herramienta */}
-      {herramienta.type === 'save' && <SeccionSave herramienta={herramienta} camposEstado={camposEstado} guardar={guardar} />}
-      {herramienta.type === 'set' && <SeccionSet herramienta={herramienta} camposEstado={camposEstado} guardar={guardar} />}
-      {herramienta.type === 'sql' && <SeccionSql herramienta={herramienta} guardar={guardar} />}
-      {herramienta.type === 'search' && <SeccionSearch herramienta={herramienta} guardar={guardar} />}
-      {herramienta.type === 'custom' && <SeccionCustom herramienta={herramienta} camposEstado={camposEstado} guardar={guardar} />}
+      {herramienta.type === 'save' && <SectionSave herramienta={herramienta} camposEstado={camposEstado} guardar={guardar} />}
+      {herramienta.type === 'set' && <SectionSet herramienta={herramienta} camposEstado={camposEstado} guardar={guardar} />}
+      {herramienta.type === 'sql' && <SectionSql herramienta={herramienta} guardar={guardar} />}
+      {herramienta.type === 'search' && <SectionSearch herramienta={herramienta} guardar={guardar} />}
+      {herramienta.type === 'custom' && <SectionCustom herramienta={herramienta} camposEstado={camposEstado} guardar={guardar} />}
 
       <button className="right-panel-boton right-panel-boton-borrar" onClick={borrar}>Borrar herramienta</button>
     </div>
@@ -71,7 +71,7 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: R
 // tool_save
 // ------------------------------------------------------
 
-type SeccionSaveProps = {
+type SectionSaveProps = {
   herramienta: ToolSave;                 // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
@@ -85,7 +85,7 @@ type SeccionSaveProps = {
  *     camposEstado: campos extra del estado.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionSave({ herramienta, camposEstado, guardar }: SeccionSaveProps) {
+function SectionSave({ herramienta, camposEstado, guardar }: SectionSaveProps) {
   return (
     <>
       <div className="right-panel-seccion">Guardar un valor</div>
@@ -131,7 +131,7 @@ function SeccionSave({ herramienta, camposEstado, guardar }: SeccionSaveProps) {
       <div className="right-panel-seccion">Validador</div>
 
       <label className="right-panel-campo">
-        Cuerpo de la función que valida el valor (recibe valor y devuelve "" si es válido o el mensaje de error). Si se deja vacío, no hay validador
+        Cuerpo de la función que valida el valor (recibe value y devuelve "" si es válido o el mensaje de error). Si se deja vacío, no hay validador
         <textarea
           className="right-panel-codigo"
           value={herramienta.validator}
@@ -147,7 +147,7 @@ function SeccionSave({ herramienta, camposEstado, guardar }: SeccionSaveProps) {
 // tool_set
 // ------------------------------------------------------
 
-type SeccionSetProps = {
+type SectionSetProps = {
   herramienta: ToolSet;                  // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
@@ -161,7 +161,7 @@ type SeccionSetProps = {
  *     camposEstado: campos extra del estado.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionSet({ herramienta, camposEstado, guardar }: SeccionSetProps) {
+function SectionSet({ herramienta, camposEstado, guardar }: SectionSetProps) {
   return (
     <>
       <div className="right-panel-seccion">Fijar un valor</div>
@@ -194,7 +194,7 @@ function SeccionSet({ herramienta, camposEstado, guardar }: SeccionSetProps) {
 // tool_sql
 // ------------------------------------------------------
 
-type SeccionSqlProps = {
+type SectionSqlProps = {
   herramienta: ToolSql;                  // Herramienta seleccionada
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
 };
@@ -206,7 +206,7 @@ type SeccionSqlProps = {
  *     herramienta: herramienta seleccionada.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionSql({ herramienta, guardar }: SeccionSqlProps) {
+function SectionSql({ herramienta, guardar }: SectionSqlProps) {
   return (
     <>
       <div className="right-panel-seccion">Consulta SQL</div>
@@ -261,7 +261,7 @@ function SeccionSql({ herramienta, guardar }: SeccionSqlProps) {
 // tool_search
 // ------------------------------------------------------
 
-type SeccionSearchProps = {
+type SectionSearchProps = {
   herramienta: ToolSearch;               // Herramienta seleccionada
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
 };
@@ -273,7 +273,7 @@ type SeccionSearchProps = {
  *     herramienta: herramienta seleccionada.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionSearch({ herramienta, guardar }: SeccionSearchProps) {
+function SectionSearch({ herramienta, guardar }: SectionSearchProps) {
   return (
     <>
       <div className="right-panel-seccion">Búsqueda web</div>
@@ -308,7 +308,7 @@ function SeccionSearch({ herramienta, guardar }: SeccionSearchProps) {
 // tool_custom
 // ------------------------------------------------------
 
-type SeccionCustomProps = {
+type SectionCustomProps = {
   herramienta: ToolCustom;               // Herramienta seleccionada
   camposEstado: string[];                // Campos extra del estado
   guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
@@ -322,7 +322,7 @@ type SeccionCustomProps = {
  *     camposEstado: campos extra del estado.
  *     guardar: función para guardar la herramienta modificada.
  */
-function SeccionCustom({ herramienta, camposEstado, guardar }: SeccionCustomProps) {
+function SectionCustom({ herramienta, camposEstado, guardar }: SectionCustomProps) {
   return (
     <>
       <div className="right-panel-seccion">Función personalizada</div>
@@ -368,7 +368,7 @@ function SeccionCustom({ herramienta, camposEstado, guardar }: SeccionCustomProp
  */
 function opcionesCampos(camposEstado: string[]): ReactElement[] {
   const opciones: ReactElement[] = [];
-  for (const campo of camposElegibles(camposEstado)) {
+  for (const campo of camposValid(camposEstado)) {
     opciones.push(
       <option key={campo} value={campo}>{campo}</option>
     );
@@ -402,9 +402,9 @@ function ListaTextos({ lista, placeholder, textoBoton, guardar }: ListaTextosPro
    *     valor: texto nuevo.
    */
   function cambiarTexto(posicion: number, valor: string) {
-    const listaNueva = [...lista];
-    listaNueva[posicion] = valor;
-    guardar(listaNueva);
+    const listaNew = [...lista];
+    listaNew[posicion] = valor;
+    guardar(listaNew);
   }
 
   /**
@@ -414,9 +414,9 @@ function ListaTextos({ lista, placeholder, textoBoton, guardar }: ListaTextosPro
    *     posicion: posición del texto en la lista.
    */
   function borrarTexto(posicion: number) {
-    const listaNueva = [...lista];
-    listaNueva.splice(posicion, 1);
-    guardar(listaNueva);
+    const listaNew = [...lista];
+    listaNew.splice(posicion, 1);
+    guardar(listaNew);
   }
 
   // Se crea una fila por cada texto

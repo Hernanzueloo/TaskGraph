@@ -4,7 +4,7 @@
 
 import { useReactFlow } from '@xyflow/react';
 import type { ReactElement } from 'react';
-import { nodoDeEntrada } from './BotConfig.ts';
+import { entryNode } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
 import type { CustomNode } from './Nodes.tsx';
 import './RightPanel.css';
@@ -37,8 +37,8 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
    *     cambios: campos que cambian con su nuevo valor.
    */
   function cambiarConfig(cambios: Partial<BotConfig>) {
-    const configNueva = { ...config, ...cambios };
-    setConfig(configNueva);
+    const configNew = { ...config, ...cambios };
+    setConfig(configNew);
   }
 
   /**
@@ -79,12 +79,12 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
   /**
    * Añade un campo vacío al final de la lista de campos del estado.
    */
-  function nuevoCampo() {
+  function newCampo() {
     const campos = [...config.stateFields, ''];
     cambiarConfig({ stateFields: campos });
   }
 
-  const idEntrada = nodoDeEntrada(config, nodos);
+  const idEntrada = entryNode(config, nodos);
 
   const opcionesEntrada: ReactElement[] = [];
   for (const nodo of nodos) {
@@ -186,14 +186,14 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
       <label className="right-panel-check">
         <input
           type="checkbox"
-          checked={config.summarization}
-          onChange={(evento) => cambiarConfig({ summarization: evento.target.checked })}
+          checked={config.summarizeEnabled}
+          onChange={(evento) => cambiarConfig({ summarizeEnabled: evento.target.checked })}
         />
         Resumir los mensajes antiguos
       </label>
 
       {/* threshold y keep (sólo se muestran si los resúmenes están activados) */}
-      {config.summarization && (
+      {config.summarizeEnabled && (
         <>
           <label className="right-panel-campo">
             Número de mensajes a partir del cual se resume
@@ -243,8 +243,6 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
 
       {filasCampos}
 
-      <button className="right-panel-boton" onClick={nuevoCampo}>Añadir campo</button>
-      {/* TODO sección para herramientas */}
-    </div>
+      <button className="right-panel-boton" onClick={newCampo}>Añadir campo</button>    </div>
   );
 }

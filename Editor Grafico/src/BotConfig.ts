@@ -10,28 +10,27 @@ import type { CustomNode } from './Nodes.tsx';
 
 export type BotConfig = {
   name: string;             // Nombre del bot
-  welcomeMessage: string;   // welcome_message de bot.chat
+  welcomeMessage: string;   // Mensaje de introducción en el modo consola
 
   // TaskBotBuilder(model, provider, temperature)
   model: string;            // Nombre del modelo del LLM
-  provider: string;         // Proveedor del LLM (soportados groq, openai y anthropic)
+  provider: string;         // Nombre del proveedor (soportados groq, openai, anthropic)
   temperature: number;      // Creatividad del LLM
 
   // entryNode
-  entryNode: string;        // id del nodo de entrada
+  entryNode: string;        // id del nodo al que se redirigen los mensajes del usuario
 
   // with_summarization(threshold, keep)
-  summarization: boolean;   // True si y sólo si están activados los resúmenes
+  summarizeEnabled: boolean; // True si y sólo si los resúmenes están activados
   threshold: number;        // Número de mensajes a partir del cual se empieza a resumir
-  keep: number;             // Número de mensajes que se mantienen en memoria tras resumir
+  keep: number;             // Número de mensajes que se mantienen en memoria tras resumir (si es mayor o igual que threshold no se resumirá)
 
   // with_sqlite_memory(db_path)
   sqliteMemory: boolean;    // True si y sólo si se activa la persistencia en disco
   dbPath: string;           // PATH al archivo donde se guardará la memoria
 
   // with_state(*fields)
-  stateFields: string[];    // Nombres de los campos extra del estado
-  // TODO meter y definir herramientas
+  stateFields: string[];    // Campos extra para añadir a la memoria (aparte de messages y summary)
 };
 
 // ------------------------------------------------------
@@ -39,7 +38,7 @@ export type BotConfig = {
 // ------------------------------------------------------
 
 // Se usan los mismos valores por defecto que en la librería
-export const configInicial: BotConfig = {
+export const configInic: BotConfig = {
   name: 'chatbot',
   welcomeMessage: 'Chatbot conectado.\n',
 
@@ -49,7 +48,7 @@ export const configInicial: BotConfig = {
 
   entryNode: '',
 
-  summarization: false,
+  summarizeEnabled: false,
   threshold: 6,
   keep: 4,
 
@@ -73,9 +72,9 @@ export const configInicial: BotConfig = {
  * Returns:
  *     string: id del nodo de entrada.
  */
-export function nodoDeEntrada(config: BotConfig, nodos: CustomNode[]): string {
-  const entradaUser = nodos.some((nodo) => nodo.id === config.entryNode);
-  if (entradaUser) {
+export function entryNode(config: BotConfig, nodos: CustomNode[]): string {
+  const entryUser = nodos.some((nodo) => nodo.id === config.entryNode);
+  if (entryUser) {
     return config.entryNode;
   }
 
@@ -99,7 +98,7 @@ export function nodoDeEntrada(config: BotConfig, nodos: CustomNode[]): string {
  * Returns:
  *     string[]: campos que se pueden elegir.
  */
-export function camposElegibles(camposEstado: string[]): string[] {
+export function camposValid(camposEstado: string[]): string[] {
   const campos: string[] = [];
   for (const campo of camposEstado) {
     if (!campo || campos.includes(campo)) {

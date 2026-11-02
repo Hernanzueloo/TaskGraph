@@ -7,14 +7,14 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App.tsx';
 
-const elementoRaiz = document.getElementById('root');
+const root = document.getElementById('root');
 
-if (!elementoRaiz) {
+if (!root) {
   throw new Error("index.html no tiene root.");
 }
 
 // StrictMode ejecuta los componentes dos veces mientras se desarrolla, para detectar errores
-createRoot(elementoRaiz).render(
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,
