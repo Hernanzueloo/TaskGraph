@@ -7,7 +7,7 @@ import { camposElegibles, nodoDeEntrada } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
 import type { CustomNode } from './Nodes.tsx';
 
-// TODO generar el código de las herramientas, las bases de conocimiento, las tools, knowledge, los nodos de intención y subchatbot
+// TODO generar el código de las herramientas, las bases de conocimiento, las tools, knowledge y los nodos de intención
 
 /**
  * Genera el código Python que construye el bot con la librería.
@@ -30,6 +30,15 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
   codigoBot.push('"""');
   codigoBot.push('');
   codigoBot.push('from src import TaskBotBuilder');
+
+  // Imports de los subchatbots
+  const importSubchatbot: string[] = [];
+  for (const nodo of nodos) {
+    if (nodo.type === 'bot' && !importSubchatbot.includes(nodo.data.bot)) {
+      codigoBot.push(`from ${nodo.data.bot} import bot as bot_${nodo.data.bot}`);
+      importSubchatbot.push(nodo.data.bot);
+    }
+  }
   codigoBot.push('');
 
   // Funciones de los nodos de acción
@@ -133,6 +142,35 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
       if (resets) {
         codigoBot.push(`        resets={${resets}},`);
       }
+
+      const arista = aristas.find((arista) => arista.source === nodo.id);
+      if (arista) {
+        codigoBot.push(`        goto=${JSON.stringify(nodoIdName[arista.target])},`);
+      }
+
+      let clearIntent = '';
+      for (const id of nodo.data.clearIntent) {
+        if (clearIntent) {
+          clearIntent += ', ';
+        }
+        clearIntent += JSON.stringify(nodoIdName[id]);
+      }
+      if (clearIntent) {
+        codigoBot.push(`        clear_intent=[${clearIntent}],`);
+      }
+
+      if (nodo.id === idEntrada) {
+        codigoBot.push('        entry=True,');
+      }
+
+      codigoBot.push('    )');
+    }
+
+    // add_bot_node(name, bot, goto, clear_intent, entry)
+    if (nodo.type === 'bot') {
+      codigoBot.push('    .add_bot_node(');
+      codigoBot.push(`        name=${JSON.stringify(nodo.data.name)},`);
+      codigoBot.push(`        bot=bot_${nodo.data.bot},`);
 
       const arista = aristas.find((arista) => arista.source === nodo.id);
       if (arista) {
