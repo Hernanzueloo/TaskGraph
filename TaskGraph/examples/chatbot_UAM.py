@@ -581,9 +581,3 @@ bot = (
 if __name__ == "__main__":
     bot.draw("chatbot_UAM_graph.png")   # Hacemos el diagrama de la estructura del sistema
     bot.chat(console=True, thread_id="cliente_001", welcome_message="¡Bienvenido al asistente virtual de la UAM! ¿En qué puedo ayudarte?", show_names=True)
-
-# TODO NOTAS para el editor gráfico:
-"""
-Es buena idea usar react para la web y react flow para el diagrama.
-Carcaterísiticas: drag and drop para construir los bots, dar a un botón para generar el código y posiblemente desplegar el bot online.
-"""

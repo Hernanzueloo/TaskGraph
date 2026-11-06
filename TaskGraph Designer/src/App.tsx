@@ -7,7 +7,6 @@
  * Aquí se guarda todo el estado del editor (nodos, aristas, configuración del bot, herramientas y bases de conocimiento).
  */
 
-// TODO pensar manera de hablar con el chatbot en la web
 import { useState, useCallback } from 'react';
 import type { DragEvent, ReactElement } from 'react';
 import { ReactFlow, ReactFlowProvider, Controls, Panel, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
