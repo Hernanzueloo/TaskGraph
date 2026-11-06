@@ -1,4 +1,4 @@
-# Libreria
+# TaskGraph
 
 Librería para construir **chatbots orientados a tareas** siguiendo el patrón Factory. Está construida sobre [LangGraph](https://langchain-ai.github.io/langgraph/) y cuenta con LLM + herramientas + estado propio + memoria con resumen automático + persistencia.
 
@@ -81,12 +81,12 @@ Si lo prefieres, puedes pasar la API KEY del LLM explícitamente: `TaskBotBuilde
  
 ### Importar la librería
 
-Todos los scripts que usen la librería y estén fuera de `Libreria/src` tienen que añadir `Libreria` al `sys.path` (como se hace en los ejemplos):
+Todos los scripts que usen la librería y estén fuera de `TaskGraph/src` tienen que añadir `TaskGraph` al `sys.path` (como se hace en los ejemplos):
 
 ```python
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # Añade la carpeta Libreria
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # Añade la carpeta TaskGraph
 
 from src import TaskBotBuilder, KnowledgeBase, get_embeddings_model, tool, tool_save, tool_set, tool_sql, tool_search, tool_custom
 ```
@@ -95,7 +95,7 @@ from src import TaskBotBuilder, KnowledgeBase, get_embeddings_model, tool, tool_
 
 ## Primer chatbot
 
-El código inferior crea un chatbot completo. Esta compuesto por un nodo con su prompt y sus herramientas, resumen automático de la conversación y persistencia en disco (es la versión recortada del bot definido en `Libreria/examples/chatbot_restaurante_Libreria.py`.
+El código inferior crea un chatbot completo. Esta compuesto por un nodo con su prompt y sus herramientas, resumen automático de la conversación y persistencia en disco (es la versión recortada del bot definido en `TaskGraph/examples/chatbot_restaurante_TaskGraph.py`.
 
 ```python
 from src import TaskBotBuilder, tool
@@ -649,9 +649,9 @@ Métodos (se pueden encadenan):
 | Archivo | Contenido |
 |---|---|
 | `crear_restaurante_DB.py` | Crea `restaurante.db` con datos de ejemplo, la base de datos sobre la que trabaja el chatbot del restaurante. |
-| `chatbot_restaurante_Libreria.py` | Chatbot de reservas con tres herramientas que usan SQLite (dos `tool_sql` y una `tool_custom`), búsqueda en internet con `tool_search` y resumen automático de la conversación. Equivale al definido en `chatbot_restaurante.py` (versión sin librería), con la búsqueda en internet añadida. |
-| `pizza-shop_Libreria.py` | Chatbot que va completando un pedido paso a paso, con un nodo de acción final. Equivale al de `Recreaciones Taskyto/pizza-shop.py`. |
-| `photography_Libreria.py` | Chatbot con varios flujos, un nodo de intención de entrada (`add_intent_node`) y un nodo que responde con RAG. Equivale al de `Recreaciones Taskyto/photography.py`. |
+| `chatbot_restaurante_TaskGraph.py` | Chatbot de reservas con tres herramientas que usan SQLite (dos `tool_sql` y una `tool_custom`), búsqueda en internet con `tool_search` y resumen automático de la conversación. Equivale al definido en `chatbot_restaurante.py` (versión sin librería), con la búsqueda en internet añadida. |
+| `pizza-shop_TaskGraph.py` | Chatbot que va completando un pedido paso a paso, con un nodo de acción final. Equivale al de `Recreaciones Taskyto/pizza-shop.py`. |
+| `photography_TaskGraph.py` | Chatbot con varios flujos, un nodo de intención de entrada (`add_intent_node`) y un nodo que responde con RAG. Equivale al de `Recreaciones Taskyto/photography.py`. |
 | `photography_FAQs.txt` | Las FAQs sobre las que responde ese chatbot, una por párrafo. Es el archivo que carga su `KnowledgeBase`. |
 | `chatbot_UAM.py` | Asistente de la UAM, el ejemplo más completo: un nodo de intención de entrada que reparte entre tres nodos chatbot (dos de ellos con RAG sobre bases de conocimiento distintas y uno con búsqueda en internet) y un nodo subchatbot (`add_bot_node`) con el flujo de reserva de salas de estudio, que tiene su propio estado, dos nodos chatbot (recogida de datos y confirmación) y un nodo de acción que hace la reserva. |
 | `crear_BD_biblioteca_UAM_DB.py` | Crea `UAM_biblioteca.db` con los alumnos, las salas de estudio y las reservas sobre las que trabaja el asistente de la UAM. |
@@ -659,12 +659,12 @@ Métodos (se pueden encadenan):
 | `UAM_notas_corte.txt` | Notas de corte de todas las titulaciones de la UAM del último curso. Es la otra `KnowledgeBase`. |
 | `monitor.py` | Visualiza el contenido de una base de datos SQLite en tiempo real (se refresca cada 3 segundos). Se le pasa el archivo por parámetro. |
 
-Todos los ejemplos usan OpenAI (`OPENAI_API_KEY`). Además, `chatbot_restaurante_Libreria.py` y `chatbot_UAM.py` buscan en internet (`TAVILY_API_KEY`), y `photography_Libreria.py` y `chatbot_UAM.py` calculan los embeddings con Hugging Face (`HUGGINGFACEHUB_API_TOKEN` y `langchain-huggingface`).
+Todos los ejemplos usan OpenAI (`OPENAI_API_KEY`). Además, `chatbot_restaurante_TaskGraph.py` y `chatbot_UAM.py` buscan en internet (`TAVILY_API_KEY`), y `photography_TaskGraph.py` y `chatbot_UAM.py` calculan los embeddings con Hugging Face (`HUGGINGFACEHUB_API_TOKEN` y `langchain-huggingface`).
 
 Para visualizar la base de datos mientras el bot trabaja, se puede ejecutar lo siguiente en otra terminal:
 
 ```bash
-cd Libreria/examples
+cd TaskGraph/examples
 python monitor.py restaurante.db
 ```
 

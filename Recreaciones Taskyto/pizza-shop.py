@@ -1,6 +1,6 @@
 """
 Se busca crear un chatbot con una estructura y propósito igual a la del definido en pizza-shop de Taskyto.
-En este casa se usa LangGraph con la intención de adaptarlo posteriormente a la Libreria personalizada.
+En este casa se usa LangGraph con la intención de adaptarlo posteriormente a la librería TaskGraph.
 """
 
 import sqlite3

@@ -1,5 +1,5 @@
 """
-Este archivo sirve para hacer que la carpeta src sea un archivo importable y es el punto de entrada público de taskbot como librería.
+Este archivo sirve para hacer que la carpeta src sea un archivo importable y es el punto de entrada público de TaskGraph como librería.
 """
 
 # Importación de las clases desde los archivos donde están definidas

@@ -1,5 +1,5 @@
 """
-Vuelve a exportar el decorador @tool de LangGraph para que el usuario lo pueda importar desde esta libreria personalizada
+Vuelve a exportar el decorador @tool de LangGraph para que el usuario lo pueda importar desde TaskGraph
 en lugar de tener que usar el de LangGraph (se puede hacer "from src import tool").
 
 También define tool_save y tool_set que son tools para escribir en el estado del chatbot, tool_sql que es una tool para ejecutar un comando SQL en una base de datos SQLite, tool_search que es una tool para buscar información en internet con Tavily y tool_custom que permite al usuario definir una tool personalizada.

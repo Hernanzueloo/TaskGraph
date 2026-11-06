@@ -1,11 +1,11 @@
 """
 Construye un chatbot virtualmente igual al definido en photography.py.
-la intención es demostrar que la librería taskbot también permite definir agentes de varios nodos de una manera mucho más sencilla y compacta (usa RAG).
+la intención es demostrar que la librería TaskGraph también permite definir agentes de varios nodos de una manera mucho más sencilla y compacta (usa RAG).
 """
 
 import sys
 from pathlib import Path
-# Añadimos a los PATHs del sistema la carpeta Libreria para poder importar la clases y funciones necesarias
+# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src import KnowledgeBase, TaskBotBuilder, get_embeddings_model, tool_save
@@ -223,7 +223,7 @@ bot = (
 )
 
 if __name__ == "__main__":
-    bot.draw("photography_Libreria_graph.png") # Descomentar para generar el diagrama de la estructura del sistema
+    bot.draw("photography_TaskGraph_graph.png") # Descomentar para generar el diagrama de la estructura del sistema
     bot.chat(
         console=True,
         thread_id="cliente_sesion_001",

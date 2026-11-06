@@ -1,13 +1,13 @@
 """
 Construye un chatbot virtualmente igual al definido en chatbot_restaurante.py.
-la intención es demostrar que la librería taskbot permite definir agentes simples de una manera mucho más sencilla y compacta.
+la intención es demostrar que la librería TaskGraph permite definir agentes simples de una manera mucho más sencilla y compacta.
 Además, se le ha añadido tool_search para buscar información en internet.
 """
 
 import sqlite3
 import sys
 from pathlib import Path
-# Añadimos a los PATHs del sistema la carpeta Libreria para poder importar la clases y funciones necesarias
+# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src import TaskBotBuilder, tool_custom, tool_sql, tool_search
@@ -173,5 +173,5 @@ bot = (
 )
 
 if __name__ == "__main__":
-    bot.draw("chatbot_restaurante_Libreria_graph.png")   # Hacemos el diagrama de la estructura del sistema
+    bot.draw("chatbot_restaurante_TaskGraph_graph.png")   # Hacemos el diagrama de la estructura del sistema
     bot.chat(console=True, thread_id="cliente_sesion_001")

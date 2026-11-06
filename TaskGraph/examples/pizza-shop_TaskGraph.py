@@ -1,11 +1,11 @@
 """
 Construye un chatbot virtualmente igual al definido en pizza-shop.py.
-la intención es demostrar que la librería taskbot también permite definir agentes de varios nodos de una manera mucho más sencilla y compacta.
+la intención es demostrar que la librería TaskGraph también permite definir agentes de varios nodos de una manera mucho más sencilla y compacta.
 """
 
 import sys
 from pathlib import Path
-# Añadimos a los PATHs del sistema la carpeta Libreria para poder importar la clases y funciones necesarias
+# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src import TaskBotBuilder, tool_save, tool_set
@@ -136,5 +136,5 @@ bot = (
 )
 
 if __name__ == "__main__":
-    bot.draw("pizza-shop_Libreria_graph.png")   # Hacemos el diagrama de la estructura del sistema
+    bot.draw("pizza-shop_TaskGraph_graph.png")   # Hacemos el diagrama de la estructura del sistema
     bot.chat(console=True, thread_id="cliente_sesion_001", welcome_message="Bienvenido a la pizzería. Escribe 'salir' o 'exit' para terminar.\n")

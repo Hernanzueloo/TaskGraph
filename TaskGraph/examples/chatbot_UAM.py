@@ -6,7 +6,7 @@ import sqlite3
 import sys
 from datetime import datetime
 from pathlib import Path
-# Añadimos a los PATHs del sistema la carpeta Libreria para poder importar la clases y funciones necesarias
+# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src import TaskBotBuilder, KnowledgeBase, get_embeddings_model, tool_save, tool_set, tool_custom, tool_sql, tool_search

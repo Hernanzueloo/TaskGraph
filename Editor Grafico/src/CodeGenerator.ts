@@ -172,7 +172,7 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
   // Cabecera del archivo
   codigoBot.push('"""');
   codigoBot.push(`Chatbot ${config.name} generado con el editor gráfico.`);
-  codigoBot.push('Este archivo tiene que estar en la carpeta Libreria para poder importar la librería.');
+  codigoBot.push('Este archivo tiene que estar en la carpeta TaskGraph para poder importar la librería.');
   codigoBot.push('"""');
   codigoBot.push('');
   codigoBot.push('from pathlib import Path');
