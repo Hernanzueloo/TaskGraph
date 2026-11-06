@@ -283,7 +283,7 @@ resumen_reserva = tool_custom(
 # ------------------------------------------------------
 # Bases de conocimiento (RAG)
 # ------------------------------------------------------
-embeddings_model = get_embeddings_model("huggingface")
+embeddings_model = get_embeddings_model("local")
 
 knowledgebase_QandA_general = KnowledgeBase(
     Path("UAM_FAQs.txt"),
