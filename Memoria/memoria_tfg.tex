@@ -1,0 +1,44 @@
+% Esqueleto de memoria de TFG con la clase tfgtfmthesisuam (EPS-UAM).
+% Compilar con pdfLaTeX o XeLaTeX (en Overleaf, el compilador por defecto vale).
+% Las marcas invisibles para la comprobación automática de TFGTool las pone la clase.
+\documentclass[epsbased,copyright,final,printable,extendedindex,firstnumbered,tfg,overleaf]{tfgtfmthesisuam}
+
+\advisor{Juan de Lara Jaramillo}
+\levelin{Ingeniería Informática}
+\title{Título del Trabajo Fin de Grado}
+\author{Alejandro Garcia Hernando}
+\copyrightdate{Junio de 2027} % TODO cambiar esto?
+
+\resumenfile{inicio/resumen}
+\abstractfile{inicio/abstract}
+\keywords{Agente conversacional, Gran Modelo de Lenguaje (LLM por sus siglas en inglés)}
+\palabrasclave{Conversational Agent, Large Language Model (LLM)}
+
+\coverdata
+{
+  Escuela Politécnica Superior \\
+  Universidad Autónoma de Madrid \\
+  C\textbackslash Francisco Tomás y Valiente nº 11
+}
+
+\bibliographyconfig{tfgtfmthesisuam}
+
+\graphicsdir{img}
+\logosdir{img}
+
+\begin{document}
+
+% El cuerpo de la memoria (máximo 40 páginas) va desde aquí hasta las conclusiones
+\chapter{Introducción\label{CAP:INTRO}}{capitulos/introduccion}
+\chapter{Estado del arte\label{CAP:ESTADO}}{capitulos/estado}
+\chapter{Diseño y desarrollo de la Libreria\label{CAP:Libreria}}{capitulos/libreria}
+\chapter{Diseño y desarrollo de la WebApp\label{CAP:WebApp}}{capitulos/webapp}
+\chapter{Pruebas y resultados\label{CAP:PRUEBAS}}{capitulos/pruebas}
+\chapter{Conclusiones y trabajo futuro\label{CAP:CONCLUSIONES}}{capitulos/conclusiones}
+
+% La bibliografía (y el glosario, si lo hay) se incluyen automáticamente aquí
+\appendix
+
+\chapter{Manual de usuario\label{AP:MANUAL}}{apendices/manual}
+
+\end{document}
