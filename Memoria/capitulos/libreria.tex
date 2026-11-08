@@ -183,3 +183,96 @@ turno. Al llegar al siguiente nodo, se vuelve a decidir de la misma forma cómo 
     \draw[-latex] (resumen) |- (fin);
   \end{tikzpicture}
 \end{figure}
+
+Para entender mejor cómo funciona un turno, consideremos el \textit{chatbot} de pedidos definido en el
+Código~\ref{COD:LIB:PIZZA} y supongamos que ya sabe que el cliente quiere una pizza, es decir, que
+\texttt{order} vale \texttt{True}, pero todavía no conoce su tamaño. Si el usuario escribe
+<<quiero una grande>>, el enrutador de entrada empieza en el nodo de entrada \texttt{chatbot}. Como
+\texttt{order} es su único campo en \texttt{required\_fields}, ya está relleno y \texttt{chatbot} tiene un \texttt{goto},
+avanza hasta \texttt{chatbot\_pizza\_size}. Como \texttt{pizza\_size} está definido en sus \texttt{required\_fields} y está vacío, el mensaje
+entra en este nodo. Su LLM detecta que el usuario ha indicado el tamaño y solicita la herramienta
+\texttt{guardar\_pizza\_size}, por lo que el enrutador de salida dirige el flujo a
+\texttt{\_tools\_chatbot\_pizza\_size}, que escribe el valor en el estado y devuelve la ejecución
+al mismo nodo. El LLM vuelve a responder, esta vez sin solicitar herramientas, y como el campo ya
+está relleno, el enrutador de salida salta a \texttt{chatbot\_topping}. El LLM de este nodo
+comprueba que falta el ingrediente y genera un mensaje pidiéndoselo al usuario. Al no solicitar
+ninguna herramienta y seguir vacío \texttt{topping}, el enrutador de salida termina el turno.
+
+Es importante señalar que, aunque varios nodos generen un mensaje durante un turno, el
+método \texttt{chat} solo devuelve el último. Todos los mensajes permanecen en el
+historial, pero el usuario ve únicamente la respuesta final del turno. En el ejemplo
+anterior, recibiría solo la pregunta sobre el ingrediente generada por el LLM de \texttt{chatbot\_topping}.
+
+\section{Ventajas sobre \textit{LangGraph}}\label{SEC:LIB:VENTAJA}
+
+Aunque \textit{LangGraph} ofrece un control total y una gran flexibilidad, desarrollar con
+él \textit{chatbots} orientados a tareas suele requerir una gran cantidad de código
+repetitivo, la definición manual de las aristas entre nodos, una gestión compleja del
+estado y conocimientos avanzados para el desarrollo de herramientas. \textit{TaskGraph}
+abstrae gran parte de esta complejidad y aporta las siguientes ventajas:
+
+\begin{itemize}
+  \item \textbf{Definición declarativa y compacta}: el agente se define encadenando
+  llamadas al objeto constructor, como muestra el Código~\ref{COD:LIB:PIZZA}. De este modo, no es
+  necesario escribir manualmente la lógica de los nodos, las aristas condicionales y los
+  enrutadores.
+  \item \textbf{Automatización de flujos de recogida de datos}: un nodo puede declarar los
+  campos que necesita, y el flujo no avanza hasta que estén rellenos. Además, el enrutador
+  de entrada puede reanudar la conversación en el primer nodo de la cadena con campos
+  pendientes.
+  \item \textbf{Herramientas predefinidas}: la librería incluye funciones que crean herramientas 
+  comunes y encapsulan la lógica interna de \textit{LangGraph}, además de permitir la creación de herramientas personalizadas.
+  \item \textbf{Gestión sencilla del estado}: tanto los campos del estado como la 
+  persistencia de las conversaciones en \textit{SQLite} se configuran con una sola llamada.
+  Esto se hace mediante \texttt{with\_state} o \texttt{with\_sqlite\_memory} respectivamente.
+  \item \textbf{Funcionalidades avanzadas y de depuración}: incluye resúmenes automáticos
+  cuando el historial supera un umbral, nodos que identifican la intención del usuario
+  para redirigir los mensajes, y Generación Aumentada por Recuperación (RAG por sus
+  siglas en inglés) con modelos de \textit{embeddings} de \textit{OpenAI}, locales o de
+  \textit{Hugging Face}. También ofrece un modo de consola, métodos para analizar el
+  estado del \textit{chatbot} y la visualización de su grafo.
+\end{itemize}
+
+\begin{codefloat}[tb]
+\begin{lstlisting}[style=numbered,language=Python,showstringspaces=false,label=COD:LIB:PIZZA,caption={[Definición de un \textit{chatbot} con \textit{TaskGraph}]Extracto de la definición de un \textit{chatbot} de pedidos de pizza con \textit{TaskGraph}. Se han abreviado los \textit{prompts} y omitido las herramientas. Tampoco se han añadido las definiciones de los nodos \texttt{chatbot\_topping} y \texttt{chatbot\_drink}.}]
+bot = (
+    TaskBotBuilder(model="gpt-4o-mini", provider="openai")
+    .with_state("order", "pizza_size", "topping", "drink")
+    .add_chatbot_node(
+        "chatbot",
+        prompt="Eres un chatbot de una pizzería...",
+        tools=[iniciar_pedido],
+        required_fields=["order"],
+        goto="chatbot_pizza_size",
+        parallel_tool_calls=False,
+        entry=True,
+    )
+    .add_chatbot_node(
+        "chatbot_pizza_size",
+        prompt="Eres el encargado de averiguar el tamaño de pizza...",
+        tools=[guardar_pizza_size],
+        required_fields=["pizza_size"],
+        goto="chatbot_topping",
+        parallel_tool_calls=False,
+    )
+    # chatbot_topping y chatbot_drink siguen el mismo esquema que chatbot_pizza_size
+    .add_action_node(
+        "place_order",
+        action=mensaje_place_order,
+        resets={"order": False, "pizza_size": None, "topping": None, "drink": None},
+    )
+    .with_sqlite_memory("pizza_shop_memory.sqlite")
+    .build()
+)
+\end{lstlisting}
+\end{codefloat}
+
+La versión de este mismo \textit{chatbot} escrita directamente con \textit{LangGraph}
+requiere definir una clase para el estado, una función por cada herramienta, nodo y
+enrutador, un \texttt{ToolNode} por cada nodo con herramientas, además de declarar
+manualmente todos los nodos y aristas. En el Capítulo~\ref{CAP:PRUEBAS} compararemos ambas
+versiones de forma cuantitativa.
+
+Esta abstracción sacrifica parte de la flexibilidad de \textit{LangGraph}, ya que está
+pensada específicamente para agentes conversacionales orientados a tareas. A cambio, se
+prioriza la velocidad de desarrollo, la facilidad de uso y la brevedad del código.
