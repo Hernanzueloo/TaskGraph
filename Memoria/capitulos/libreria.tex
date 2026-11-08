@@ -276,3 +276,114 @@ versiones de forma cuantitativa.
 Esta abstracción sacrifica parte de la flexibilidad de \textit{LangGraph}, ya que está
 pensada específicamente para agentes conversacionales orientados a tareas. A cambio, se
 prioriza la velocidad de desarrollo, la facilidad de uso y la brevedad del código.
+
+\section{Desarrollo}\label{SEC:LIB:DESARROLLO}
+
+En esta sección describimos cómo identificamos las funcionalidades que debía ofrecer la librería
+y cómo implementamos sus componentes principales.
+
+\subsection{De agentes de \textit{LangGraph} a la Librería}\label{SEC:LIB:PROCESO}
+
+Para decidir qué funciones debía ofrecer la librería, se construyeron primero agentes
+completos y se analizó qué partes de su diseño se repetían y podían reutilizarse. El primer agente
+que desarrollamos se encargaba de hacer reservas para un restaurante, fue escrito con \textit{LangGraph}, tenía
+acceso a una base de datos \textit{SQLite}, resumen de la conversación y persistencia. A
+partir de él se creó una primera versión de la librería.
+
+A continuación, se tomaron como referencia los \textit{chatbots} de una pizzería y de una
+tienda de fotografía de \textit{Taskyto}, un proyecto similar de Juan de Lara, tutor de
+este trabajo. Ambos se recrearon directamente con \textit{LangGraph} y después con
+\textit{TaskGraph}. Gracias a estas recreaciones, se pudieron ver los elementos repetidos en los 
+agentes: herramientas que modifican el estado, enrutadores con la misma estructura para cada
+paso de la recogida de datos y un \texttt{ToolNode} por cada nodo que usa herramientas. Tras identificar
+estos patrones, se añadieron estos elementos a \textit{TaskGraph}: herramientas predefinidas,
+\texttt{required\_fields}, \texttt{goto} y generación automática del grafo. La librería se completó con nuevas funcionalidades, como los nodos de intención, el RAG y
+los subchatbots. 
+
+El ejemplo más completo es un asistente de la Universidad Autónoma de Madrid. Su nodo de entrada es
+un nodo de intención que reparte los mensajes entre un nodo de preguntas generales con RAG
+y búsqueda en internet, un nodo de notas de corte que también cuenta con RAG, y un subchatbot que
+recoge los datos para reservar una sala de estudio y consulta su disponibilidad en una base
+de datos \textit{SQLite}. Los mensajes que no encajan en ninguna intención llegan a un nodo
+por defecto, y la intención de reservar se mantiene entre turnos hasta completar el proceso.
+
+\subsection{Estado, Resumen y Persistencia}\label{SEC:LIB:ESTADO}
+
+La función \texttt{build\_state\_schema} construye el esquema del estado, un
+\texttt{TypedDict} generado dinámicamente. Además de los campos declarados con
+\texttt{with\_state}, el estado contiene dos campos: \texttt{messages}, que
+almacena el historial y acumula los mensajes mediante el reductor
+\texttt{add\_messages} de \textit{LangGraph}, y \texttt{summary}, que guarda el resumen de
+la conversación. Por último, cada nodo de intención añade sus campos privados:
+\texttt{\_intencion\_\textless{}nodo\textgreater{}}, que contiene la intención detectada en el último
+mensaje, y si define intenciones \textit{sticky} \texttt{\_proceso\_\textless{}nodo\textgreater{}},
+que almacena el nombre el proceso en curso. Para evitar conflictos con estos campos, los nombres
+internos (como \texttt{messages} o \texttt{summary}) y los que
+comienzan por un guion bajo no pueden declararse con \texttt{with\_state}.
+
+El resumen automático se activa con \texttt{with\_summarization(threshold, keep)}. Cuando
+un turno termina con más de \texttt{threshold} mensajes en memoria, el nodo
+\texttt{\_summarize} envía al LLM los mensajes más antiguos junto con el resumen previo para que los sintetice,
+y guarda el resultado en \texttt{summary}. Después, elimina del historial los mensajes
+resumidos conservando los \texttt{keep} últimos. Dicho resumen se añade al \textit{prompt} 
+de los nodos \textit{chatbot} en los turnos siguientes, en lugar de añadir la conversación
+completa, lo que reduce el número de \textit{tokens} enviados al modelo.
+
+En cuanto a la persistencia, la librería utiliza por defecto un \texttt{MemorySaver}, que
+mantiene las conversaciones en memoria. Si se usa \texttt{with\_sqlite\_memory}, se sustituye
+por un \texttt{SqliteSaver}, que las recupera aunque se reinicie el programa. Cada
+conversación se identifica mediante un \texttt{thread\_id}, por lo que dos identificadores
+distintos tienen historial, resumen y campos propios.
+
+\subsection{Tipos de Nodo}\label{SEC:LIB:NODOS}
+
+La librería ofrece cuatro tipos de nodo, cada uno de ellos con su propia función factoría.
+Los que generan mensajes guardan el nombre del nodo en los metadatos de la respuesta, lo que
+permite identificar después qué nodo ha respondido.
+
+\textbf{Nodo \textit{chatbot}:} basado en un LLM. En cada
+ejecución, construye un mensaje de sistema con su \textit{prompt}, los documentos
+recuperados de su base de conocimiento (si la tiene) y el resumen acumulado (si lo tiene), y lo envía al
+modelo junto con el historial de mensajes. Si el nodo tiene herramientas, se vinculan al modelo con \texttt{bind\_tools}
+y el nodo interno \texttt{\_tools\_\textless{}nodo\textgreater{}} devuelve la ejecución al nodo
+original, de forma que el LLM pueda interpretar los resultados. El parámetro \texttt{sets}
+asigna valores al estado cada vez que se ejecuta el nodo. El parámetro
+\texttt{parallel\_tool\_calls=False} impide solicitar varias herramientas en un mismo
+mensaje, ya que \textit{LangGraph} lanza un error si dos herramientas escriben a la vez en
+el mismo campo.
+
+\textbf{Nodo de acción:} ejecuta una función proporcionada por el desarrollador, no usa un LLM. La
+función recibe el estado y devuelve el texto de respuesta. Si este está vacío, no se añade
+ningún mensaje. El parámetro \texttt{resets} modifica campos del estado al salir del nodo,
+lo que permite, por ejemplo, reiniciar los datos de un pedido para hacer otro en la
+misma conversación.
+
+\textbf{Nodo de intención:} clasifica el último mensaje del usuario. Las categorías
+disponibles son las intenciones declaradas y la categoría interna \texttt{\_default}, para
+los mensajes que no encajan en ninguna. Para garantizar que el resultado sea válido, el LLM
+no responde con texto libre, sino con una salida estructurada definida mediante \texttt{with\_structured\_output}.
+Así se evita tener que interpretar el texto generado y que el modelo invente
+categorías inexistentes. Como contexto, el LLM recibe los cuatro últimos mensajes de
+la conversación y, si existe, el proceso en curso.
+
+En un nodo de intención se pueden definir intenciones \textit{sticky}, que permiten
+mantener un proceso a lo largo de varios mensajes. Cuando se detecta una de ellas, se guarda en el campo
+\texttt{\_proceso\_\textless{}nodo\textgreater{}}, desde ese momento los mensajes
+clasificados como \texttt{\_default} continúan ese proceso. Por ejemplo, si se ha detectado
+previamente la intención de hacer una reserva (y ha sido declarada como \textit{sticky}), una respuesta
+como <<sí, confirmo>> se dirige a la reserva en curso aunque por sí misma no exprese una intención.
+Si posteriormente se identifica un mensaje del usuario con otra intención que no es \textit{sticky},
+se atiende sin perder el proceso, lo que permite interrumpir una tarea y
+retomarla después. El proceso finaliza cuando el LLM utiliza la categoría interna
+\texttt{\_salir} (reservada para los mensajes en los que el usuario pide abandonar
+explícitamente lo que estaba haciendo), cuando se detecta otra intención \textit{sticky}
+o cuando la ejecución pasa por un nodo que incluya el nodo de intención en su parámetro
+\texttt{clear\_intent}. Si la llamada al LLM falla, el mensaje se trata como \texttt{\_default}.
+
+\textbf{Nodo subchatbot:} utiliza un \texttt{TaskBot} ya construido como un nodo de otro
+\textit{chatbot}. Se ha implementado mediante la invocación del \textit{chatbot} interno con el último mensaje del usuario y el mismo
+\texttt{thread\_id}, y se añade su respuesta a la conversación del principal. De este modo,
+cada \textit{chatbot} mantiene su estado aislado y el flujo interno puede reutilizarse, e
+incluso utilizar otro modelo de lenguaje. Esto mantiene ambos \textit{chatbots} aislados, impidiendo que puedan
+acceder a los campos del otro. Al compartir el identificador de conversación, es importante que usen
+archivos de persistencia distintos.
