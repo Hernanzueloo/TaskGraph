@@ -100,8 +100,7 @@ class TaskBotBuilder:
         self._summarize_enabled = False                         # Por defecto no se resumen mensajes.
         self._summarize_threshold = 6                           # Por defecto se empieza a resumir a partir de 6 (si sea activan los resúmenes).
         self._summarize_keep = 4                                # Por defecto cada vez que se resumese mantiene 4 mensajes en memoria (si sea activan los resúmenes).
-        self._checkpointer = MemorySaver()                      # Por defecto no hay persistencia en disco.
-        self._connection: Optional[sqlite3.Connection] = None   # Conexión con la bd donde se guarda la memoria.
+        self._sqlite_path: Optional[str] = None                 # PATH de la bd donde se guarda la memoria.
 
     # ------------------------------------------------------
     # Configuración de la memoria
@@ -161,8 +160,7 @@ class TaskBotBuilder:
         Args:
             db_path: PATH al archivo donde se guardará la memoria.
         """
-        self._connection = sqlite3.connect(db_path, check_same_thread=False)
-        self._checkpointer = SqliteSaver(self._connection)
+        self._sqlite_path = db_path
         return self
 
     # ------------------------------------------------------
@@ -344,9 +342,17 @@ class TaskBotBuilder:
         self._add_edges(graph_builder)
         self._add_entry_router(graph_builder)
 
+        # Hacemos la conexión para la persistencia
+        if self._sqlite_path is not None:
+            connection = sqlite3.connect(self._sqlite_path, check_same_thread=False)
+            checkpointer = SqliteSaver(connection)
+        else:
+            connection = None
+            checkpointer = MemorySaver()
+
         # Compilamos el grafo añadiendo el gestor de persistencia y lo devolvemos en un objeto TaskBot
-        compiled = graph_builder.compile(checkpointer=self._checkpointer)
-        return TaskBot(compiled, connection=self._connection)
+        compiled = graph_builder.compile(checkpointer=checkpointer)
+        return TaskBot(compiled, connection=connection)
 
     # ------------------------------------------------------
     # Funciones auxiliares

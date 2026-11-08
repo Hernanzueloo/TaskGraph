@@ -118,14 +118,6 @@ class TaskBot:
         except Exception as e:
             print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 
-    def close(self) -> None:
-        """
-        Cierra la conexión con la base de datos de la memoria (útil si se llamó a with_sqlite_memory).
-        """
-        if self._connection is not None:
-            self._connection.close()
-            self._connection = None
-
     # ------------------------------------------------------------------
     # Definición de los métodos auxiliares a los que llama la función chat.
     # ------------------------------------------------------------------

@@ -597,7 +597,6 @@ Métodos (se pueden encadenan):
 | `summary(thread_id)` | Resumen guardado de la sesión. |
 | `state(thread_id)` | Memoria completa de la sesión (mensajes, resumen y campos extra). |
 | `draw(output_path)` | Crea el diagrama de la estructura del sistema en un PNG. |
-| `close()` | Cierra la conexión con la base de datos de la memoria. |
 
 `chat(...)` tiene dos modos:
 
