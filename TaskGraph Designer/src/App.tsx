@@ -9,7 +9,7 @@
 
 import { useState, useCallback } from 'react';
 import type { DragEvent, ReactElement } from 'react';
-import { ReactFlow, ReactFlowProvider, Controls, Panel, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
+import { ReactFlow, ReactFlowProvider, Controls, Background, Panel, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
 import type { Edge, DefaultEdgeOptions, NodeOrigin, OnNodesChange, OnNodesDelete, OnEdgesChange, OnConnect, XYPosition } from '@xyflow/react';
 import { nodeTypes } from './Nodes.tsx';
 import type { CustomNode, Intent } from './Nodes.tsx';
@@ -616,12 +616,14 @@ function Editor() {
           <Controls />
 
           {/* Botones para guardar, abrir el proyecto y para descargar el código */}
-          <Panel position="top-right">
+          <Panel position="top-right" className="barra-botones">
             <button onClick={guardarProyecto}>Guardar proyecto</button>
             <button onClick={abrirProyecto}>Abrir proyecto</button>
             <button onClick={revisarBot}>Revisar bot</button>
-            <button onClick={descargarCodigo}>Generar código</button>
+            <button className="boton-generar-codigo" onClick={descargarCodigo}>Generar código</button>
           </Panel>
+
+          <Background gap={20} />
         </ReactFlow>
       </div>
 

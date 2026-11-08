@@ -14,20 +14,23 @@ INTENT_PREFIX = "_intencion_"           # Prefijo de campo con la intención ide
 PROCESS_PREFIX = "_proceso_"            # Prefijo de campo con la sticky intention guardada de cada intent node
 
 
-def build_state_schema(fields: List[str]):
+def build_state_schema(fields: List[str], with_summary: bool):
     """
-    Función para construir la estructura de memoria del chatbot. messages y summary son campos fijos, y se añaden los campos extra del usuario.
+    Función para construir la estructura de memoria del chatbot. messages es un campo fijo, summary sólo se añade si los resúmenes están activados, y se añaden los campos extra del usuario.
 
     Args:
         fields (List[str]): nombres de los campos extra.
+        with_summary (bool): True si y sólo si los resúmenes están activados (with_summarization).
 
     Returns:
         type: un TypedDict listo para pasárselo a StateGraph.
     """
     fields_dict: Dict[str, Any] = {
         "messages": Annotated[list, add_messages],  # Historial de mensajes (se usa add_messages para que los nuevos mensajes se añadan al final).
-        "summary": str,                             # Resumen de los mensajes (para ahorrar tokens).
     }
+
+    if with_summary:
+        fields_dict["summary"] = str                # Resumen de los mensajes (para ahorrar tokens).
 
     # Añadimos los campos extra
     for name in fields:

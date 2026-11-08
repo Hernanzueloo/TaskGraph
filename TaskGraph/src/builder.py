@@ -335,7 +335,7 @@ class TaskBotBuilder:
                     campos_internos.append(f"{PROCESS_PREFIX}{name}")
 
         # Indicamos que la estructura State es la que usaremos de memoria entre nodos
-        graph_builder = StateGraph(build_state_schema(self._state_fields + campos_internos))
+        graph_builder = StateGraph(build_state_schema(self._state_fields + campos_internos, self._summarize_enabled))
 
         # Añadimos los nodos
         self._add_nodes(graph_builder)

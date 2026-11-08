@@ -6,23 +6,31 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
 .left-panel {
   display: flex;
   flex-direction: column;
-  width: 180px;
-  padding: 10px;
-  border-right: 1px solid #9a9898;
-  background: #ffffff;
+  width: 200px;
+  padding: 14px;
+  border-right: 1px solid var(--color-borde);
+  background: var(--color-panel);
 }
 
 /* Título de cada parte de la barra lateral */
 .left-panel-titulo {
   margin-bottom: 10px;
+  color: var(--color-texto-suave);
+  font-size: 11px;
   font-weight: 600;
-  text-align: center;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 /* Bloques arrastrables */
 .left-panel-bloque {
-  margin-bottom: 20px;
+  margin-bottom: 8px;
   cursor: grab;
+}
+
+/* Contenedor de los bloques de nodos arrastrables */
+.left-panel-bloques {
+  margin-bottom: 12px;
 }
 
 /* Lista de herramientas o bases de conocimiento creadas */
@@ -35,8 +43,11 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
 
 /* Texto cuando la lista está vacía */
 .left-panel-empty {
-  color: #6e6b6b;
-  font-size: 13px;
+  padding: 10px;
+  border: 1px dashed var(--color-borde);
+  border-radius: 6px;
+  color: var(--color-texto-suave);
+  font-size: 12px;
   text-align: center;
 }
 
@@ -46,8 +57,8 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   align-items: center;
   gap: 6px;
   margin-bottom: 4px;
-  padding: 6px 8px;
-  border: 1px solid #e4e1e1;
+  padding: 7px 10px;
+  border: 1px solid var(--color-borde);
   border-radius: 6px;
   font-size: 13px;
   cursor: pointer;
@@ -55,7 +66,7 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
 
 /* Elemento seleccionado */
 .left-panel-elemento-selec {
-  border-color: #514f4f;
+  border-color: var(--color-principal);
   background: #f1f0f0;
 }
 
@@ -64,24 +75,24 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Tipo del elemento */
 .left-panel-elemento-tipo {
+  color: var(--color-texto-suave);
   font-size: 10px;
   text-transform: uppercase;
-  opacity: 0.75;
 }
 
 /* Lista desplegable para elegir el tipo de la herramienta a crear */
 .left-panel-crear-tipo {
   margin-bottom: 6px;
   padding: 6px;
-  font-family: system-ui;
 }
 
 /* Botón para crear una nueva herramienta/base conocimiento */
 .left-panel-crear-boton {
   margin-bottom: 20px;
-  padding: 6px;
 }

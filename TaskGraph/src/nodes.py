@@ -330,6 +330,9 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
 
     def node(state):
         messages = state["messages"]
+        for msg in messages:
+            if hasattr(msg, "content") and isinstance(msg.content, str):
+                msg.content = _clean_text(msg.content)
 
         # Se busca el último mensaje escrito por el usuario
         user_msg = None

@@ -94,37 +94,38 @@ export function LeftPanel({
       <div className="left-panel-titulo">Nodos</div>
 
       {/* Al empezar a arrastrar un bloque se guarda su tipo en 'application/tipoNodo' */}
+      <div className="left-panel-bloques">
+        <div
+          className="nodo nodo-chatbot left-panel-bloque"
+          draggable
+          onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'chatbot')}
+        >
+          Chatbot node
+        </div>
 
-      <div
-        className="nodo nodo-chatbot left-panel-bloque"
-        draggable
-        onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'chatbot')}
-      >
-        Chatbot node
-      </div>
+        <div
+          className="nodo nodo-intent left-panel-bloque"
+          draggable
+          onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'intent')}
+        >
+          Intención
+        </div>
 
-      <div
-        className="nodo nodo-intent left-panel-bloque"
-        draggable
-        onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'intent')}
-      >
-        Intención
-      </div>
+        <div
+          className="nodo nodo-action left-panel-bloque"
+          draggable
+          onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'action')}
+        >
+          Acción
+        </div>
 
-      <div
-        className="nodo nodo-action left-panel-bloque"
-        draggable
-        onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'action')}
-      >
-        Acción
-      </div>
-
-      <div
-        className="nodo nodo-bot left-panel-bloque"
-        draggable
-        onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'bot')}
-      >
-        Subchatbot
+        <div
+          className="nodo nodo-bot left-panel-bloque"
+          draggable
+          onDragStart={(evento) => evento.dataTransfer.setData('application/tipoNodo', 'bot')}
+        >
+          Subchatbot
+        </div>
       </div>
 
       <div className="left-panel-titulo">Herramientas</div>
