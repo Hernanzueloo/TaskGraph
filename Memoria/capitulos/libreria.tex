@@ -432,6 +432,5 @@ Para facilitar la depuración de los \textit{chatbots}, la librería cuenta con 
 La implementación actual presenta varias limitaciones.
 Por un lado, cuando una herramienta completa el último campo requerido, el nodo vuelve a llamar al LLM antes de saltar al \texttt{goto} y esta respuesta nunca se muestra al usuario si un nodo posterior genera otra, en dicho caso sería una llamada innecesaria.
 De forma similar, un nodo con RAG repite la reescritura de la consulta y la búsqueda cada vez que vuelve de una herramienta.
-
 Por otro lado, los documentos se vectorizan de nuevo cada vez que se ejecuta el código, ya que el almacén vectorial no se persiste.
 Por último, todos los nodos (menos los \textit{subchatbot}) basados en un LLM dentro de un \textit{chatbot} comparten el mismo modelo de lenguaje, lo que impide utilizar uno más económico sólo para la clasificación de intenciones. 
