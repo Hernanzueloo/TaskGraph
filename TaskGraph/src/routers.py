@@ -39,7 +39,7 @@ def make_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Callable:
                 return actual
 
             for campo in actual_node.required_fields:
-                if not state.get(campo): # Comprueba si la condición está cumplida
+                if state.get(campo) is None: # Comprueba si la condición está cumplida
                     return actual
 
             actual = actual_node.goto
@@ -76,7 +76,7 @@ def make_flow_router(node: Any, summarize_enabled: bool, threshold: int) -> Call
         requisitos_cumplidos = True
         for campo in getattr(node, "required_fields", []):
             valor_campo = state.get(campo)
-            if not valor_campo: # Comprueba si la condición está cumplida
+            if valor_campo is None: # Comprueba si la condición está cumplida
                 requisitos_cumplidos = False
                 break
 

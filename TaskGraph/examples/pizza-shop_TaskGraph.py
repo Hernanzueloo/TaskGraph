@@ -129,7 +129,7 @@ bot = (
     .add_action_node(
         "place_order",
         action=mensaje_place_order,   # Función definida arriba que construye el mensaje a partir del estado
-        resets={"order": False, "pizza_size": None, "topping": None, "drink": None}, # Campos del estado que se van a resetear al salir del nodo
+        resets={"order": None,"pizza_size": None, "topping": None, "drink": None}, # Campos del estado que se van a resetear al salir del nodo
     )
     .with_sqlite_memory("pizza_shop_memory.sqlite") # Hay persistencia de mensajes basándose en SQLite
     .build()
