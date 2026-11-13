@@ -1,7 +1,74 @@
-\section{Diseño}
+\usetikzlibrary{positioning}
 
-Texto.
+En este capítulo, describimos el diseño y desarrollo de la aplicación web (\textit{WebApp}) de este trabajo, a la que hemos llamado \textit{TaskGraph Designer}.
+Se trata de un editor gráfico que permite diseñar \textit{chatbots} de \textit{TaskGraph} dibujando su grafo y definiendo las propiedades de cada componente, una vez se completa el diseño genera el código \textit{Python} que los construye.
+Mientras que la API de la librería presentada en el Capítulo~\ref{CAP:Libreria} es la forma textual de definir un \textit{chatbot}, el editor gráfico permite hacerlo de forma visual abstrayendo la sintaxis del código.
+Comenzaremos presentando las tecnologías elegidas, la arquitectura de la aplicación y cómo se corresponde cada elemento del editor con la API de la librería.
+Posteriormente, detallaremos las ventajas que tiene frente a escribir el código con la librería.
+Por último, explicaremos su proceso de desarrollo, la implementación de sus componentes principales y sus limitaciones actuales.
 
-\section{Desarrollo}
+\section{Diseño}\label{SEC:WEBAPP:DISENO}
 
-Texto.
+\textit{TaskGraph Designer} permite construir un \textit{chatbot} colocando nodos en un lienzo, conectándolos mediante aristas y añadiendo sus propiedades a través de formularios, incluyendo las herramientas y las bases de conocimiento.
+A partir de dicho diseño, genera un archivo de \textit{Python} que define el \textit{chatbot} usando la clase \texttt{TaskBotBuilder} y que se puede ejecutar como cualquier otro agente de la librería.
+El editor no ejecuta el \textit{chatbot}, sino que emite el código que el desarrollador puede modificar y ejecutar en su propio equipo.
+
+\subsection{Tecnologías}\label{SEC:WEBAPP:TECNOLOGIAS}
+
+La aplicación se ha desarrollado con \textit{React} y \textit{TypeScript}.
+Para el lienzo elegimos \textit{React Flow}, una librería de \textit{React} para construir editores de grafos, porque ya incluye las interacciones básicas (mover nodos, crear aristas, manipular elementos y mover la vista) y evita tener que implementarlas desde cero.
+Como herramienta de desarrollo y empaquetado se utiliza \textit{Vite}, que ha sido particularmente útil durante el desarrollo ya que actualiza la \textit{WebApp} en el navegador al guardar cada cambio, y permite ejecutarla localmente sin un servidor externo.
+
+Una decisión importante del diseño es que toda la aplicación se ejecuta en el navegador, sin hacer uso de un servidor ni de una base de datos.
+La generación del código se hace convirtiendo los datos del proyecto en texto, por lo que no necesita ningún servicio externo.
+Como no se ejecuta el \textit{chatbot}, el editor no necesita un entorno de \textit{Python} con la librería y sus dependencias, ni procesar los documentos de las bases de conocimiento, ni guardar el historial de las conversaciones, ni gestionar las claves API de los proveedores de modelos.
+
+\subsection{Arquitectura y decisiones de diseño}\label{SEC:WEBAPP:ARQUITECTURA}
+
+La Figura~\ref{FIG:WEBAPP:ARQUITECTURA} muestra la arquitectura de la aplicación.
+El editor cuenta con un único estado que los paneles y el lienzo leen y modifican, a partir de él se genera el código del \textit{chatbot} y también permite guardar el proyecto.
+
+\begin{figure}[Arquitectura de \textit{TaskGraph Designer}]{FIG:WEBAPP:ARQUITECTURA}{Arquitectura de \textit{TaskGraph Designer}.}
+  \begin{tikzpicture}[node distance=8mm and 10mm, every node/.style={align=center, font=\footnotesize}]
+    \node[draw] (lienzo) {Lienzo\\(\textit{React Flow})};
+    \node[draw, above=of lienzo] (izq) {Panel izquierdo};
+    \node[draw, below=of lienzo] (der) {Panel derecho};
+    \node[draw, right=of lienzo] (estado) {Estado del editor\\(\texttt{App.tsx})};
+    \node[draw, right=of estado] (gen) {\texttt{CodeGenerator.ts}};
+    \node[draw, right=of gen] (py) {Archivo\\\texttt{.py}};
+    \node[draw, below=of estado] (json) {Proyecto \texttt{.json}};
+    \draw[latex-latex] (izq) -- (estado);
+    \draw[latex-latex] (lienzo) -- (estado);
+    \draw[latex-latex] (der) -- (estado);
+    \draw[-latex] (estado) -- (gen);
+    \draw[-latex] (gen) -- node[above] {genera} (py);
+    \draw[latex-latex] (estado) -- node[right] {guardar y abrir} (json);
+  \end{tikzpicture}
+\end{figure}
+
+En la Figura~\ref{FIG:WEBAPP:EDITOR} se puede ver la interfaz, que divide la pantalla en tres zonas.
+El panel izquierdo permite añadir elementos al \textit{chatbot} (nodos, herramientas y bases de conocimiento), además de contener las listas de herramientas y bases de conocimiento creadas.
+El lienzo muestra el grafo del \textit{chatbot} y los botones para guardar el proyecto, abrir el proyecto, revisar si el \textit{chatbot} es válido y generar su código.
+Por último, el panel derecho muestra las propiedades del elemento seleccionado (nodo, herramienta o base de conocimiento) o la configuración general del \textit{chatbot}.
+
+\begin{figure}[Interfaz de \textit{TaskGraph Designer}]{FIG:WEBAPP:EDITOR}{Interfaz de \textit{TaskGraph Designer}.
+De izquierda a derecha, el panel izquierdo, el lienzo con el grafo y el panel derecho.}
+  \includegraphics[width=\textwidth]{img/Interfaz_TaskGraph_Designer.png}
+\end{figure}
+
+El diseño se basa en las siguientes decisiones, buscando estructurar la lógica de la \textit{WebApp} y hacerla intuitiva:
+
+\begin{itemize}
+  \item \textbf{Estado centralizado}: el componente principal, \texttt{App.tsx}, guarda todos los datos del proyecto. Los paneles y el lienzo los reciben junto con las funciones que los modifican.
+  De este modo, se consigue que la información sea coherente en toda la interfaz y los cambios no se pierdan aunque se cierre el panel en el que se hicieron.
+
+  \item \textbf{Separación entre interfaz y generación}: el módulo de generación de código, \texttt{CodeGenerator.ts}, no depende de ningún componente de la interfaz.
+  Recibe los datos del proyecto y devuelve el código, por lo que puede modificarse la interfaz sin afectar a la generación.
+
+
+  \item \textbf{Identificador para referenciar}: cada elemento del editor gráfico tiene un identificador interno (por ejemplo, \texttt{action\_node\_1}) distinto de su nombre editable.
+  Los nombres sólo se utilizan al generar el código y las referencias entre elementos usan este identificador, por lo que renombrar un elemento no las rompe.
+
+  \item \textbf{Aristas derivadas}: las aristas que salen de los nodos de intención no se guardan en el estado, sino que se obtienen a partir de sus intenciones cada vez que se dibuja el lienzo.
+  Esto permite que el grafo dibujado siempre coincida con la configuración.
+\end{itemize}
