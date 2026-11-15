@@ -72,3 +72,163 @@ El diseño se basa en las siguientes decisiones, buscando estructurar la lógica
   \item \textbf{Aristas derivadas}: las aristas que salen de los nodos de intención no se guardan en el estado, sino que se obtienen a partir de sus intenciones cada vez que se dibuja el lienzo.
   Esto permite que el grafo dibujado siempre coincida con la configuración.
 \end{itemize}
+
+\subsection{Correspondencia con \textit{TaskGraph}}\label{SEC:WEBAPP:CORRESPONDENCIA}
+
+La Tabla~\ref{TB:WEBAPP:MAPA} muestra cómo se traduce cada elemento del editor a la API de \textit{TaskGraph}.
+
+\begin{table}[Correspondencia entre el editor gráfico y \textit{TaskGraph}]{TB:WEBAPP:MAPA}{Código de \textit{TaskGraph} generado a partir de cada elemento del editor.}
+  \small
+  \begin{tabular}{|p{0.3\linewidth}|p{0.6\linewidth}|}
+    \hline
+    \textbf{Editor} & \textbf{\textit{TaskGraph}} \\ \hline
+    Configuración general & Parámetros \texttt{model}, \texttt{provider} y \texttt{temperature} de \texttt{TaskBotBuilder}, y llamadas a \texttt{with\_state}, \texttt{with\_summarization} y \texttt{with\_sqlite\_memory}. \\ \hline
+    Nodo \textit{chatbot}, de intención, de acción o subchatbot & Llamada a \texttt{add\_chatbot\_node}, \texttt{add\_intent\_node}, \texttt{add\_action\_node} o \texttt{add\_bot\_node}, respectivamente. \\ \hline
+    Arista que sale de un nodo \textit{chatbot}, de acción o subchatbot& Parámetro \texttt{goto} del nodo de origen. \\ \hline
+    Intenciones de un nodo de intención & Parámetros \texttt{intents}, \texttt{default} y \texttt{sticky\_intentions}. \\ \hline
+    Nodo de entrada & Parámetro \texttt{entry=True} del nodo. \\ \hline
+    Herramienta & Objeto \texttt{BaseTool} creado con \texttt{tool\_save}, \texttt{tool\_set}, \texttt{tool\_sql}, \texttt{tool\_search} o \texttt{tool\_custom}. \\ \hline
+    Base de conocimiento & Objeto \texttt{KnowledgeBase} creado con el modelo de \textit{embeddings} de \texttt{get\_embeddings\_model}. \\ \hline
+    Mensaje inicial & Parámetro \texttt{welcome\_message} de \texttt{chat} en el modo de consola. \\ \hline
+  \end{tabular}
+\end{table}
+
+Como el parámetro \texttt{goto} de los nodos \textit{chatbot}, de acción o subchatbot contiene un único nodo, cada uno sólo puede tener una arista de salida.
+El editor gráfico lo controla eliminando la arista anterior al conectar una nueva, e impide conectar un nodo consigo mismo.
+Los nodos de intención son una excepción, ya que sus conexiones no se definen manualmente.
+Sus aristas son discontinuas y muestran el nombre de las intenciones que dirigen a los nodos destino.
+Por otro lado, cada tipo de nodo se distingue por un color y el nodo de entrada se marca con un contorno discontinuo.
+
+\section{Ventajas sobre la librería}\label{SEC:WEBAPP:VENTAJA}
+
+Aunque \textit{TaskGraph} reduce mucho el código necesario, para definir un \textit{chatbot} con ella se necesita conocer su API y mantener la coherencia entre los nombres de campos, nodos y herramientas repartidos por el código. A continuación se recogen algunas de las ventajas que aporta \textit{TaskGraph Designer}:
+
+\begin{itemize}
+  \item \textbf{Visualización del flujo de ejecución}: el grafo se ve mientras se diseña, lo que facilita entender el recorrido de los mensajes y detectar errores.
+
+  \item \textbf{Opciones limitadas a elementos existentes}: las listas desplegables y las casillas sólo ofrecen los campos del estado declarados, los nodos del lienzo, las herramientas definidas y bases de conocimiento creadas.
+  Esto evita referenciar componentes inexistentes que con la librería no se detectan hasta construir el \textit{chatbot}.
+
+  \item \textbf{Mantiene la coherencia al modificar}: al borrar un elemento se eliminan las referencias a él, y al renombrarlo se actualizan solas porque usan su identificador interno.
+  Por ejemplo, al borrar un nodo se quita de las intenciones y de los \texttt{clear\_intent} que lo contenían, y al borrar una herramienta se quita de los nodos que la usaban.
+
+  \item \textbf{Validación sin ejecutar código}: el botón <<Revisar bot>> comprueba que la definición sea correcta en el propio navegador, y <<Generar código>> realiza la misma comprobación antes de emitir el código, por lo que solo se genera si no se detecta ningún error.
+
+  \item \textbf{Código generado legible}: los valores por defecto del editor coinciden con los de la librería y se omiten la mayoría de parámetros que no se han configurado, por lo que el resultado es similar al que escribiría un desarrollador.
+\end{itemize}
+
+Esta abstracción no elimina por completo la necesidad de escribir código, ya que los nodos de acción, los validadores de \texttt{tool\_save} y las herramientas personalizadas siguen requiriendo hacerlo con \textit{Python}.
+Como el resultado es código de la librería y no un formato propio, permite que el desarrollador pueda seguir trabajando sobre él sin depender del editor.
+
+\section{Desarrollo}\label{SEC:WEBAPP:DESARROLLO}
+
+En esta sección describimos cómo se desarrolló el editor y cómo implementamos sus componentes principales.
+
+\subsection{Proceso de desarrollo}\label{SEC:WEBAPP:PROCESO}
+
+Se empezó el desarrollo del editor una vez la librería ya tenía todas sus funcionalidades, partiendo de una plantilla de \textit{React} con \textit{Vite}.
+Primero se construyó la interfaz: el lienzo, el panel izquierdo con los bloques arrastrables y el panel derecho con la configuración general. Posteriormente, se añadieron las herramientas, las bases de conocimiento y la edición de cada tipo de nodo.
+Sólo cuando la interfaz podía representar todos los elementos de la librería se implementó la generación de código, empezando por la configuración general y continuando con cada tipo de nodo, las herramientas y las bases de conocimiento.
+Por último, se añadió la validación y se mejoró el aspecto visual de la aplicación.
+Al abrir el editor, el lienzo contiene un \textit{chatbot} sencillo de ejemplo que sirve como punto de partida para el diseño.
+
+\subsection{Tipos de datos y edición del grafo}\label{SEC:WEBAPP:EDICION}
+
+Los cuatro tipos de nodo se construyen a partir de \texttt{Node} de \textit{React Flow} y almacenan su posición, su tipo y los datos propios de su tipo.
+Las herramientas siguen el mismo esquema, con un tipo por cada clase de \textit{tool}.
+Por otro lado, los valores de \textit{Python} que la librería recibe (como \texttt{True}, \texttt{None} o \texttt{"texto"}) se guardan como texto y se copian sin modificar al código generado.
+
+Para añadir un nodo el usuario arrastra al lienzo uno de los bloques del panel izquierdo, que guarda su tipo en los datos de la operación de arrastre.
+Al soltarlo, se convierte la posición del ratón en coordenadas del lienzo y crea un nodo de ese tipo con los valores por defecto (sus propiedades se editan después en el panel derecho).
+En la Figura~\ref{FIG:WEBAPP:PANEL_CHATBOT} se puede ver el panel de un nodo \textit{chatbot} donde se puede cambiar su nombre, escribir su \textit{prompt}, marcar sus herramientas, seleccionar sus \texttt{required\_fields}, modificar las asignaciones de sus \texttt{sets}, elegir su base de conocimiento y añadir los nodos de intención de su \texttt{clear\_intent}.
+
+\begin{figure}[Panel de propiedades de un nodo \textit{chatbot}]{FIG:WEBAPP:PANEL_CHATBOT}{Panel de propiedades de un nodo \textit{chatbot}.}
+  \includegraphics[width=\textwidth]{img/panel_chatbot.png}
+\end{figure}
+
+Los paneles del resto de elementos siguen el mismo esquema, con el nombre del elemento al principio.
+El de un nodo de intención incluye su \textit{prompt} y un bloque por cada intención, con su nombre, su nodo destino y una casilla para marcarla como \textit{sticky}.
+Además, al final se puede seleccionar el nodo por defecto al que se envían los mensajes cuando no se identifica ninguna intención.
+En el de un nodo de acción se escribe el cuerpo de la función y se seleccionan los campos que se modifican al salir.
+En el de un nodo subchatbot se indica el nombre del proyecto del \textit{chatbot} interno.
+Estos tres tipos de nodo también permiten elegir los nodos de intención de su \texttt{clear\_intent}.
+Por último, el panel de una herramienta contiene su nombre, la descripción que recibe el LLM para saber cuándo usarla y los parámetros particulares de cada tipo.
+El de una base de conocimiento permite escribir los documentos en el propio panel o indicar el archivo de texto del que se leen, también elegir el proveedor y el modelo de \textit{embeddings}.
+
+Al guardar un proyecto, el editor descarga un archivo JSON con la información de los nodos, las aristas creadas por el usuario, la configuración general, las herramientas y las bases de conocimiento.
+Al abrirlo, todo el estado del editor se sustituye por su contenido, por lo que el grafo se recupera con la misma disposición.
+
+\subsection{Generación de código}\label{SEC:WEBAPP:GENERACION}
+
+La función \texttt{generarCodigo} construye el código en el siguiente orden.
+En primer lugar, comprueba que el \textit{chatbot} es válido y escribe un comentario con la información relevante.
+Después añade los \texttt{import} de cada subchatbot y de los elementos de la librería (\texttt{TaskBotBuilder}, las funciones que crean las herramientas, \texttt{KnowledgeBase} y \texttt{get\_embeddings\_model}).
+A continuación, define cada herramienta llamando a la función de la librería correspondiente con los parámetros del panel.
+Si la herramienta tiene código propio, como el validador de \texttt{tool\_save} o la función de \texttt{tool\_custom}, ese código se escribe antes como una función de Python.
+Luego crea cada base de conocimiento y define una función \texttt{<nombre>\_action(state)} por cada nodo de acción con el cuerpo escrito en su panel.
+Cuando todo lo anterior está definido, escribe la cadena de llamadas sobre \texttt{TaskBotBuilder}: primero la configuración general, después \texttt{with\_state} con los campos del estado, una llamada por cada nodo del lienzo (con sus herramientas, bases de conocimiento y funciones necesarias), las llamadas opcionales a \texttt{with\_summarization} y \texttt{with\_sqlite\_memory}, y finalmente \texttt{build}.
+Por último, se añade un bloque que inicia la conversación por consola con el mensaje de bienvenida.
+El Código~\ref{COD:WEBAPP:GENERADO} muestra el código generado para un \textit{chatbot} sencillo de dos nodos.
+
+\begin{codefloat}[tb]
+\begin{lstlisting}[style=numbered,language=Python,showstringspaces=false,label=COD:WEBAPP:GENERADO,caption={[Código generado por \textit{TaskGraph Designer}]Código generado por \textit{TaskGraph Designer} de un \textit{chatbot} con un nodo \textit{chatbot} que pide la sala que se quiere reservar y un nodo de acción que confirma la reserva.
+Se han omitido el comentario inicial, los \texttt{import}, la función \texttt{confirmar\_action} y el bloque que inicia la conversación por consola.}]
+guardar_sala = tool_save(
+    field="sala",
+    description="Guarda la sala que quiere reservar el usuario.",
+    name="guardar_sala",
+    tipo=str,
+)
+
+bot = (
+    TaskBotBuilder(
+        model="gpt-4o-mini",
+        provider="openai",
+        temperature=0,
+    )
+    .with_state("sala")
+    .add_chatbot_node(
+        name="pedir_sala",
+        prompt="Pregunta al usuario qué sala quiere reservar.",
+        tools=[guardar_sala],
+        required_fields=["sala"],
+        goto="confirmar",
+        parallel_tool_calls=False,
+        entry=True,
+    )
+    .add_action_node(
+        name="confirmar",
+        action=confirmar_action,
+        resets={"sala": None},
+    )
+    .build()
+)
+\end{lstlisting}
+\end{codefloat}
+
+\subsection{Validación}\label{SEC:WEBAPP:VALIDACION}
+
+Antes de generar el código, el editor comprueba la definición del \textit{chatbot} mediante la función \texttt{validarBot}.
+Si detecta algún error, muestra un mensaje al usuario describiéndolo y no se genera el código.
+
+En primer lugar, comprueba que hay al menos un nodo, que los campos del estado no empiezan por guion bajo ni coinciden con los reservados por la librería (\texttt{messages} y \texttt{summary}) y que el número de mensajes que se mantienen al resumir no es negativo.
+Después revisa que cada nodo tenga un nombre único que no empiece por guion bajo, y se asegura de que tengan los parámetros propios de su tipo.
+También comprueba en los nodos \textit{chatbot}, que los campos de \texttt{required\_fields} y \texttt{sets} estén declarados en el estado, que las asignaciones tengan valor, que los nodos con \texttt{required\_fields} tengan una arista de salida y que si usan una base de conocimiento recuperen al menos un documento.
+Los nodos de intención deben tener al menos una intención, con nombres no vacíos y distintos entre sí y un nodo destino existente, además de un nodo por defecto.
+Por su parte, los nodos de acción deben tener código y unos \texttt{resets} con campos declarados y valor, y los subchatbots deben indicar su proyecto.
+A continuación, recorre el grafo desde el nodo de entrada siguiendo las aristas y los destinos de las intenciones, y comprueba que todos los nodos son alcanzables.
+
+Por último, revisa las herramientas y las bases de conocimiento.
+Las herramientas deben tener nombre y los campos necesarios de cada tipo: un campo del estado declarado, un valor que guardar o una función que empiece por \texttt{def}. Las bases de conocimiento deben tener nombre y documentos o un archivo del que leerlos.
+Además, como todas ellas se convierten en variables del mismo archivo, se comprueba que ningún nombre del código generado se repite.
+Esto incluye los nombres de las herramientas, bases de conocimiento, funciones auxiliares (validadores, funciones personalizadas y funciones \texttt{\_action}), alias de los subchatbots y nombres que ya usa el propio archivo (como \texttt{bot}, \texttt{TaskBotBuilder} o las funciones de la librería).
+Muchas de estas comprobaciones coinciden con las de la librería, descritas en la Sección~\ref{SEC:LIBRERIA:VALIDACION}, con la diferencia de que el editor las realiza sin necesidad de ejecutar \textit{Python}.
+
+\subsection{Limitaciones}\label{SEC:WEBAPP:LIMITACIONES}
+
+La implementación actual presenta varias limitaciones.
+Por un lado, la validación no cubre todos los errores posibles.
+El editor no revisan los valores escritos en \textit{Python} ni el código de las funciones definidas por el usuario (acciones y herramientas personalizadas).
+Por otro lado, el archivo generado importa la librería desde la carpeta \texttt{src}, por lo que debe colocarse en la carpeta de \textit{TaskGraph} junto con los archivos de los subchatbots que utilice.
+Al abrir un proyecto, únicamente se comprueba que el archivo sea un JSON válido, no que tenga la estructura de un proyecto.
+Por último, la generación de código sólo funciona en un sentido, ya que el editor no puede abrir un archivo escrito con la librería, y el \textit{chatbot} escrito con ella no se puede probar desde la aplicación.
