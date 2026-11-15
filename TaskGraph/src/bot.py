@@ -33,7 +33,7 @@ class TaskBot:
         message: str = "",
         thread_id: str = "default",
         console: bool = False,
-        welcome_message: str = "Chatbot conectado.\n",
+        welcome_message: str = "Chatbot conectado.",
         exit_words: List[str] = ["salir", "exit"],
         show_names: bool = False,
     ) -> str:

@@ -605,7 +605,7 @@ Métodos (se pueden encadenan):
 | `message` | `str` | `""` | Mensaje del usuario (modo mensaje puntual). |
 | `thread_id` | `str` | `"default"` | Identifica la sesión / conversación. |
 | `console` | `bool` | `False` | Activa el modo consola. |
-| `welcome_message` | `str` | `"Chatbot conectado.\n"` | Mensaje de bienvenida en modo consola. |
+| `welcome_message` | `str` | `"Chatbot conectado."` | Mensaje de bienvenida en modo consola. |
 | `exit_words` | `List[str]` | `["salir", "exit"]` | Palabras para salir el modo consola. |
 | `show_names` | `bool` | `False` | En modo consola, muestra el nombre del nodo que responde. |
 

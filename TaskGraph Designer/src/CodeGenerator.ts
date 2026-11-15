@@ -10,23 +10,61 @@ import type { CustomNode } from './Nodes.tsx';
 import { TOOL_TYPES } from './Tools.ts';
 import type { Tool } from './Tools.ts';
 
+// Campos del estado reservados de la libreria
+const CAMPOS_RESERVADOS = ['messages', 'summary'];
+
+/**
+ * Devuelve los ids de los nodos a los que se puede ir desde un nodo.
+ *
+ * Args:
+ *     nodo: nodo de origen.
+ *     aristas: aristas del lienzo.
+ *
+ * Returns:
+ *     string[]: ids de los nodos siguientes.
+ */
+function nextNodes(nodo: CustomNode, aristas: Edge[]): string[] {
+  if (nodo.type === 'intent') {
+    const siguientes = nodo.data.intents.map((intent) => intent.target);
+    siguientes.push(nodo.data.default);
+    return siguientes;
+  }
+  return aristas.filter((arista) => arista.source === nodo.id).map((arista) => arista.target);
+}
+
 /**
  * Revisa si el bot diseñado en el editor es válido.
  *
  * Args:
  *     config: configuración del bot.
  *     nodos: nodos del lienzo.
+ *     aristas: aristas del lienzo.
  *     tools: tools del proyecto.
  *     bases: bases de conocimiento del proyecto.
  *
  * Raises:
  *     Error: si el bot no es válido.
  */
-export function validarBot(config: BotConfig, nodos: CustomNode[], tools: Tool[], bases: KnowledgeBase[]) {
+export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge[], tools: Tool[], bases: KnowledgeBase[]) {
   const campos = camposValid(config.stateFields);
 
   if (nodos.length === 0) {
     throw new Error('El bot no tiene nodos.');
+  }
+
+  // Campos del estado
+  for (const campo of campos) {
+    if (CAMPOS_RESERVADOS.includes(campo)) {
+      throw new Error(`El campo del estado "${campo}" está reservado por la librería.`);
+    }
+    if (campo.startsWith('_')) {
+      throw new Error(`El campo del estado "${campo}" no puede empezar por "_".`);
+    }
+  }
+
+  // Memoria
+  if (config.summarizeEnabled && config.keep < 0) {
+    throw new Error('El número de mensajes que se mantienen al resumir no puede ser negativo.');
   }
 
   // Nodos
@@ -46,6 +84,9 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], tools: Tool[]
     nombresNodos.push(nombre);
 
     if (nodo.type === 'chatbot') {
+      if (nodo.data.requiredFields.length > 0 && !aristas.some((arista) => arista.source === nodo.id)) {
+        throw new Error(`El nodo "${nombre}" tiene required_fields pero no está conectado a ningún nodo.`);
+      }
       for (const campo of nodo.data.requiredFields) {
         if (!campos.includes(campo)) {
           throw new Error(`El campo "${campo}" de los required_fields del nodo "${nombre}" no está definido.`);
@@ -59,13 +100,24 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], tools: Tool[]
           throw new Error(`El campo "${fieldSet.field}" de los sets del nodo "${nombre}" no tiene valor.`);
         }
       }
+      if (nodo.data.knowledge && nodo.data.knowledgeTopK < 1) {
+        throw new Error(`El nodo "${nombre}" tiene que recuperar al menos un documento de su base de conocimiento.`);
+      }
     }
 
     if (nodo.type === 'intent') {
       if (nodo.data.intents.length === 0) {
         throw new Error(`El intent node "${nombre}" no tiene intenciones.`);
       }
+      const nombresIntents: string[] = [];
       for (const intent of nodo.data.intents) {
+        if (!intent.name.trim()) {
+          throw new Error(`El intent node "${nombre}" tiene una intención sin nombre.`);
+        }
+        if (nombresIntents.includes(intent.name)) {
+          throw new Error(`El intent node "${nombre}" tiene dos intenciones llamadas "${intent.name}".`);
+        }
+        nombresIntents.push(intent.name);
         if (!nodos.some((destino) => destino.id === intent.target)) {
           throw new Error(`La intención "${intent.name}" del intent node "${nombre}" no tiene un nodo destino válido.`);
         }
@@ -96,17 +148,60 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], tools: Tool[]
     }
   }
 
-  const nombresVars: string[] = ['bot'];
+  // Todos los nodos tienen que ser alcanzables desde el nodo de entrada
+  const reached = new Set<string>([entryNode(config, nodos)]);
+  const toCheck = [...reached];
+  while (toCheck.length > 0) {
+    const id = toCheck.pop();
+    const nodo = nodos.find((nodo) => nodo.id === id);
+    if (!nodo) {
+      continue;
+    }
+    for (const nextNode of nextNodes(nodo, aristas)) {
+      if (!reached.has(nextNode)) {
+        reached.add(nextNode);
+        toCheck.push(nextNode);
+      }
+    }
+  }
+  for (const nodo of nodos) {
+    if (!reached.has(nodo.id)) {
+      throw new Error(`El nodo "${nodo.data.name}" no es alcanzable.`);
+    }
+  }
+
+  // Nombres que se usan en el código generado
+  const nombresVars: string[] = ['bot', 'Path', 'TaskBotBuilder', 'KnowledgeBase', 'get_embeddings_model'];
+  for (const tipo of TOOL_TYPES) {
+    nombresVars.push(`tool_${tipo.tipo}`);
+  }
+
+  /**
+   * Registra un nombre y comprueba que no se repita.
+   *
+   * Args:
+   *     nombre: nombre que aparecerá en el código.
+   *
+   * Raises:
+   *     Error: si el nombre ya se usa.
+   */
+  function usarNombre(nombre: string) {
+    if (nombresVars.includes(nombre)) {
+      throw new Error(`$"${nombre}" es un nombre repetido en el código generado.`);
+    }
+    nombresVars.push(nombre);
+  }
 
   // Tools
   for (const tool of tools) {
     if (!tool.name) {
       throw new Error('Hay una herramienta sin nombre.');
     }
-    if (nombresVars.includes(tool.name)) {
-      throw new Error(`El nombre de la herramienta "${tool.name}" ya se usa en otra herramienta, base de conocimiento o en el bot.`);
+    usarNombre(tool.name);
+
+    if (tool.type === 'save' && tool.validator.trim()) {
+      usarNombre(`${tool.name}_validator`);
     }
-    nombresVars.push(tool.name);
 
     if (tool.type === 'save' || tool.type === 'set') {
       if (!campos.includes(tool.field)) {
@@ -126,6 +221,10 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], tools: Tool[]
       if (!primeraLinea.startsWith('def ') || !primeraLinea.includes('(')) {
         throw new Error(`La función de la herramienta "${tool.name}" tiene que empezar con "def" en la primera línea.`);
       }
+      const nombreFuncion = primeraLinea.slice('def '.length, primeraLinea.indexOf('(')).trim();
+      if (nombreFuncion !== tool.name) {
+        usarNombre(nombreFuncion);
+      }
     }
   }
 
@@ -134,16 +233,25 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], tools: Tool[]
     if (!base.name) {
       throw new Error('Hay una base de conocimiento sin nombre.');
     }
-    if (nombresVars.includes(base.name)) {
-      throw new Error(`El nombre de la base de conocimiento "${base.name}" ya se usa en otra herramienta, base de conocimiento o en el bot.`);
-    }
-    nombresVars.push(base.name);
+    usarNombre(base.name);
 
     if (base.source === 'path' && !base.path.trim()) {
       throw new Error(`La base de conocimiento "${base.name}" no tiene el archivo del que leer los documentos.`);
     }
     if (base.source === 'list' && !base.documents.trim()) {
       throw new Error(`La base de conocimiento "${base.name}" está vacía.`);
+    }
+  }
+
+  // Funciones de los nodos de acción e imports de los subchatbots
+  const proyectosSubchatbot: string[] = [];
+  for (const nodo of nodos) {
+    if (nodo.type === 'action') {
+      usarNombre(`${nodo.data.name}_action`);
+    }
+    if (nodo.type === 'bot' && !proyectosSubchatbot.includes(nodo.data.bot)) {
+      proyectosSubchatbot.push(nodo.data.bot);
+      usarNombre(`bot_${nodo.data.bot}`);
     }
   }
 }
@@ -165,7 +273,7 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], tools: Tool[]
  *     Error: si el bot no es válido.
  */
 export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: Edge[], tools: Tool[], bases: KnowledgeBase[]): string {
-  validarBot(config, nodos, tools, bases);
+  validarBot(config, nodos, aristas, tools, bases);
 
   const codigoBot: string[] = [];
 

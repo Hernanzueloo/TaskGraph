@@ -7,6 +7,7 @@ import type { ReactElement } from 'react';
 import { entryNode } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
 import type { CustomNode } from './Nodes.tsx';
+import type { Tool } from './Tools.ts';
 import './RightPanel.css';
 
 // La configuración se guarda en App.tsx en lugar de en el panel para que no se pierda cuando el panel se elimine al seleccionar otra cosa
@@ -15,6 +16,8 @@ type RightPanelBotProps = {
   config: BotConfig;                          // Configuración actual del bot
   setConfig: (config: BotConfig) => void;     // Función para guardar una configuración nueva
   nodos: CustomNode[];                        // Nodos del lienzo
+  herramientas: Tool[];                       // Herramientas del proyecto
+  setHerramientas: (herramientas: Tool[]) => void;  // Función para guardar la lista de herramientas
 };
 
 /**
@@ -24,8 +27,10 @@ type RightPanelBotProps = {
  *     config: configuración actual del bot.
  *     setConfig: función para guardar una configuración nueva.
  *     nodos: nodos del lienzo.
+ *     herramientas: herramientas del proyecto.
+ *     setHerramientas: función para guardar la lista de herramientas.
  */
-export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) {
+export function RightPanelBot({ config, setConfig, nodos, herramientas, setHerramientas }: RightPanelBotProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
 
@@ -55,7 +60,7 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
   }
 
   /**
-   * Borra un campo del estado y lo quita de los required_fields de los nodos chatbot.
+   * Borra un campo del estado y lo quita de todos los sitios en los que se usa.
    *
    * Args:
    *     posicion: posición del campo en la lista.
@@ -67,13 +72,35 @@ export function RightPanelBot({ config, setConfig, nodos }: RightPanelBotProps) 
     campos.splice(posicion, 1);
     cambiarConfig({ stateFields: campos });
 
-    // Se quita el campo borrado de los required_fields de los chatbots
+    if (!campoBorrado || campos.includes(campoBorrado)) {
+      return;
+    }
+
     for (const nodo of nodos) {
-      if (nodo.type === 'chatbot' && nodo.data.requiredFields.includes(campoBorrado)) {
+      // Se quita el campo borrado de los required_fields y de los sets de los chatbots
+      if (nodo.type === 'chatbot') {
         const requiredFields = nodo.data.requiredFields.filter((campo) => campo !== campoBorrado);
-        updateNodeData(nodo.id, { requiredFields: requiredFields });
+        const sets = nodo.data.sets.filter((fieldSet) => fieldSet.field !== campoBorrado);
+        updateNodeData(nodo.id, { requiredFields: requiredFields, sets: sets });
+      }
+
+      // Se quita el campo borrado de los resets de los nodos de acción
+      if (nodo.type === 'action') {
+        const resets = nodo.data.resets.filter((fieldReset) => fieldReset.field !== campoBorrado);
+        updateNodeData(nodo.id, { resets: resets });
       }
     }
+
+    // Se quita el campo borrado de las herramientas
+    const herramientasNew: Tool[] = [];
+    for (const herramienta of herramientas) {
+      if ('field' in herramienta && herramienta.field === campoBorrado) {
+        herramientasNew.push({ ...herramienta, field: '' });
+      } else {
+        herramientasNew.push(herramienta);
+      }
+    }
+    setHerramientas(herramientasNew);
   }
 
   /**

@@ -212,7 +212,7 @@ Antes de generar el código, el editor comprueba la definición del \textit{chat
 Si detecta algún error, muestra un mensaje al usuario describiéndolo y no se genera el código.
 
 En primer lugar, comprueba que hay al menos un nodo, que los campos del estado no empiezan por guion bajo ni coinciden con los reservados por la librería (\texttt{messages} y \texttt{summary}) y que el número de mensajes que se mantienen al resumir no es negativo.
-Después revisa que cada nodo tenga un nombre único que no empiece por guion bajo, y se asegura de que tengan los parámetros propios de su tipo.
+Después revisa que cada nodo tenga un nombre único que no empiece por guion bajo, y se asegura de que tenga los parámetros propios de su tipo.
 También comprueba en los nodos \textit{chatbot}, que los campos de \texttt{required\_fields} y \texttt{sets} estén declarados en el estado, que las asignaciones tengan valor, que los nodos con \texttt{required\_fields} tengan una arista de salida y que si usan una base de conocimiento recuperen al menos un documento.
 Los nodos de intención deben tener al menos una intención, con nombres no vacíos y distintos entre sí y un nodo destino existente, además de un nodo por defecto.
 Por su parte, los nodos de acción deben tener código y unos \texttt{resets} con campos declarados y valor, y los subchatbots deben indicar su proyecto.
@@ -228,7 +228,7 @@ Muchas de estas comprobaciones coinciden con las de la librería, descritas en l
 
 La implementación actual presenta varias limitaciones.
 Por un lado, la validación no cubre todos los errores posibles.
-El editor no revisan los valores escritos en \textit{Python} ni el código de las funciones definidas por el usuario (acciones y herramientas personalizadas).
+El editor no revisa los valores escritos en \textit{Python} ni el código de las funciones definidas por el usuario (acciones y herramientas personalizadas).
 Por otro lado, el archivo generado importa la librería desde la carpeta \texttt{src}, por lo que debe colocarse en la carpeta de \textit{TaskGraph} junto con los archivos de los subchatbots que utilice.
 Al abrir un proyecto, únicamente se comprueba que el archivo sea un JSON válido, no que tenga la estructura de un proyecto.
 Por último, la generación de código sólo funciona en un sentido, ya que el editor no puede abrir un archivo escrito con la librería, y el \textit{chatbot} escrito con ella no se puede probar desde la aplicación.

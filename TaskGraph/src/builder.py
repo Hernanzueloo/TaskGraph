@@ -368,6 +368,9 @@ class TaskBotBuilder:
         if node.name.startswith("_"):
             raise ValueError(f"El nombre de nodo '{node.name}' no es válido porque empieza por '_'.")
 
+        if node.name in self._nodes:
+            raise ValueError(f"Ya hay un nodo llamado '{node.name}'.")
+
         self._nodes[node.name] = node
 
         if entry or not self._entry_node:
@@ -392,6 +395,38 @@ class TaskBotBuilder:
             # Se comprueba que el nodo intent apunte a nodos registrados
             if isinstance(node, IntentNode):
                 self._check_intent_node(node)
+            else: # Se comprueba que clear_intent sólo nombre intent nodes registrados
+                for intent_node in node.clear_intent:
+                    if not isinstance(self._nodes.get(intent_node), IntentNode):
+                        raise ValueError(f"El nodo '{name}' tiene en clear_intent a '{intent_node}', que no es un nodo de intención registrado.")
+
+        self._check_reachable()
+
+    def _next_nodes(self, node: Any) -> List[str]:
+        """
+        Devuelve los nodos a los que se puede ir desde un nodo.
+        """
+        if isinstance(node, IntentNode):
+            return list(node.intents.values()) + [node.default]
+        if node.goto:
+            return [node.goto]
+        return []
+
+    def _check_reachable(self) -> None:
+        """
+        Comprueba que todos los nodos son alcanzables.
+        """
+        reached = {self._entry_node}
+        toCheck = [self._entry_node]
+        while toCheck:
+            for nextNode in self._next_nodes(self._nodes[toCheck.pop()]):
+                if nextNode not in reached:
+                    reached.add(nextNode)
+                    toCheck.append(nextNode)
+
+        for name in self._nodes:
+            if name not in reached:
+                raise ValueError(f"El nodo '{name}' no es alcanzable desde el nodo de entrada '{self._entry_node}'.")
 
     def _check_reg_fields(self, fields, contexto: str) -> None:
         """
@@ -422,6 +457,9 @@ class TaskBotBuilder:
             raise ValueError(f"El nodo de intención '{node.name}' no tiene intenciones resgistradas.")
 
         for intent, nodo in node.intents.items():
+            if not intent.strip():
+                raise ValueError(f"El nodo de intención '{node.name}' tiene una intención sin nombre.")
+
             if nodo not in self._nodes:
                 raise ValueError(f"'{intent}' redirige al nodo '{nodo}' que no está registrado.")
 

@@ -40,7 +40,7 @@ export type BotConfig = {
 // Se usan los mismos valores por defecto que en la librería
 export const configInic: BotConfig = {
   name: 'chatbot',
-  welcomeMessage: 'Chatbot conectado.\n',
+  welcomeMessage: 'Chatbot conectado.',
 
   model: 'gpt-4o-mini',
   provider: 'openai',
