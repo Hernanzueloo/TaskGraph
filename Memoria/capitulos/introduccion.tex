@@ -1,16 +1,53 @@
-\section{Contexto}
-Un agente conversacional es un software basado en Inteligencia Artificial diseñado para mantener conversaciones en lenguaje natural con los usuarios. Para ello, es capaz de retener contexto a lo largo de la conversación, detectar la intención del usario, ejecutar acciones e incluso obtener información en tiempo real.
+\section{Contexto}\label{SEC:INTRO:CONTEXTO}
 
-Tradicionalmente, los chatbots estaban basado en de decisión o en reglas fijas, ahora, la gran mayoría de agentes conversacionales actuales está basado en Grandes Modelos de Lenguaje (LLMs) lo que permite una mayor flexibilidad, un razonamiento más avanzado, conversaciones más naturales y autonomía para manejar herramientas externas.
+Un agente conversacional o \textit{chatbot} es un programa capaz de mantener una conversación en lenguaje natural con sus usuarios.
+Se pueden utilizar en distintos ámbitos, como la atención al cliente, la educación o el comercio electrónico, donde resuelven dudas o realizan gestiones sin la intervención de una persona.
+Dentro de los agentes conversacionales, aquellos \textbf{orientados a tareas} son los que ayudan al usuario a completar un objetivo concreto, como reservar una mesa o hacer un pedido, mientras que el propósito de los de dominio abierto es conversar sobre cualquier tema.
 
-\section{Motivación}
+Tradicionalmente, estos agentes se construían a partir de reglas fijas o de modelos entrenados para tener un conjunto cerrado de conversaciones, limitando las formas en las que el usuario podía interactuar con ellos.
+La aparición de los grandes modelos de lenguaje (LLM, por sus siglas en inglés) ha cambiado esta metodología.
+Un LLM puede interpretar un mensaje sin necesidad de que los desarrolladores lo hayan previsto, generar respuestas más naturales, decidir cuándo utilizar herramientas externas para consultar información y planear qué acciones ejecutar en cada momento.
+Por ello, la mayoría de los agentes conversacionales actuales utilizan un LLM como componente principal.
 
-Texto de la introducción.
+Sin embargo, los modelos no siempre se comportan de la manera deseada pues a pesar de las ventajas de los LLMs, éstos pueden olvidar un paso, inventar un dato o desviarse de la conversación.
+Para controlar este comportamiento han surgido \textit{frameworks} de desarrollo de agentes que permiten definir el flujo de ejecución de forma explícita y combinar las llamadas al LLM con código convencional.
 
-\section{Objetivos}
+\section{Motivación}\label{SEC:INTRO:MOTIVACION}
 
-Texto.
+Aunque estos \textit{frameworks} ofrecen un gran control, al ser herramientas de propósito general deben ser capaces de crear gran variedad de agentes, y construir con ellos un \textit{chatbot} orientado a tareas requiere escribir mucho código.
+En el caso de \textit{LangGraph}, el desarrollador debe definir la estructura de la memoria, una función por cada nodo y cada decisión de enrutamiento, las herramientas que modifican dicha memoria y todas las conexiones del grafo.
+Durante este trabajo se desarrollaron varios \textit{chatbots} directamente con \textit{LangGraph} y se observó que gran parte de ese código se repetía con pequeñas variaciones, especialmente aquel dedicado a recoger los datos del usuario paso a paso.
+Además, es necesario conocer el \textit{framework} en detalle, lo que dificulta su uso a los desarrolladores que no tienen experiencia previa con él.
 
-\section{Estructura del documento}
+Por otro lado, existen herramientas que permiten diseñar agentes escribiendo nada o muy poco código, ya sea mediante un editor gráfico, como \textit{LangFlow} o \textit{Flowise}, o mediante un lenguaje declarativo, como \textit{Taskyto}.
+Muchas veces, el problema es que la mayoría de los editores gráficos están pensados para crear aplicaciones generales basadas en LLM y no ofrecen elementos específicos para guiar una tarea.
+Además, sus diseños se ejecutan dentro de la propia plataforma y no producen código que el desarrollador pueda leer, modificar e integrar en otro proyecto.
 
-Texto.
+Estas dos limitaciones motivan este trabajo.
+Por un lado, incluye una librería construida sobre \textit{LangGraph} que se encarga de encapsular el código repetitivo, dejando al desarrollador únicamente la descripción del \textit{chatbot}.
+Por otro lado, contiene un editor gráfico que genera el código de esa librería, permitiendo diseñar el \textit{chatbot} de forma visual.
+
+\section{Objetivos}\label{SEC:INTRO:OBJETIVOS}
+
+El objetivo principal de este trabajo es simplificar y facilitar el desarrollo de agentes conversacionales orientados a tareas basados en LLM.
+Para ello se han desarrollado dos herramientas: \textit{TaskGraph}, una librería de \textit{Python} construida sobre \textit{LangGraph}, y \textit{TaskGraph Designer}, una aplicación web que permite diseñar de forma gráfica los \textit{chatbots} de la librería.
+Para lograr esa simplificación, se han seguido los siguientes pasos:
+
+\begin{itemize}
+  \item \textbf{Estudio de las herramientas existentes}: hemos analizado los \textit{frameworks} de desarrollo de agentes y las herramientas de diseño de \textit{chatbots} actuales, para elegir la base sobre la que construir la librería.
+
+  \item \textbf{Identificación de patrones}: hemos desarrollado agentes completos con \textit{LangGraph} y determinado qué partes de su código se repiten y pueden generarse automáticamente.
+
+  \item \textbf{Desarrollo de la librería}: hemos diseñado e implementado una API declarativa con la que el desarrollador describa los nodos, la memoria y las herramientas del \textit{chatbot}, y que genere a partir de ello el grafo de \textit{LangGraph}.
+
+  \item \textbf{Desarrollo del editor gráfico}: hemos implementado una aplicación web en la que el \textit{chatbot} se construye dibujando su grafo. Permite validar el diseño, generar el código de la librería y probar el resultado.
+
+  \item \textbf{Evaluación}: hemos comprobado el funcionamiento de ambas herramientas construyendo con ellas distintos \textit{chatbots}, y comparando el resultado con las versiones escritas directamente con \textit{LangGraph} y \textit{Taskyto}.
+\end{itemize}
+
+\section{Estructura del documento}\label{SEC:INTRO:ESTRUCTURA}
+
+Comenzaremos el Capítulo~\ref{CAP:ESTADO} introduciendo los conceptos necesarios para entender el trabajo, y repasaremos las herramientas existentes para desarrollar agentes conversacionales.
+En los Capítulos ~\ref{CAP:Libreria} y ~\ref{CAP:WebApp}, describimos el diseño y desarrollo de la librería y del editor gráfico \textit{TaskGraph Designer}, respectivamente.
+A continuación, en el Capítulo~\ref{CAP:PRUEBAS} presentamos las pruebas realizadas para evaluar el trabajo y sus resultados.
+Por último, en el Capítulo~\ref{CAP:CONCLUSIONES} exponemos las conclusiones del trabajo y las posibles líneas de trabajo futuro.
