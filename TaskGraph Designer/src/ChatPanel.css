@@ -1,0 +1,54 @@
+/*
+En este archivo se definen los estilos de la ventana de chat para probar el bot (ChatPanel.tsx).
+*/
+
+/* Ventana de chat */
+.chat {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  height: 500px;
+  border: 1px solid var(--color-borde);
+  background: var(--color-panel);
+}
+
+/* Cabecera y cuadro para escribir el mensaje */
+.chat-cabecera,
+.chat-entrada {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+}
+
+.chat-titulo,
+.chat-entrada input {
+  flex: 1;
+}
+
+/* Lista de mensajes de la conversación */
+.chat-mensajes {
+  flex: 1;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+/* Mensaje de la conversación */
+.chat-mensaje {
+  margin-bottom: 8px;
+  white-space: pre-wrap;
+}
+
+/* Mensaje del usuario (a la derecha) */
+.chat-mensaje-user {
+  text-align: right;
+}
+
+/* Mensaje de error */
+.chat-mensaje-error {
+  color: var(--color-warning);
+}
+
+/* Texto gris mientras se prepara el bot o se espera su respuesta */
+.chat-aviso {
+  color: var(--color-texto-suave);
+}

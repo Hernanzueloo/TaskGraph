@@ -24,6 +24,7 @@ import { crearHerramienta } from './Tools.ts';
 import type { Tool } from './Tools.ts';
 import type { KnowledgeBase } from './Knowledge.ts';
 import { generarCodigo, validarBot } from './CodeGenerator.ts';
+import { ChatPanel, URL_SERVER } from './ChatPanel.tsx';
 import '@xyflow/react/dist/style.css';
 import './App.css';
 
@@ -64,6 +65,13 @@ const defaultEdgeOptions: DefaultEdgeOptions = {
 const origenNodos: NodeOrigin = [0.5, 0.5];
 
 const estiloAristaIntent = { strokeDasharray: '6 4' };
+
+// Ventana de chat para probar el bot
+type StateChat = {
+  id: number;
+  estado: 'loading' | 'listo' | 'error';
+  error: string;
+};
 
 // ------------------------------------------------------
 // Creación de nodos nuevos
@@ -241,6 +249,7 @@ function Editor() {
   const [idHerramientaSelec, setIdHerramientaSelec] = useState('');
   const [bases, setBases] = useState<KnowledgeBase[]>([]);
   const [idBaseSelec, setIdBaseSelec] = useState('');
+  const [chat, setChat] = useState<StateChat | null>(null);
 
   const reactflow = useReactFlow();
   const screenToFlowPosition = reactflow.screenToFlowPosition;
@@ -498,7 +507,7 @@ function Editor() {
    */
   function revisarBot() {
     try {
-      validarBot(config, nodes, herramientas, bases);
+      validarBot(config, nodes, edges, herramientas, bases);
       alert('El bot es válido.');
     } catch (error) {
       alert((error as Error).message);
@@ -524,6 +533,47 @@ function Editor() {
     enlace.href = URL.createObjectURL(archivo);
     enlace.download = `${config.name || 'chatbot'}.py`;
     enlace.click();
+  }
+
+  /**
+   * Manda el código del bot al servidor para construirlo y abre la ventana de chat
+   */
+  async function probarBot() {
+    let codigo: string;
+    try {
+      codigo = generarCodigo(config, nodes, edges, herramientas, bases);
+    } catch (error) {
+      alert((error as Error).message);
+      return;
+    }
+
+    const id = Date.now();
+    setChat({ id: id, estado: 'loading', error: '' });
+
+    let chatNew: StateChat;
+    try {
+      const respuesta = await fetch(`${URL_SERVER}/new_bot`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: codigo }),
+      });
+
+      if (respuesta.ok) {
+        chatNew = { id: id, estado: 'listo', error: '' };
+      } else {
+        const datos = await respuesta.json();
+        chatNew = { id: id, estado: 'error', error: datos.detail };
+      }
+    } catch {
+      chatNew = { id: id, estado: 'error', error: 'Servidor desconectado. Ejecuta "uvicorn server:app" desde la carpeta TaskGraph.' };
+    }
+
+    setChat((chatActual) => {
+      if (chatActual && chatActual.id === id) {
+        return chatNew;
+      }
+      return chatActual;
+    });
   }
 
   // ------------------------------------------------------
@@ -564,7 +614,7 @@ function Editor() {
       />
     );
   } else {
-    panelDerecho = <RightPanelBot config={config} setConfig={setConfig} nodos={nodes} />;
+    panelDerecho = <RightPanelBot config={config} setConfig={setConfig} nodos={nodes} herramientas={herramientas} setHerramientas={setHerramientas} />;
   }
 
   // Al nodo de entrada se le añade la clase "nodo-entrada"
@@ -621,7 +671,21 @@ function Editor() {
             <button onClick={abrirProyecto}>Abrir proyecto</button>
             <button onClick={revisarBot}>Revisar bot</button>
             <button className="boton-generar-codigo" onClick={descargarCodigo}>Generar código</button>
+            <button className="boton-generar-codigo" onClick={probarBot}>Probar chatbot</button>
           </Panel>
+
+          {/* Ventana de chat */}
+          {chat && (
+            <Panel position="bottom-right">
+              <ChatPanel
+                key={chat.id}
+                estado={chat.estado}
+                error={chat.error}
+                msgInic={config.welcomeMessage}
+                cerrar={() => setChat(null)}
+              />
+            </Panel>
+          )}
 
           <Background gap={20} />
         </ReactFlow>
