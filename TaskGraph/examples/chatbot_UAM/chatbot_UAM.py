@@ -1,18 +1,14 @@
 """
-Construye un chatbot que simula un asistente de la UAM, ofreciendo a los usuarios distintos servicios de forma automatizada.
+Asistente virtual de la UAM que responde dudas generales (RAG + búsqueda en uam.es), dice notas de corte y reserva salas de estudio (subchatbot de chatbot_UAM_reservas.py).
 """
 
 import sys
 from pathlib import Path
-# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2])) # para poder importar src
 
 from src import TaskBotBuilder, KnowledgeBase, get_embeddings_model, tool_search
-from chatbot_UAM_reservas import bot_reservas # Subchatbot que contiene toda la lógica de reserva de salas
+from chatbot_UAM_reservas import bot_reservas
 
-# ------------------------------------------------------
-# DEFINIMOS LAS TOOLS
-# ------------------------------------------------------
 buscar_pagina_UAM = tool_search(
     (
         "Busca información en la página de la Universidad Autónoma de Madrid (UAM)."
@@ -23,9 +19,6 @@ buscar_pagina_UAM = tool_search(
     include_domains=["uam.es"],
 )
 
-# ------------------------------------------------------
-# Bases de conocimiento (RAG)
-# ------------------------------------------------------
 embeddings_model = get_embeddings_model("local")
 
 knowledgebase_QandA_general = KnowledgeBase(
@@ -38,10 +31,6 @@ knowledgebase_notas_corte = KnowledgeBase(
     embeddings_model
 )
 
-
-# ---------------------------------------------------------------------------
-# Definición del chatbot a través del patrón Factory
-# ---------------------------------------------------------------------------
 bot = (
     TaskBotBuilder(
         model="gpt-4o-mini",
@@ -100,7 +89,7 @@ bot = (
             knowledge=knowledgebase_notas_corte,
             knowledge_top_k=5,
     )
-    .add_bot_node( # Subchatbot que contiene toda la lógica de reserva de salas
+    .add_bot_node(
         name="reserva_sala_estudio",
         bot=bot_reservas,
     )
@@ -145,14 +134,14 @@ bot = (
             "Los saludos, las despedidas, los agradecimientos y las preguntas sobre qué sabe hacer el asistente no son de ninguna de estas categorías.\n"
             "Si el mensaje no encaja claramente en ninguna de las categorías no fuerces una, porque el sistema ya se encarga de mantener el proceso que estuviera en marcha."
         ),
-        sticky_intentions=["reserva_sala_estudio"], # Se indican las intenciones que necesitan varios mensajes del usuario (para mantener el proceso entre distintos mensajes del usuario)
-        entry=True, # Se pone como nodo de entrada para que se enruten los mensajes del usuario por intención
+        sticky_intentions=["reserva_sala_estudio"],
+        entry=True,
     )
-    .with_summarization(threshold=12, keep=4) # Si hay más de 12 mensajes guardados se resumen los 8 primeros y se dejan los 4 últimos
-    .with_sqlite_memory("chatbot_UAM_memory.sqlite")  # Hay persistencia de mensajes basándose en SQLite
+    .with_summarization(threshold=12, keep=4)
+    .with_sqlite_memory("chatbot_UAM_memory.sqlite")
     .build()
 )
 
 if __name__ == "__main__":
-    bot.draw("chatbot_UAM_graph.png")   # Hacemos el diagrama de la estructura del sistema
+    bot.draw("chatbot_UAM_graph.png")
     bot.chat(console=True, thread_id="cliente_001", welcome_message="¡Bienvenido al asistente virtual de la UAM! ¿En qué puedo ayudarte?", show_names=True)

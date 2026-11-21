@@ -2,8 +2,6 @@
 Esquema del estado (la memoria compartida entre los nodos).
 """
 
-from __future__ import annotations
-
 from typing import Annotated, Any, Dict, List
 
 from langgraph.graph.message import add_messages

@@ -1,14 +1,6 @@
 """
 Tipos de nodo y las funciones make_* que los convierten en funciones de nodo de LangGraph.
-
-- ChatbotNode: responde con un LLM, puede tener tools y base de conocimiento.
-- ActionNode: ejecuta una función Python sobre el estado.
-- IntentNode: clasifica la intención del usuario y redirige el flujo de ejecución.
-- BotNode: otro TaskBot usado como nodo con su propio estao.
-- El nodo de resumen se añade con with_summarization.
 """
-
-from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Literal, Optional
 
@@ -178,7 +170,6 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel, llm_query: 
         response = llm.invoke(bot_prompt)
         response.content = _clean_text(response.content)
 
-        # Para que show_names sepa qué nodo ha respondido
         response.response_metadata["bot_name"] = chatbot_node.name
 
         cambios = dict(chatbot_node.sets)

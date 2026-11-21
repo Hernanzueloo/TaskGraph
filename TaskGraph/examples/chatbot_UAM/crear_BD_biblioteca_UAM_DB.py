@@ -1,5 +1,5 @@
 """
-Crea la base de datos de la biblioteca sobre la que trabaja el agente definido en chatbot_UAM.py.
+Crea la base de datos de la biblioteca que usa chatbot_UAM_reservas.py.
 """
 
 import sqlite3
@@ -7,17 +7,13 @@ from pathlib import Path
 
 db_path = Path("UAM_biblioteca.db")
 
+# Se borra y se crea de cero para resetear los datos
 if db_path.exists():
     db_path.unlink()
 
 conexion = sqlite3.connect("UAM_biblioteca.db")
 cursor = conexion.cursor()
 
-# ---------------------------------------------------------------------------
-# CREAMOS LAS TABLAS
-# ---------------------------------------------------------------------------
-
-# Tabla con la información de los alumnos
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS alumnos (
         NIA INTEGER PRIMARY KEY,
@@ -29,7 +25,6 @@ cursor.execute("""
     )
 """)
     
-# Tabla con la información de las salas de estudio
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS salas_de_estudio (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -41,7 +36,7 @@ cursor.execute("""
     )
 """)
 
-# Tabla con las reservas
+# dia DD/MM/AAAA y horas HH:MM
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS reservas (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,11 +48,6 @@ cursor.execute("""
     )
 """)
     
-# ---------------------------------------------------------------------------
-# POBLAMOS LAS TABLAS
-# ---------------------------------------------------------------------------
-
-# TABLA CON LOS ALUMNOS
 cursor.executemany("""
     INSERT INTO alumnos (NIA, nombre_s, apellido_s, fecha_nacimiento, anyo_entrada, email) VALUES (?, ?, ?, ?, ?, ?)
 """, [
@@ -83,7 +73,6 @@ cursor.executemany("""
     (483517, "Sergio", "Aguilar Montes", "18/4/2007", 2025, "sergio.aguilar@estudiante.uam.es")
 ])
 
-# TABLA CON LAS SALAS DE ESTUDIO
 cursor.executemany("""
     INSERT INTO salas_de_estudio (nombre, ubicacion, capacidad, enchufes, acceso_silla_ruedas) VALUES (?, ?, ?, ?, ?)
 """, [
@@ -93,7 +82,6 @@ cursor.executemany("""
     ("Sala 4", "Tercera planta de la biblioteca de la EPS", 4, True, True)
 ])
 
-# TABLA CON LAS RESERVAS
 cursor.executemany("""
     INSERT INTO reservas (NIA, id_sala, dia, hora_inicio, hora_fin) VALUES (?, ?, ?, ?, ?)
 """, [
@@ -109,5 +97,5 @@ cursor.executemany("""
     (438461, 2, "25/09/2026", "17:00", "20:00")
 ])
     
-conexion.commit() # Guardar cambios
-conexion.close() # Cerrar conexión
+conexion.commit()
+conexion.close()

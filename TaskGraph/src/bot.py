@@ -2,8 +2,6 @@
 TaskBot: el chatbot ya construido. Envuelve el grafo compilado de LangGraph.
 """
 
-from __future__ import annotations
-
 import sqlite3
 from typing import Any, Dict, List, Optional
 

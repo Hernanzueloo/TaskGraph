@@ -1,12 +1,6 @@
 """
-Tools predefinidas de TaskGraph:
-- tool_save / tool_set: escriben en el estado del chatbot.
-- tool_sql: ejecuta un comando SQL en una base de datos SQLite.
-- tool_search: busca en internet con Tavily.
-- tool_custom: para crear una tool personalizada.
+Tools predefinidas de TaskGraph.
 """
-
-from __future__ import annotations
 
 import inspect
 import sqlite3
@@ -121,7 +115,7 @@ def tool_sql(
         variables: nombres de los argumentos que rellena el LLM en el orden de los "?".
         rows: máximo de filas que se devuelven en un SELECT.
     """
-    error_msg = ""  # Mensaje de error
+    error_msg = ""
     command = query.strip()
     if not command.upper().startswith(VALID_SQL_COMMANDS):
         error_msg = f"Error: la query no es de estos tipos: {', '.join(VALID_SQL_COMMANDS)}."

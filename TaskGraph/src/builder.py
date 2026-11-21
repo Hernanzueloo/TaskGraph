@@ -2,10 +2,8 @@
 TaskBotBuilder: se declaran el modelo, el estado y los nodos. build() monta el StateGraph de LangGraph.
 """
 
-from __future__ import annotations
-
 import sqlite3
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Union
 
 from dotenv import load_dotenv
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -25,12 +23,11 @@ load_dotenv()  # para las API Keys del .env
 
 
 def _build_llm(
-    model: str | BaseChatModel,
+    model: Union[str, BaseChatModel],
     provider: str = "groq",
     api_key: str = "",
     temperature: float = 0.0,
 ) -> BaseChatModel:
-    # Si ya es un modelo de LangChain se usa sin modificarlo
     if isinstance(model, BaseChatModel):
         return model
 
@@ -38,7 +35,6 @@ def _build_llm(
     if api_key: # sin api_key se busca en las variables de entorno
         kwargs["api_key"] = api_key
 
-    # Imports dentro para que sólo haga falta instalar el paquete del proveedor que se usa
     provider = provider.lower()
 
     if provider == "groq":
@@ -61,7 +57,7 @@ class TaskBotBuilder:
 
     def __init__(
         self,
-        model: str | BaseChatModel,
+        model: Union[str, BaseChatModel],
         provider: str = "groq",
         api_key: str = "",
         temperature: float = 0.0,
@@ -152,7 +148,6 @@ class TaskBotBuilder:
         Raises:
             ValueError: si hay required_fields sin goto o knowledge_top_k < 1.
         """
-        # Pedir campos sin decir el goto (error de definición)
         if required_fields and not goto:
             raise ValueError(f"El nodo '{name}' declara required_fields pero no goto.")
 
@@ -247,12 +242,7 @@ class TaskBotBuilder:
         return self
 
     def build(self) -> TaskBot:
-        """
-        Valida la definición y compila el grafo.
-
-        Raises:
-            ValueError: si hay problemas en la definición del chatbot.
-        """
+        """Valida la definición y compila el grafo."""
         if not self._nodes:
             raise ValueError("El chatbot no tiene nodos.")
 
@@ -282,15 +272,10 @@ class TaskBotBuilder:
         compiled = graph_builder.compile(checkpointer=checkpointer)
         return TaskBot(compiled, connection=connection)
 
-    # ------------------------------------------------------
-    # Validación y montaje del grafo
-    # ------------------------------------------------------
-
     def _register_node(self, node: Any, entry: bool) -> None:
         if not node.name:
             raise ValueError("El nombre del nodo está vacío.")
 
-        # Los nombres con "_" son internos
         if node.name.startswith("_"):
             raise ValueError(f"El nombre de nodo '{node.name}' no es válido porque empieza por '_'.")
 
@@ -332,7 +317,6 @@ class TaskBotBuilder:
         return []
 
     def _check_reachable(self) -> None:
-        # Comprueba que todos los nodos son alcanzables.
         reached = {self._entry_node}
         toCheck = [self._entry_node]
         while toCheck:

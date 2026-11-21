@@ -2,8 +2,6 @@
 Tool para ver la memoria del chatbot mientras se desarrolla.
 """
 
-from __future__ import annotations
-
 from typing import Annotated, Any, Dict
 
 from langgraph.prebuilt import InjectedState

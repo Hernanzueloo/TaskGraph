@@ -1,23 +1,20 @@
 """
-Construye el subchatbot de reservas de salas de estudio que usa como nodo subchatbot el agente de chatbot_UAM.py.
+Subchatbot de reserva de salas de estudio. chatbot_UAM.py lo usa como bot node.
 """
 
 import sqlite3
 import sys
 from datetime import datetime
 from pathlib import Path
-# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2])) # para poder importar src
 
 from src import TaskBotBuilder, tool_save, tool_set, tool_custom, tool_sql
-from src.debug import revisar_memoria # Para revisar la memoria en fases de desarrollo
+from src.debug import revisar_memoria
 
-HORA_APERTURA_SALAS_ESTUDIO = "17:00" # Las salas de estudio de la UAM sólo se pueden reservar de 17:00 a 20:00
+# Horario en el que se pueden reservar las salas
+HORA_APERTURA_SALAS_ESTUDIO = "17:00"
 HORA_CIERRE_SALAS_ESTUDIO = "20:00"
 
-# ------------------------------------------------------
-# DEFINIMOS LAS TOOLS
-# ------------------------------------------------------
 obtener_salas = tool_sql(
     Path("UAM_biblioteca.db"),
     "SELECT * FROM salas_de_estudio",
@@ -29,16 +26,8 @@ obtener_salas = tool_sql(
     name="obtener_salas",
 )
 
+# Los validadores devuelven el error o "" si es válido
 def validar_NIA(valor):
-    """
-    Comprueba que el NIA sea un entero estrictamente positivo.
-
-    Args:
-        valor (int): NIA.
-
-    Returns:
-        str: la cadena vacía si el valor es válido, un mensaje de error si no lo es.
-    """
     if isinstance(valor, int) and valor > 0:
         return ""
     return "Error porque 'NIA' debe ser un número entero estrictamente positivo."
@@ -52,15 +41,6 @@ guardar_NIA = tool_save(
 )
 
 def validar_id_sala(valor):
-    """
-    Comprueba que el id de la sala sea un entero estrictamente positivo.
-
-    Args:
-        valor (int): id de la sala.
-
-    Returns:
-        str: la cadena vacía si el valor es válido, un mensaje de error si no lo es.
-    """
     if isinstance(valor, int) and valor > 0:
         return ""
     return "Error porque 'id_sala' debe ser un número entero estrictamente positivo."
@@ -74,15 +54,6 @@ guardar_id_sala = tool_save(
 )
 
 def validar_dia(valor):
-    """
-    Comprueba que el día de la reserva sea una fecha con el formato DD/MM/AAAA.
-
-    Args:
-        valor (str): día de la reserva.
-
-    Returns:
-        str: la cadena vacía si el valor es válido, un mensaje de error si no lo es.
-    """
     try:
         if datetime.strptime(valor, "%d/%m/%Y").strftime("%d/%m/%Y") == valor:
             return ""
@@ -97,16 +68,8 @@ guardar_dia = tool_save(
     validator=validar_dia,
 )
 
+# Valida la hora de inicio y la de fin
 def validar_hora(valor):
-    """
-    Comprueba que la hora tenga el formato HH:MM y esté dentro del horario en el que se pueden reservar las salas de estudio.
-
-    Args:
-        valor (str): hora de inicio o de fin de la reserva.
-
-    Returns:
-        str: la cadena vacía si el valor es válido, un mensaje de error si no lo es.
-    """
     try:
         hora = datetime.strptime(valor, "%H:%M")
     except (TypeError, ValueError):
@@ -136,15 +99,6 @@ guardar_hora_fin = tool_save(
 
 # No se puede usar tool_sql porque la función es más que una sólo consulta SQL
 def consultar_disponibilidad_salas_func(dia: str) -> str:
-    """
-    Consulta qué salas de estudio están libres un día concreto y cuando.
-
-    Args:
-        dia (str): día que se quiere consultar (DD/MM/AAAA).
-
-    Returns:
-        str: mensaje con la disponibilidad de cada sala o el mensaje de error.
-    """
     error = validar_dia(dia)
     if error:
         return f"Error al consultar la disponibilidad de las salas de estudio para el día {dia}. {error}"
@@ -206,12 +160,6 @@ consultar_disponibilidad_salas = tool_custom(
 
 # Tool para obtener la fecha actual para que el LLM entienda conceptos como "mañana"
 def obtener_fecha_actual_func() -> str:
-    """
-    Obtiene la fecha de hoy.
-
-    Returns:
-        str: día de la semana y fecha de hoy con el formato DD/MM/AAAA.
-    """
     dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
     hoy = datetime.now()
     return f"Hoy es {dias[hoy.weekday()]}, {hoy.strftime('%d/%m/%Y')}."
@@ -225,7 +173,6 @@ obtener_fecha_actual = tool_custom(
     name="obtener_fecha_actual",
 )
 
-# Tool para que chatbot_confirmar_reserva marque la reserva como confirmada
 confirmar_reserva = tool_set(
     "reserva_confirmada",
     "Marca que el usuario ha confirmado explícitamente la reserva de la sala de estudio. NO la uses si el usuario no ha dicho claramente que la quiere confirmar",
@@ -235,15 +182,6 @@ confirmar_reserva = tool_set(
 
 # state es inyectado por LangGraph, no lo pasa el LLM
 def resumen_reserva_func(state) -> str:
-    """
-    Devuelve los datos de la reserva que están guardados en el estado del chatbot.
-
-    Args:
-        state (dict): estado del chatbot (memoria).
-
-    Returns:
-        str: mensaje con los datos de la reserva pendiente de confirmar.
-    """
     NIA = state.get("NIA")
     id_sala = state.get("id_sala")
     dia = state.get("dia")
@@ -270,26 +208,13 @@ resumen_reserva = tool_custom(
     name="resumen_reserva",
 )
 
-# ------------------------------------------------------
-# Función para reservar de una sala de estudio
-# ------------------------------------------------------
 def reservar_sala_estudio(state) -> str:
-    """
-    Función encargada de reservar una sala de estudio una vez toda la información ya se ha obtenido.
-
-    Args:
-        state (dict): estado del chatbot (memoria).
-
-    Returns:
-        str: mensaje con la confirmación de la reserva o con el motivo por el que no se ha podido hacer.
-    """
     NIA = state.get("NIA")
     id_sala = state.get("id_sala")
     dia = state.get("dia")
     hora_inicio = state.get("hora_inicio")
     hora_fin = state.get("hora_fin")
 
-    # Comprobamos que no faltan datos
     if not NIA or not id_sala or not dia or not hora_inicio or not hora_fin:
         return (
             "No se ha podido hacer la reserva de la sala de estudio porque faltan datos. "
@@ -304,12 +229,10 @@ def reservar_sala_estudio(state) -> str:
         conexion = sqlite3.connect(Path("UAM_biblioteca.db"))
         cursor = conexion.cursor()
 
-        # Obtenemos el email del alumno
         alumno = cursor.execute("SELECT email FROM alumnos WHERE NIA = ?", (NIA,)).fetchone()
         if alumno is None:
             return f"No se ha podido hacer la reserva de la sala de estudio porque no hay ningún alumno registrado con el NIA {NIA}."
 
-        # Comprobamos que la sala exista
         sala = cursor.execute("SELECT nombre FROM salas_de_estudio WHERE id = ?", (id_sala,)).fetchone()
         if sala is None:
             return f"No se ha podido hacer la reserva de la sala de estudio porque no existe ninguna sala con el identificador {id_sala}."
@@ -322,7 +245,6 @@ def reservar_sala_estudio(state) -> str:
         if ocupada is not None:
             return f"No se ha podido hacer la reserva de la sala de estudio porque la {sala[0]} ya está reservada el {dia} de {ocupada[0]} a {ocupada[1]}."
 
-        # Guardamos la reserva
         cursor.execute(
             "INSERT INTO reservas (NIA, id_sala, dia, hora_inicio, hora_fin) VALUES (?, ?, ?, ?, ?)",
             (NIA, id_sala, dia, hora_inicio, hora_fin),
@@ -339,26 +261,12 @@ def reservar_sala_estudio(state) -> str:
         f"Se le ha mandado un mail a la dirección de email {alumno[0]} con toda la información de la reserva."
     )
 
-
-# ---------------------------------------------------------------------------
-# Definición del subchatbot de reservas a través del patrón Factory
-# ---------------------------------------------------------------------------
 bot_reservas = (
     TaskBotBuilder(
         model="gpt-4o-mini",
         provider="openai",
     )
-    .with_state(
-        # Información general del usuario
-        "NIA",          # Número de Identificación del Alumno
-
-        # Información para la reserva de salas de estudio
-        "id_sala",
-        "dia",
-        "hora_inicio",
-        "hora_fin",
-        "reserva_confirmada",   # Bool para que el usuario confirme la reserva
-    )
+    .with_state("NIA", "id_sala", "dia", "hora_inicio", "hora_fin", "reserva_confirmada")
     .add_chatbot_node(
         name="chatbot_reserva_sala_estudio",
         prompt=(
@@ -431,10 +339,10 @@ bot_reservas = (
     .add_action_node(
         "hacer_reserva_sala_estudio",
         action=reservar_sala_estudio,
-        resets={"id_sala": None, "dia": None, "hora_inicio": None, "hora_fin": None, "reserva_confirmada": None},
+        resets={"id_sala": None, "dia": None, "hora_inicio": None, "hora_fin": None, "reserva_confirmada": None}, # el NIA se mantiene para la siguiente reserva
     )
-    .with_summarization(threshold=12, keep=4) # Si hay más de 12 mensajes guardados se resumen los 8 primeros y se dejan los 4 últimos
-    .with_sqlite_memory("chatbot_UAM_reservas_memory.sqlite")  # Base de datos distinta a la del chatbot principal porque usan el mismo thread_id
+    .with_summarization(threshold=12, keep=4)
+    .with_sqlite_memory("chatbot_UAM_reservas_memory.sqlite") # distinta a la de chatbot_UAM porque usan el mismo thread_id
     .build()
 )
 

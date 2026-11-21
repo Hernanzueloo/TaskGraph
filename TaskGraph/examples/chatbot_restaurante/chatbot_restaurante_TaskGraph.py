@@ -1,23 +1,16 @@
 """
-Construye un chatbot virtualmente igual al definido en chatbot_restaurante.py.
-la intención es demostrar que la librería TaskGraph permite definir agentes simples de una manera mucho más sencilla y compacta.
-Además, se le ha añadido tool_search para buscar información en internet.
+Construye un chatbot virtualmente igual al de LangGraph_examples/chatbot_restaurante con TaskGraph.
+Además, tiene una tool_search para buscar en internet.
 """
 
 import sqlite3
 import sys
 from pathlib import Path
-# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2])) # para poder importar src
 
 from src import TaskBotBuilder, tool_custom, tool_sql, tool_search
-from src.debug import revisar_memoria # Para revisar la memoria en fases de desarrollo
+from src.debug import revisar_memoria
 
-
-# ------------------------------------------------------
-# DEFINIMOS LAS TOOLS
-# ------------------------------------------------------
-# Las consultas a la base de datos se definen con tool_sql, que devuelve las filas sin procesarlas
 
 consultar_disponibilidad = tool_sql(
     Path("restaurante.db"),
@@ -31,24 +24,11 @@ consultar_disponibilidad = tool_sql(
     name="consultar_disponibilidad",
 )
 
-# Como la función tiene 2 comandos SQL no se puede hacer con tool_sql y hay que hacerlo con tool_custom
+# No vale tool_sql porque son 2 comandos SQL (UPDATE + INSERT)
 def realizar_reserva_func(nombre: str, fecha: str, hora: str, personas: int) -> str:
-    """
-    Registra una reserva a nombre de un cliente marcando la mesa como ocupada.
-
-    Args:
-        nombre (str): nombre.
-        fecha (str): fecha (YYYY-MM-DD).
-        hora (str): hora (HH:MM).
-        personas (int): número de personas.
-
-    Returns:
-        str: mensaje con el resultado de la reserva.
-    """
     conexion = sqlite3.connect("restaurante.db")
     cursor = conexion.cursor()
 
-    # Busca una mesa disponible para ese momento
     cursor.execute(
         "SELECT id FROM mesas WHERE fecha = ? AND hora = ? AND capacidad >= ? AND reservada = 0 LIMIT 1",
         (fecha, hora, personas)
@@ -60,9 +40,8 @@ def realizar_reserva_func(nombre: str, fecha: str, hora: str, personas: int) -> 
         return f"No se hizo la reserva porque no hay mesa libre para {personas} personas el {fecha} a las {hora}."
 
     mesa_id = mesa[0]
-    codigo_reserva = f"RES-{mesa_id}" # Define un código de reserva
+    codigo_reserva = f"RES-{mesa_id}"
 
-    # Hace la reserva (marca la mesa como ocupada para ese momento y crear una nueva entrada con la reserva)
     cursor.execute("UPDATE mesas SET reservada = 1 WHERE id = ?", (mesa_id,))
     cursor.execute(
         "INSERT INTO reservas (codigo, nombre, fecha, hora, personas) VALUES (?, ?, ?, ?, ?)",
@@ -100,8 +79,6 @@ sugerir_proxima_disponibilidad = tool_sql(
     name="sugerir_proxima_disponibilidad",
 )
 
-# Las búsquedas en internet se definen con tool_search, que devuelve el título, enlace y fragmento relevante de cada página
-
 buscar_internet = tool_search(
     (
         "Busca información en internet. "
@@ -111,13 +88,11 @@ buscar_internet = tool_search(
     max_results=3,
 )
 
-# ---------------------------------------------------------------------------
-# Definición del chatbot a través del patrón Factory
-# ---------------------------------------------------------------------------
+# Un solo nodo con todas las tools
 bot = (
     TaskBotBuilder(
         model="gpt-4o-mini",
-        provider="openai", # Se puede pasar la API Key de forma explícita con api_key="...", si no, se coge del .env
+        provider="openai",
     )
     .add_chatbot_node(
         name="chatbot",
@@ -165,13 +140,13 @@ bot = (
             "7. MANEJO DE ERRORES:\n"
             "   - Si una herramienta devuelve un error, comunícaselo al usuario con amabilidad y sin mostrar detalles técnicos."
         ),
-        tools=[consultar_disponibilidad, realizar_reserva, sugerir_proxima_disponibilidad, buscar_internet], # Se puede añadir revisar_memoria si se quiere ver la memoria
+        tools=[consultar_disponibilidad, realizar_reserva, sugerir_proxima_disponibilidad, buscar_internet], # + revisar_memoria para depurar
     )
-    .with_summarization(threshold=6, keep=2) # Si hay más de 6 mensajes guardados se resumen los 4 primeros y se dejan los 2 últimos
-    .with_sqlite_memory("chat_memory.sqlite") # Hay persistencia de mensajes basándose en SQLite
+    .with_summarization(threshold=6, keep=2)
+    .with_sqlite_memory("chat_memory.sqlite")
     .build()
 )
 
 if __name__ == "__main__":
-    bot.draw("chatbot_restaurante_TaskGraph_graph.png")   # Hacemos el diagrama de la estructura del sistema
+    bot.draw("chatbot_restaurante_TaskGraph_graph.png")
     bot.chat(console=True, thread_id="cliente_sesion_001")

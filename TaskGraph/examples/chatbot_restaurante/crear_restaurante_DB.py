@@ -5,10 +5,10 @@ Crea la base de datos sobre la que trabaja el agente definido en chatbot_restaur
 import sqlite3
 
 
-conexion = sqlite3.connect("restaurante.db")    # Conexión (crea el archivo si no existe)
-cursor = conexion.cursor()  # Cursor para ejecutar comandos SQL
-    
-#Tabla mesas (para la disponibilidad)
+conexion = sqlite3.connect("restaurante.db")
+cursor = conexion.cursor()
+
+# Cada fila es una mesa en una fecha y hora
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS mesas (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -19,7 +19,6 @@ cursor.execute("""
     )
 """)
     
-#Tabla reservas (contiene las reservas)
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS reservas (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -34,7 +33,6 @@ cursor.execute("""
 # Rellenamos las tablas si estuvieran vacías (pasa cuando están recién creadas)
 cursor.execute("SELECT COUNT(*) FROM mesas")
 if cursor.fetchone()[0] == 0:
-    # TABLA CON LA DISPONIBILIDAD
     cursor.executemany("""
         INSERT INTO mesas (fecha, hora, capacidad, reservada) VALUES (?, ?, ?, ?)
     """, [
@@ -72,7 +70,7 @@ if cursor.fetchone()[0] == 0:
         ("2026-09-05", "21:30", 4, 0)
     ])
 
-    # TABLA CON LAS RESERVAS
+    # Las reservas de las mesas marcadas como reservadas arriba
     cursor.executemany("""
         INSERT INTO reservas (codigo, nombre, fecha, hora, personas) VALUES (?, ?, ?, ?, ?)
     """, [
@@ -81,5 +79,5 @@ if cursor.fetchone()[0] == 0:
         ("RES-1999", "Laura Martínez", "2026-09-05", "20:30", 2)
     ])
     
-conexion.commit() # Guardar cambios
-conexion.close() # Cerrar conexión
+conexion.commit()
+conexion.close()

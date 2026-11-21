@@ -1,19 +1,12 @@
 """
-Construye un chatbot virtualmente igual al definido en photography.py.
-la intención es demostrar que la librería TaskGraph también permite definir agentes de varios nodos de una manera mucho más sencilla y compacta (usa RAG).
+El chatbot de LangGraph_examples/photography/photography.py hecho con TaskGraph. También responde dudas con RAG sobre photography_FAQs.txt.
 """
 
 import sys
 from pathlib import Path
-# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2])) # para poder importar src
 
 from src import KnowledgeBase, TaskBotBuilder, get_embeddings_model, tool_save
-
-# ------------------------------------------------------
-# DEFINIMOS LAS TOOLS
-# ------------------------------------------------------
-# Para modificar el estado desde una tool se usan las tools de la librería
 
 # Tools para pedir cita
 guardar_name = tool_save(
@@ -49,15 +42,6 @@ guardar_media = tool_save(
 )
 
 def validar_number_artworks(valor):
-    """
-    Comprueba que el número de obras de arte sea un entero estrictamente positivo.
-
-    Args:
-        valor (int): número de obras de arte.
-
-    Returns:
-        str: la cadena vacía si el valor es válido, un mensaje de error si no lo es.
-    """
     if valor > 0:
         return ""
     return "Error porque 'number_artworks' no es un entero positivo."
@@ -67,7 +51,7 @@ guardar_number_artworks = tool_save(
     "Guarda el número de las obras de arte para la estimación de precio de la sesión. El valor de 'number_artworks' debe ser un entero estrictamente positivo.",
     name="guardar_number_artworks",
     tipo=int,
-    validator=validar_number_artworks,  # Función definida arriba que valida el valor antes de guardarlo
+    validator=validar_number_artworks,
 )
 
 guardar_type_artworks = tool_save(
@@ -77,31 +61,15 @@ guardar_type_artworks = tool_save(
     options=["imagen", "escultura", "ceramica"],
 )
 
-# ------------------------------------------------------
-# Base de conocimiento con las FAQs (RAG)
-# ------------------------------------------------------
-# Almacenamos las FAQS en una estructura de datos vectorial + embedding
 embeddings_model = get_embeddings_model("huggingface")
 
 FAQs = KnowledgeBase(
     Path("photography_FAQs.txt"),
     embeddings_model,
-) 
+)
 
-# ------------------------------------------------------
-# Cálculo del precio de una sesión
-# ------------------------------------------------------
-
+# Precio = número de obras * precio del tipo * precio del medio
 def estimar_precio(state) -> str:
-    """
-    Función encargada de hacer la estimación de precios una vez toda la información ya se ha obtenido.
-
-    Args:
-        state (dict): estado del chatbot (memoria).
-
-    Returns:
-        str: mensaje con el precio estimado.
-    """
     artwork_prices = {
         "escultura": 10,
         "imagen": 1,
@@ -118,26 +86,14 @@ def estimar_precio(state) -> str:
         f"El precio rondará los {state['number_artworks'] * price}€, pero puede depender de otros factores, como el tamaño de las obras."
     )
 
-# ---------------------------------------------------------------------------
-# Definición del chatbot a través del patrón Factory
-# ---------------------------------------------------------------------------
-
 bot = (
     TaskBotBuilder(
         model="gpt-4o-mini",
-        provider="openai",  # Se puede pasar la API Key de forma explícita con api_key="...", si no, se coge del .env
+        provider="openai",
     )
     .with_state(
-        # Campos del flujo para reservar una cita
-        "name",                     # nombre del cliente.
-        "phone_number",             # número de teléfono del cliente.
-        "email",                    # email del cliente.
-        "date",                     # fecha de la cita.
-
-        # Campos del flujo para estimar el precio de una sesión
-        "media",                    # tipo de medio de las obras de arte.
-        "number_artworks",          # número de obras de arte.
-        "type_artworks",            # tipo de obras de arte.
+        "name", "phone_number", "email", "date",        # cita
+        "media", "number_artworks", "type_artworks",    # presupuesto
     )
     .add_chatbot_node(
         "chatbot_node",
@@ -168,9 +124,9 @@ bot = (
             "Cuando sepas la fecha en la que quiere tener la cita usa la herramienta 'guardar_date' para almacenarlo en el estado.\n"
         ),
         tools=[guardar_name, guardar_phone_number, guardar_email, guardar_date],
-        required_fields=["name", "phone_number", "email", "date"],  # Mientras falte alguno, el intent router devuelve aquí al cliente sin preguntarle al LLM
+        required_fields=["name", "phone_number", "email", "date"],
         goto="create_call_appointment_node",
-        parallel_tool_calls=False,  # Así el LLM no puede pedir dos herramientas a la vez (si dos escribieran el mismo campo, LangGraph lanzaría InvalidUpdateError)
+        parallel_tool_calls=False,
     )
     .add_action_node(
         "create_call_appointment_node",
@@ -190,7 +146,7 @@ bot = (
             "Cuando sepas el tipo de las obras de arte usa la herramienta 'guardar_type_artworks' para almacenarlo en el estado.\n"
         ),
         tools=[guardar_media, guardar_number_artworks, guardar_type_artworks],
-        required_fields=["media", "number_artworks", "type_artworks"],  # Mientras falte alguno, el intent router devuelve aquí al cliente sin preguntarle al LLM
+        required_fields=["media", "number_artworks", "type_artworks"],
         goto="chatbot_estimate_price_node",
         parallel_tool_calls=False,
     )
@@ -215,15 +171,15 @@ bot = (
             "- appointment: quiere pedir, cambiar o cancelar una cita para una sesión.\n"
             "- price_estimate: quiere una estimación de precio para un trabajo concreto."
         ),
-        sticky_intentions=["appointment", "price_estimate"], # Se indican las intenciones que necesitan varios mensajes del usuario (para mantener el proceso entre distintos mensajes del usuario)
-        entry=True,  # Se pone como nodo de entrada para que se enruten los mensajes del usuario por intención
+        sticky_intentions=["appointment", "price_estimate"], # los dos procesos piden varios datos seguidos
+        entry=True,
     )
-    .with_sqlite_memory("photography_memory.sqlite")  # Hay persistencia de mensajes basándose en SQLite
+    .with_sqlite_memory("photography_memory.sqlite")
     .build()
 )
 
 if __name__ == "__main__":
-    bot.draw("photography_TaskGraph_graph.png") # Descomentar para generar el diagrama de la estructura del sistema
+    bot.draw("photography_TaskGraph_graph.png")
     bot.chat(
         console=True,
         thread_id="cliente_sesion_001",

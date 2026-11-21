@@ -2,10 +2,8 @@
 Base de conocimiento (RAG) para los chatbot nodes.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
-from typing import Any, List
+from typing import Any, List, Union
 
 from langchain_core.vectorstores import InMemoryVectorStore
 
@@ -44,7 +42,7 @@ def get_embeddings_model(provider: str = "openai", model: str = "") -> Any:
 
 class KnowledgeBase:
 
-    def __init__(self, documents: List[str] | Path, embeddings: Any):
+    def __init__(self, documents: Union[List[str], Path], embeddings: Any):
         """
         Vectoriza los documentos y los guarda en memoria.
 

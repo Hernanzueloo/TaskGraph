@@ -1,10 +1,6 @@
 """
-Enrutadores del grafo:
-- make_entry_router: a qué nodo llega cada mensaje nuevo del usuario.
-- make_flow_router y make_intent_router: a dónde se va después de cada nodo.
+Enrutadores del grafo.
 """
-
-from __future__ import annotations
 
 from typing import Any, Callable, Dict
 
@@ -24,7 +20,6 @@ def make_entry_router(nodes_dict: Dict[str, Any], entry_node: str) -> Callable:
             visitados.add(actual)
             actual_node = nodes_dict.get(actual)
 
-            # Sólo se avanza si es un chatbot con goto y required_fields
             if not isinstance(actual_node, ChatbotNode) or not actual_node.goto or not actual_node.required_fields:
                 return actual
 

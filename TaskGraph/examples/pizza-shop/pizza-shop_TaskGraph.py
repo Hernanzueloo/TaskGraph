@@ -1,19 +1,12 @@
 """
-Construye un chatbot virtualmente igual al definido en pizza-shop.py.
-la intención es demostrar que la librería TaskGraph también permite definir agentes de varios nodos de una manera mucho más sencilla y compacta.
+El chatbot de LangGraph_examples/pizza-shop/pizza-shop.py hecho con TaskGraph.
 """
 
 import sys
 from pathlib import Path
-# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2])) # para poder importar src
 
 from src import TaskBotBuilder, tool_save, tool_set
-
-# ------------------------------------------------------
-# DEFINIMOS LAS TOOLS
-# ------------------------------------------------------
-# Para modificar el estado desde una tool se usan las tools de la librería
 
 iniciar_pedido = tool_set(
     "order",
@@ -26,49 +19,36 @@ guardar_pizza_size = tool_save(
     "pizza_size",
     "Guarda el tamaño de la pizza que quiere el cliente para poder completar el pedido. Los tamaños válidos son: small, medium, big o huge.",
     name="guardar_pizza_size",
-    options=["small", "medium", "big", "huge"], # Se controla que el LLM sólo pueda almacenar uno de estos valores
+    options=["small", "medium", "big", "huge"],
 )
 
 guardar_topping = tool_save(
     "topping",
     "Guarda el topping (ingrediente) que quiere el cliente en su pizza. Solo se admite UNO por pizza. Los toppings válidos son: queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo.",
     name="guardar_topping",
-    options=["queso", "champiñones", "pimiento", "jamón", "bacon", "pepperoni", "aceitunas", "maíz", "pollo"], # Se controla que el LLM sólo pueda almacenar uno de estos valores
+    options=["queso", "champiñones", "pimiento", "jamón", "bacon", "pepperoni", "aceitunas", "maíz", "pollo"],
 )
 
 guardar_drink = tool_save(
     "drink",
     "Guarda la bebida que quiere pedir el cliente. Las bebidas válidas son: Coca Cola, Sprite o agua.",
     name="guardar_drink",
-    options=["Coca Cola", "Sprite", "agua"], # Se controla que el LLM sólo pueda almacenar uno de estos valores
+    options=["Coca Cola", "Sprite", "agua"],
 )
 
-# ------------------------------------------------------
-# DEFINIMOS LOS MENSAJES DE LOS NODOS DE ACCIÓN
-# ------------------------------------------------------
-#Función que genera el mensaje del nodo place_order 
 def mensaje_place_order(state):
-    """Devuelve el resumen del pedido a partir de los campos del estado."""
     return (
         f"[PEDIDO] Pizza de tamaño '{state.get('pizza_size')}' con topping '{state.get('topping')}' "
         f"y bebida '{state.get('drink')}'."
     )
 
-# ---------------------------------------------------------------------------
-# Definición del chatbot a través del patrón Factory
-# ---------------------------------------------------------------------------
-
+# Cada nodo pide un dato y pasa al siguiente cuando lo tiene (tamaño -> topping -> bebida -> place_order).
 bot = (
     TaskBotBuilder(
         model="gpt-4o-mini",
-        provider="openai", # Se puede pasar la API Key de forma explícita con api_key="...", si no, se coge del .env
+        provider="openai",
     )
-    .with_state(
-        "order",        # Vale True si y sólo si el cliente está haciendo un pedido.
-        "pizza_size",   # Indica el tamaño de la pizza del pedido que se está haciendo. Las opciones son small, medium, big o huge.
-        "topping",      # Topping añadido a la pizza del pedido que se está haciendo (UNO por pizza). Las opciones son queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo.
-        "drink",        # Bebida del pedido que se está haciendo. Las opciones son Coca Cola, Sprite o agua.
-    )
+    .with_state("order", "pizza_size", "topping", "drink")
     .add_chatbot_node(
         "chatbot",
         prompt=(
@@ -78,10 +58,10 @@ bot = (
             "En cuanto el cliente exprese que quiere hacer un pedido (por ejemplo 'quiero pedir una pizza'), llama a la herramienta 'iniciar_pedido'."
         ),
         tools=[iniciar_pedido],
-        required_fields=["order"],  # Hasta que el campo order en el estado tenga un valor, el flujo de ejecución se queda en este nodo
-        goto="chatbot_pizza_size",  # Nodo al que va cuando se completen los required_fields
-        parallel_tool_calls=False,  # Sirve para que los modelos no hagan más de una llamada de @tool en un mismo mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError)
-        entry=True,                 # Es el nodo por el que empieza el flujo
+        required_fields=["order"],
+        goto="chatbot_pizza_size",
+        parallel_tool_calls=False, # para impedir llamar dos veces a la misma tool y que LangGraph lance InvalidUpdateError
+        entry=True,
     )
     .add_chatbot_node(
         "chatbot_pizza_size",
@@ -93,9 +73,9 @@ bot = (
             "Si todavía no lo ha dicho, pregúntale amablemente qué tamaño de pizza quiere."
         ),
         tools=[guardar_pizza_size],
-        required_fields=["pizza_size"], # Hasta que el campo pizza_size en el estado tenga un valor, el flujo de ejecución se queda en este nodo
-        goto="chatbot_topping",         # Nodo al que va cuando se completen los required_fields
-        parallel_tool_calls=False,      # Sirve para que los modelos no hagan más de una llamada de @tool en un mismo mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError)
+        required_fields=["pizza_size"],
+        goto="chatbot_topping",
+        parallel_tool_calls=False,
     )
     .add_chatbot_node(
         "chatbot_topping",
@@ -108,9 +88,9 @@ bot = (
             "Si todavía no ha elegido ninguno, pregúntale amablemente que qué topping quiere."
         ),
         tools=[guardar_topping],
-        required_fields=["topping"],    # Hasta que el campo topping en el estado tenga un valor, el flujo de ejecución se queda en este nodo
-        goto="chatbot_drink",           # Nodo al que va cuando se completen los required_fields
-        parallel_tool_calls=False,      # Sirve para que los modelos no hagan más de una llamada de @tool en un mismo mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError)
+        required_fields=["topping"],
+        goto="chatbot_drink",
+        parallel_tool_calls=False,
     )
     .add_chatbot_node(
         "chatbot_drink",
@@ -122,19 +102,19 @@ bot = (
             "Si todavía no lo ha dicho, pregúntale amablemente qué bebida quiere."
         ),
         tools=[guardar_drink],
-        required_fields=["drink"],  # Hasta que el campo drink en el estado tenga un valor, el flujo de ejecución se queda en este nodo
-        goto="place_order",         # Nodo al que va cuando se completen los required_fields
-        parallel_tool_calls=False,  # Sirve para que los modelos no hagan más de una llamada de @tool en un mismo mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError)
+        required_fields=["drink"],
+        goto="place_order",
+        parallel_tool_calls=False,
     )
     .add_action_node(
         "place_order",
-        action=mensaje_place_order,   # Función definida arriba que construye el mensaje a partir del estado
-        resets={"order": None,"pizza_size": None, "topping": None, "drink": None}, # Campos del estado que se van a resetear al salir del nodo
+        action=mensaje_place_order,
+        resets={"order": None,"pizza_size": None, "topping": None, "drink": None}, # resetea los datos del pedido
     )
-    .with_sqlite_memory("pizza_shop_memory.sqlite") # Hay persistencia de mensajes basándose en SQLite
+    .with_sqlite_memory("pizza_shop_memory.sqlite")
     .build()
 )
 
 if __name__ == "__main__":
-    bot.draw("pizza-shop_TaskGraph_graph.png")   # Hacemos el diagrama de la estructura del sistema
+    bot.draw("pizza-shop_TaskGraph_graph.png")
     bot.chat(console=True, thread_id="cliente_sesion_001", welcome_message="Bienvenido a la pizzería. Escribe 'salir' o 'exit' para terminar.\n")
