@@ -6,7 +6,7 @@ la intención es demostrar que la librería TaskGraph también permite definir a
 import sys
 from pathlib import Path
 # Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src import TaskBotBuilder, tool_save, tool_set
 

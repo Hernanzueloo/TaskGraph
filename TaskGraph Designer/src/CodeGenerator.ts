@@ -158,7 +158,7 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge
 
   function usarNombre(nombre: string) {
     if (nombresVars.includes(nombre)) {
-      throw new Error(`$"${nombre}" es un nombre repetido en el código generado.`);
+      throw new Error(`"${nombre}" es un nombre repetido en el código generado.`);
     }
     nombresVars.push(nombre);
   }

@@ -3,7 +3,11 @@ Chatbot EPS_academic_helper generado con TaskGraph Designer.
 Este archivo tiene que estar en la carpeta TaskGraph para poder importar la librería.
 """
 
+import sys
 from pathlib import Path
+# Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from src import TaskBotBuilder, KnowledgeBase, get_embeddings_model, tool_save, tool_set, tool_sql, tool_search, tool_custom
 
 FAQs = KnowledgeBase(

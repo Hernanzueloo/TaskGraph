@@ -5,7 +5,7 @@ Construye un chatbot que simula un asistente de la UAM, ofreciendo a los usuario
 import sys
 from pathlib import Path
 # Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src import TaskBotBuilder, KnowledgeBase, get_embeddings_model, tool_search
 from chatbot_UAM_reservas import bot_reservas # Subchatbot que contiene toda la lógica de reserva de salas

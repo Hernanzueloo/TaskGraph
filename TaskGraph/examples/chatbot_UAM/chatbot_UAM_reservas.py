@@ -7,7 +7,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 # Añadimos a los PATHs del sistema la carpeta TaskGraph para poder importar la clases y funciones necesarias
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src import TaskBotBuilder, tool_save, tool_set, tool_custom, tool_sql
 from src.debug import revisar_memoria # Para revisar la memoria en fases de desarrollo

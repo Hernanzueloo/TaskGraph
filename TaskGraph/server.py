@@ -1,5 +1,5 @@
 """
-En este archivo se define el servidor con el que TaskGraph Designer ejecuta el chatbot diseñado en el editor.
+Servidor para probar desde TaskGraph Designer el chatbot editado.
 
 Se arranca desde la carpeta TaskGraph con:
     uvicorn server:app
@@ -15,7 +15,7 @@ from src import TaskBot
 
 app = FastAPI()
 
-# Se permite que la web del editor (servida por Vite) haga peticiones al servidor
+# El editor se sirve desde Vite, hay que evitar CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -23,13 +23,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-bot: Optional[TaskBot] = None
+bot: Optional[TaskBot] = None # último bot recibido
 
-# Cuerpo del mensaje que manda un nuevo bot
 class BodyCode(BaseModel):
     code: str
 
-# Cuerpo del mensaje que manda un nuevo mensaje
 class BodyMsg(BaseModel):
     message: str
     thread_id: str
@@ -38,13 +36,7 @@ class BodyMsg(BaseModel):
 @app.post("/new_bot")
 def new_bot(body: BodyCode) -> dict:
     """
-    Guarda el chatbot definido en el código recibido.
-
-    Args:
-        body: código del chatbot.
-
-    Raises:
-        HTTPException: si hay algún error.
+    Ejecuta el código generado por el editor y guarda la variable bot que define.
     """
     global bot
 
@@ -63,18 +55,7 @@ def new_bot(body: BodyCode) -> dict:
 
 @app.post("/new_msg")
 def new_msg(body: BodyMsg) -> dict:
-    """
-    Manda el mensaje recibido al chatbot y devuelve su respuesta.
-
-    Args:
-        body: mensaje del usuario y conversación a la que pertenece.
-
-    Returns:
-        dict: respuesta del chatbot en el campo reply.
-
-    Raises:
-        HTTPException: si hay algún error.
-    """
+    """Devuelve la respuesta del bot."""
     if bot is None:
         raise HTTPException(status_code=400, detail="No hay ningún chatbot guardado")
 
