@@ -1,69 +1,61 @@
-/**
- * En este archivo se definen las tools.
- */
-
-// ------------------------------------------------------
-// Definición de los datos que guarda cada herramienta
-// ------------------------------------------------------
+// Herramientas que se pueden crear en el editor. Cada tipo corresponde a una función tool_* de la librería.
 
 // tool_save: almacena datos en el estado
 export type ToolSave = {
   id: string;
   type: 'save';
-  name: string;           // nombre de la herramienta.
-  description: string;    // descripción de la herramienta para que el LLM sepa usarla.
-  field: string;          // nombre del campo en el que se guarda el valor.
-  tipo: string;           // tipo del valor a guardar.
-  options: string[];      // opciones admitidas para el valor (por si sólo se quieren opciones limitadas).
-  validator: string;      // función encargada de validar el valor.
+  name: string;
+  description: string;    // la lee el LLM para saber cuándo usarla
+  field: string;
+  tipo: string;
+  options: string[];      // vacía = cualquier valor
+  validator: string;      // código Python de la función
 };
 
 // tool_set: guarda un valor fijo en un campo del estado
 export type ToolSet = {
   id: string;
   type: 'set';
-  name: string;           // nombre de la herramienta.
-  description: string;    // descripción de la herramienta para que el LLM sepa usarla.
-  field: string;          // nombre del campo en el que se guarda el valor.
-  value: string;          // valor que se guarda en el campo.
+  name: string;
+  description: string;
+  field: string;
+  value: string;
 };
 
 // tool_sql: ejecuta un comando SQL en una base de datos SQLite
 export type ToolSql = {
   id: string;
   type: 'sql';
-  name: string;           // nombre de la herramienta.
-  description: string;    // descripción de la herramienta para que el LLM sepa usarla.
-  database: string;       // archivo de la base de datos SQLite sobre la que se ejecuta el comando.
-  query: string;          // comando de SQL que se va a ejecutar con un "?" por cada variable.
-  variables: string[];    // nombres en orden de las variables del comando que se van a sustituir por los "?".
-  rows: number;           // número de filas del resultado que se devuelven como máximo (sólo si query es un SELECT).
+  name: string;
+  description: string;
+  database: string;
+  query: string;          // con un "?" por cada variable
+  variables: string[];    // en el mismo orden que los "?"
+  rows: number;           // sólo cuenta en los SELECT
 };
 
 // tool_search: busca información en internet con Tavily
 export type ToolSearch = {
   id: string;
   type: 'search';
-  name: string;             // nombre de la herramienta.
-  description: string;      // descripción de la herramienta para que el LLM sepa usarla.
-  maxResults: number;       // número de páginas que se devuelven como máximo.
-  includeDomains: string[]; // si no se deja vacía, la búsqueda se limita a esos dominios.
+  name: string;
+  description: string;
+  maxResults: number;
+  includeDomains: string[];
 };
 
 // tool_custom: crea una tool a partir de una función
 export type ToolCustom = {
   id: string;
   type: 'custom';
-  name: string;           // nombre de la herramienta.
-  description: string;    // descripción de la herramienta para que el LLM sepa usarla.
-  func: string;           // función que ejecuta la herramienta.
-  field: string;          // nombre del campo del estado en el que se guarda el retorno de la función.
+  name: string;
+  description: string;
+  func: string;
+  field: string;          // si está vacío el retorno no se guarda en el estado
 };
 
-// Tipo genérico para las herramientas
 export type Tool = ToolSave | ToolSet | ToolSql | ToolSearch | ToolCustom;
 
-// Variable con los tipos de herramientas que se pueden crear
 export const TOOL_TYPES = [
   { tipo: 'save', texto: 'Guardar un valor (tool_save)' },
   { tipo: 'set', texto: 'Fijar un valor (tool_set)' },
@@ -72,22 +64,9 @@ export const TOOL_TYPES = [
   { tipo: 'custom', texto: 'Personalizada (tool_custom)' },
 ];
 
-// ------------------------------------------------------
-// Creación de herramientas nuevas
-// ------------------------------------------------------
-
 /**
- * Crea una herramienta nueva.
- *
- * Args:
- *     tipo: tipo de la herramienta (save, set, sql, search o custom).
- *     id: id de la herramienta.
- *
- * Returns:
- *     Tool: herramienta lista para añadirla a la lista.
- *
- * Raises:
- *     Error: si el tipo no es uno de los soportados.
+ * Crea una herramienta nueva con los valores por defecto de su tipo.
+ * @throws {Error} si el tipo no es save, set, sql, search o custom.
  */
 export function crearHerramienta(tipo: string, id: string): Tool {
   if (tipo === 'save') {

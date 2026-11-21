@@ -1,6 +1,4 @@
-/**
- * En este archivo se define el panel de la derecha que permite editar la base de conocimiento (RAG) seleccionada.
- */
+// Panel derecho para editar la base de conocimiento (RAG) seleccionada
 
 import type { ReactElement } from 'react';
 import { EMBEDDINGS_PROVIDERS } from './Knowledge.ts';
@@ -8,21 +6,13 @@ import type { KnowledgeBase } from './Knowledge.ts';
 import './RightPanel.css';
 
 type RightPanelKnowledgeProps = {
-  base: KnowledgeBase;                        // Base de conocimiento seleccionada
-  guardar: (base: KnowledgeBase) => void;     // Función para guardar la base de conocimiento modificada
-  borrar: () => void;                         // Función para borrar la base de conocimiento
+  base: KnowledgeBase;
+  guardar: (base: KnowledgeBase) => void;
+  borrar: () => void;
 };
 
-/**
- * Panel con los parámetros de la base de conocimiento seleccionada.
- *
- * Args:
- *     base: base de conocimiento seleccionada.
- *     guardar: función para guardar la base de conocimiento modificada.
- *     borrar: función para borrar la base de conocimiento.
- */
 export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowledgeProps) {
-  // Se crea una opción por cada proveedor de embeddings y se buscan el modelo por defecto y la API Key del proveedor elegido
+  // Se sacan el modelo por defecto y el texto de la API Key del proveedor elegido
   const opcionesProveedores: ReactElement[] = [];
   let defaultModel = '';
   let apiKey = '';
@@ -36,7 +26,6 @@ export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowled
     }
   }
 
-  // Información sobre la API Key
   let textoApiKey = 'Los embeddings se calculan en local y no necesitan API Key.';
   if (apiKey) {
     textoApiKey = `La API Key se lee de la variable de entorno ${apiKey}.`;
@@ -47,7 +36,6 @@ export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowled
       <div className="right-panel-titulo">Base de conocimiento</div>
       <div className="right-panel-empty">RAG (KnowledgeBase)</div>
 
-      {/* name */}
       <label className="right-panel-campo">
         Nombre
         <input
@@ -56,7 +44,6 @@ export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowled
         />
       </label>
 
-      {/* documents */}
       <div className="right-panel-seccion">Documentos</div>
 
       <label className="right-panel-campo">
@@ -93,7 +80,6 @@ export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowled
         </label>
       )}
 
-      {/* embeddings: provider y model */}
       <div className="right-panel-seccion">Modelo de embeddings</div>
 
       <label className="right-panel-campo">

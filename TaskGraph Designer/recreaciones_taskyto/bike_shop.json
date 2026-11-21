@@ -1,0 +1,229 @@
+{
+  "nodes": [
+    {
+      "id": "intent_node",
+      "type": "intent",
+      "position": {
+        "x": 225.43652520083194,
+        "y": 20.6333188313012
+      },
+      "data": {
+        "name": "intent_node",
+        "prompt": "Eres el encargado de identificar la intención de un cliente de una tienda de bicicletas.\nClasifica ÚNICAMENTE el último mensaje del cliente en una de estas categorías:\n- QA: pregunta general sobre bicicletas (precios de neumáticos, puesta a punto, sillines o como cuidar la bicicleta).\n- pedir_cita: quiere pedir una cita o está dando datos de la cita (fecha, hora o servicio).\nLos saludos y las preguntas sobre el horario deben ir a la intención por defecto.",
+        "intents": [
+          {
+            "name": "QA",
+            "target": "chatbot_QandA_node",
+            "sticky": false
+          },
+          {
+            "name": "pedir_cita",
+            "target": "make_appointment",
+            "sticky": true
+          }
+        ],
+        "default": "chatbot_node"
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "dragging": false,
+      "className": "nodo-entrada"
+    },
+    {
+      "id": "chatbot_QandA_node",
+      "type": "chatbot",
+      "position": {
+        "x": 4.912694959833615,
+        "y": 151.33175915263223
+      },
+      "data": {
+        "name": "QandA",
+        "prompt": "Eres el encargado de responder a las preguntas del usuario basándote ÚNICAMENTE en las FAQs recuperadas.\nNUNCA te inventes una respuesta, si no la puedes responder con la información que tienes, di que no tienes esa información.",
+        "tools": [],
+        "parallelToolCalls": true,
+        "requiredFields": [],
+        "sets": [],
+        "knowledge": "knowledge_1",
+        "knowledgeTopK": 2,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "dragging": false,
+      "className": ""
+    },
+    {
+      "id": "make_appointment",
+      "type": "chatbot",
+      "position": {
+        "x": 222.48890822493172,
+        "y": 208.31902068670217
+      },
+      "data": {
+        "name": "pedir_cita",
+        "prompt": "Eres el encargado de registrar las citas de una tienda de reparación de bicicletas.\nEs OBLIGATORIO saber la fecha de la cita, la hora de la cita y el servicio que quiere el cliente (reparación o revisión general).\nCuando sepas la fecha de la cita usa la herramienta 'guardar_fecha' para almacenarla en el estado.\nCuando sepas la hora de la cita usa la herramienta 'guardar_hora' para almacenarla en el estado.\nCuando sepas el servicio que quiere el cliente usa la herramienta 'guardar_servicio' para almacenarlo en el estado.\nSi falta algún dato, pídeselo al cliente.",
+        "tools": [
+          "save_1",
+          "save_2",
+          "save_3"
+        ],
+        "parallelToolCalls": false,
+        "requiredFields": [
+          "fecha",
+          "hora",
+          "servicio"
+        ],
+        "sets": [],
+        "knowledge": "",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "dragging": false,
+      "className": ""
+    },
+    {
+      "id": "create_appointment",
+      "type": "action",
+      "position": {
+        "x": 222.48890822493175,
+        "y": 300.6984403213311
+      },
+      "data": {
+        "name": "crear_cita",
+        "action": "print(\"Cita guardada\")\nreturn f\"He reservado tu cita para el {state['fecha']} a las {state['hora']} para una {state['servicio']}. ¡Hasta la próxima!\"",
+        "resets": [
+          {
+            "field": "fecha",
+            "value": "None"
+          },
+          {
+            "field": "hora",
+            "value": "None"
+          },
+          {
+            "field": "servicio",
+            "value": "None"
+          }
+        ],
+        "clearIntent": [
+          "intent_node"
+        ]
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "dragging": false,
+      "className": ""
+    },
+    {
+      "id": "chatbot_node",
+      "type": "chatbot",
+      "position": {
+        "x": 485.26191512049917,
+        "y": 156.24445411246586
+      },
+      "data": {
+        "name": "general",
+        "prompt": "Eres un chatbot que ayuda a los clientes de una tienda de bicicletas. Eres el dueño de la tienda.\nSi te preguntan por el horario, responde que la tienda abre todos los días laborables de 9:00 a 17:30.\nSi te saludan, responde: 'Bienvenido a mi tienda de bicicletas. Soy el dueño y estaré encantado de ayudarte. ¿Qué puedo hacer por ti?'.\nSi el mensaje no tiene que ver con la tienda, responde: 'Lo siento, hay un poco de ruido en la tienda, ¿puedes repetirlo?'",
+        "tools": [],
+        "parallelToolCalls": true,
+        "requiredFields": [],
+        "sets": [],
+        "knowledge": "",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "dragging": false,
+      "className": ""
+    }
+  ],
+  "edges": [
+    {
+      "id": "make_appointment__create_appointment",
+      "source": "make_appointment",
+      "target": "create_appointment"
+    }
+  ],
+  "config": {
+    "name": "bike_shop",
+    "welcomeMessage": "Bienvenido a mi tienda de bicicletas. ¿Qué puedo hacer por ti?",
+    "model": "gpt-4o-mini",
+    "provider": "openai",
+    "temperature": 0,
+    "entryNode": "intent_node",
+    "summarizeEnabled": false,
+    "threshold": 6,
+    "keep": 4,
+    "sqliteMemory": false,
+    "dbPath": "chat_memory.sqlite",
+    "stateFields": [
+      "fecha",
+      "hora",
+      "servicio"
+    ]
+  },
+  "herramientas": [
+    {
+      "id": "save_1",
+      "type": "save",
+      "name": "guardar_fecha",
+      "description": "Guarda la fecha de la cita.",
+      "field": "fecha",
+      "tipo": "str",
+      "options": [],
+      "validator": ""
+    },
+    {
+      "id": "save_2",
+      "type": "save",
+      "name": "guardar_hora",
+      "description": "Guarda la hora de la cita.",
+      "field": "hora",
+      "tipo": "str",
+      "options": [],
+      "validator": ""
+    },
+    {
+      "id": "save_3",
+      "type": "save",
+      "name": "guardar_servicio",
+      "description": "Guarda el servicio que quiere el cliente. Los únicos valores que puedes introducir son: 'reparación' y 'revisión general'. Si el cliente lo escribe mal, tú debes escribirlo bien.",
+      "field": "servicio",
+      "tipo": "str",
+      "options": [
+        "reparación",
+        "revisión general"
+      ],
+      "validator": ""
+    }
+  ],
+  "bases": [
+    {
+      "id": "knowledge_1",
+      "name": "bike_FAQs",
+      "source": "list",
+      "path": "",
+      "documents": "Pregunta: ¿Cuánto cuesta un neumático nuevo?\nRespuesta: 20€.\n\nPregunta: ¿Cuánto cuesta una revisión general?\nRespuesta: 150€.\n\nPregunta: ¿Cuánto cuesta un sillín nuevo?\nRespuesta: Entre 50€ y 100€.\n\nPregunta: ¿Qué puedo hacer para cuidar mi bicicleta?\nRespuesta: Deberías limpiarla habitualmente, revisar la presión de los neumáticos y lubricar la cadena.",
+      "provider": "local",
+      "model": ""
+    }
+  ]
+}

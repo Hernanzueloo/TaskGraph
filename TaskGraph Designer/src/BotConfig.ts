@@ -1,43 +1,31 @@
-/**
- * En este archivo se define la configuración general del bot:
- */
+// Configuración general del bot (lo que en la librería se pasa a TaskBotBuilder y a los with_*)
 
 import type { CustomNode } from './Nodes.tsx';
 
-// ------------------------------------------------------
-// Definición del tipo de datos de la configuración
-// ------------------------------------------------------
-
 export type BotConfig = {
-  name: string;             // Nombre del bot
-  welcomeMessage: string;   // Mensaje de introducción en el modo consola
+  name: string;
+  welcomeMessage: string;   // sólo se usa en el modo consola
 
   // TaskBotBuilder(model, provider, temperature)
-  model: string;            // Nombre del modelo del LLM
-  provider: string;         // Nombre del proveedor (soportados groq, openai, anthropic)
-  temperature: number;      // Creatividad del LLM
+  model: string;
+  provider: string;         // groq, openai o anthropic
+  temperature: number;
 
-  // entryNode
-  entryNode: string;        // id del nodo al que se redirigen los mensajes del usuario
+  entryNode: string;        // si está vacío se usa el primer nodo
 
   // with_summarization(threshold, keep)
-  summarizeEnabled: boolean; // True si y sólo si los resúmenes están activados
-  threshold: number;        // Número de mensajes a partir del cual se empieza a resumir
-  keep: number;             // Número de mensajes que se mantienen en memoria tras resumir (si es mayor o igual que threshold no se resumirá)
+  summarizeEnabled: boolean;
+  threshold: number;
+  keep: number;
 
   // with_sqlite_memory(db_path)
-  sqliteMemory: boolean;    // True si y sólo si se activa la persistencia en disco
-  dbPath: string;           // PATH al archivo donde se guardará la memoria
+  sqliteMemory: boolean;
+  dbPath: string;
 
-  // with_state(*fields)
-  stateFields: string[];    // Campos extra para añadir a la memoria (aparte de messages y summary)
+  stateFields: string[];    // with_state(*fields)
 };
 
-// ------------------------------------------------------
-// Configuración por defecto
-// ------------------------------------------------------
-
-// Se usan los mismos valores por defecto que en la librería
+// Mismos valores por defecto que en la librería
 export const configInic: BotConfig = {
   name: 'chatbot',
   welcomeMessage: 'Chatbot conectado.',
@@ -58,19 +46,8 @@ export const configInic: BotConfig = {
   stateFields: [],
 };
 
-// ------------------------------------------------------
-// Nodo de entrada
-// ------------------------------------------------------
-
 /**
- * Devuelve el id del nodo de entrada del bot.
- *
- * Args:
- *     config: configuración del bot.
- *     nodos: nodos del lienzo.
- *
- * Returns:
- *     string: id del nodo de entrada.
+ * Devuelve el id del nodo de entrada. Si no hay se coge el primer nodo, igual que en la librería.
  */
 export function entryNode(config: BotConfig, nodos: CustomNode[]): string {
   const entryUser = nodos.some((nodo) => nodo.id === config.entryNode);
@@ -85,19 +62,7 @@ export function entryNode(config: BotConfig, nodos: CustomNode[]): string {
   return '';
 }
 
-// ------------------------------------------------------
-// Campos del estado
-// ------------------------------------------------------
-
-/**
- * Devuelve los campos del estado que se pueden elegir.
- *
- * Args:
- *     camposEstado: campos extra del estado.
- *
- * Returns:
- *     string[]: campos que se pueden elegir.
- */
+// Quita los campos vacíos y los repetidos
 export function camposValid(camposEstado: string[]): string[] {
   const campos: string[] = [];
   for (const campo of camposEstado) {

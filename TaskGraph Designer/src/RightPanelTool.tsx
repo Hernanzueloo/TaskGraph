@@ -1,6 +1,4 @@
-/**
- * En este archivo se define el panel de la derecha que permite editar la herramienta seleccionada.
- */
+// Panel derecho para editar la herramienta seleccionada. Hay una sección por cada tipo de tool.
 
 import type { ReactElement } from 'react';
 import { camposValid } from './BotConfig.ts';
@@ -9,21 +7,12 @@ import type { Tool, ToolCustom, ToolSave, ToolSearch, ToolSet, ToolSql } from '.
 import './RightPanel.css';
 
 type RightPanelToolProps = {
-  herramienta: Tool;                     // Herramienta seleccionada
-  camposEstado: string[];                // Campos extra del estado
-  guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
-  borrar: () => void;                    // Función para borrar la herramienta
+  herramienta: Tool;
+  camposEstado: string[];
+  guardar: (herramienta: Tool) => void;
+  borrar: () => void;
 };
 
-/**
- * Panel con los parámetros de la herramienta seleccionada.
- *
- * Args:
- *     herramienta: herramienta seleccionada.
- *     camposEstado: campos extra del estado.
- *     guardar: función para guardar la herramienta modificada.
- *     borrar: función para borrar la herramienta.
- */
 export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: RightPanelToolProps) {
   let textoTipo = '';
   for (const tipo of TOOL_TYPES) {
@@ -37,7 +26,6 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: R
       <div className="right-panel-titulo">Herramienta</div>
       <div className="right-panel-empty">{textoTipo}</div>
 
-      {/* name */}
       <label className="right-panel-campo">
         Nombre
         <input
@@ -46,7 +34,6 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: R
         />
       </label>
 
-      {/* description */}
       <label className="right-panel-campo">
         Descripción (para que el LLM sepa cuándo y cómo usarla)
         <textarea
@@ -55,7 +42,6 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: R
         />
       </label>
 
-      {/* Parámetros de cada herramienta */}
       {herramienta.type === 'save' && <SectionSave herramienta={herramienta} camposEstado={camposEstado} guardar={guardar} />}
       {herramienta.type === 'set' && <SectionSet herramienta={herramienta} camposEstado={camposEstado} guardar={guardar} />}
       {herramienta.type === 'sql' && <SectionSql herramienta={herramienta} guardar={guardar} />}
@@ -67,30 +53,19 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: R
   );
 }
 
-// ------------------------------------------------------
 // tool_save
-// ------------------------------------------------------
 
 type SectionSaveProps = {
-  herramienta: ToolSave;                 // Herramienta seleccionada
-  camposEstado: string[];                // Campos extra del estado
-  guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
+  herramienta: ToolSave;
+  camposEstado: string[];
+  guardar: (herramienta: Tool) => void;
 };
 
-/**
- * Zona del panel para editar los parámetros de una tool_save.
- *
- * Args:
- *     herramienta: herramienta seleccionada.
- *     camposEstado: campos extra del estado.
- *     guardar: función para guardar la herramienta modificada.
- */
 function SectionSave({ herramienta, camposEstado, guardar }: SectionSaveProps) {
   return (
     <>
       <div className="right-panel-seccion">Guardar un valor</div>
 
-      {/* field */}
       <label className="right-panel-campo">
         Campo del estado en el que se guarda el valor
         <select
@@ -102,7 +77,6 @@ function SectionSave({ herramienta, camposEstado, guardar }: SectionSaveProps) {
         </select>
       </label>
 
-      {/* tipo */}
       <label className="right-panel-campo">
         Tipo del valor
         <select
@@ -116,7 +90,6 @@ function SectionSave({ herramienta, camposEstado, guardar }: SectionSaveProps) {
         </select>
       </label>
 
-      {/* options */}
       <div className="right-panel-seccion">Opciones admitidas</div>
       <div className="right-panel-ayuda">Si no se añade ninguna, se admite cualquier valor. Se escriben sin comillas.</div>
 
@@ -127,7 +100,7 @@ function SectionSave({ herramienta, camposEstado, guardar }: SectionSaveProps) {
         guardar={(options) => guardar({ ...herramienta, options: options })}
       />
 
-      {/* validator */}
+      {/* Sólo el cuerpo, CodeGenerator pone la cabecera def <nombre>_validator(value): */}
       <div className="right-panel-seccion">Validador</div>
 
       <label className="right-panel-campo">
@@ -143,30 +116,19 @@ function SectionSave({ herramienta, camposEstado, guardar }: SectionSaveProps) {
   );
 }
 
-// ------------------------------------------------------
 // tool_set
-// ------------------------------------------------------
 
 type SectionSetProps = {
-  herramienta: ToolSet;                  // Herramienta seleccionada
-  camposEstado: string[];                // Campos extra del estado
-  guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
+  herramienta: ToolSet;
+  camposEstado: string[];
+  guardar: (herramienta: Tool) => void;
 };
 
-/**
- * Zona del panel para editar los parámetros de una tool_set.
- *
- * Args:
- *     herramienta: herramienta seleccionada.
- *     camposEstado: campos extra del estado.
- *     guardar: función para guardar la herramienta modificada.
- */
 function SectionSet({ herramienta, camposEstado, guardar }: SectionSetProps) {
   return (
     <>
       <div className="right-panel-seccion">Fijar un valor</div>
 
-      {/* field */}
       <label className="right-panel-campo">
         Campo del estado en el que se guarda el valor
         <select
@@ -178,7 +140,6 @@ function SectionSet({ herramienta, camposEstado, guardar }: SectionSetProps) {
         </select>
       </label>
 
-      {/* value */}
       <label className="right-panel-campo">
         Valor que se guarda (escrito como en Python: True, None, 0, "texto"...)
         <input
@@ -190,28 +151,18 @@ function SectionSet({ herramienta, camposEstado, guardar }: SectionSetProps) {
   );
 }
 
-// ------------------------------------------------------
 // tool_sql
-// ------------------------------------------------------
 
 type SectionSqlProps = {
-  herramienta: ToolSql;                  // Herramienta seleccionada
-  guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
+  herramienta: ToolSql;
+  guardar: (herramienta: Tool) => void;
 };
 
-/**
- * Zona del panel para editar los parámetros de una tool_sql.
- *
- * Args:
- *     herramienta: herramienta seleccionada.
- *     guardar: función para guardar la herramienta modificada.
- */
 function SectionSql({ herramienta, guardar }: SectionSqlProps) {
   return (
     <>
       <div className="right-panel-seccion">Consulta SQL</div>
 
-      {/* database */}
       <label className="right-panel-campo">
         Archivo de la base de datos SQLite
         <input
@@ -221,7 +172,6 @@ function SectionSql({ herramienta, guardar }: SectionSqlProps) {
         />
       </label>
 
-      {/* query */}
       <label className="right-panel-campo">
         Comando SQL (SELECT, INSERT, UPDATE o DELETE) con un ? por cada variable
         <textarea
@@ -232,7 +182,6 @@ function SectionSql({ herramienta, guardar }: SectionSqlProps) {
         />
       </label>
 
-      {/* rows */}
       <label className="right-panel-campo">
         Número máximo de filas que se devuelven (sólo en los SELECT)
         <input
@@ -243,7 +192,6 @@ function SectionSql({ herramienta, guardar }: SectionSqlProps) {
         />
       </label>
 
-      {/* variables */}
       <div className="right-panel-seccion">Variables</div>
       <div className="right-panel-ayuda">Una por cada ? del comando y en el mismo orden. Las rellena el LLM.</div>
 
@@ -257,28 +205,19 @@ function SectionSql({ herramienta, guardar }: SectionSqlProps) {
   );
 }
 
-// ------------------------------------------------------
 // tool_search
-// ------------------------------------------------------
 
 type SectionSearchProps = {
-  herramienta: ToolSearch;               // Herramienta seleccionada
-  guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
+  herramienta: ToolSearch;
+  guardar: (herramienta: Tool) => void;
 };
 
-/**
- * Zona del panel para editar los parámetros de una tool_search.
- *
- * Args:
- *     herramienta: herramienta seleccionada.
- *     guardar: función para guardar la herramienta modificada.
- */
 function SectionSearch({ herramienta, guardar }: SectionSearchProps) {
   return (
     <>
       <div className="right-panel-seccion">Búsqueda web</div>
 
-      {/* max_results */}
+      {/* El máximo de 20 lo pone Tavily (MAX_SEARCH_RESULTS en tools.py) */}
       <label className="right-panel-campo">
         Número máximo de páginas que se devuelven (de 1 a 20)
         <input
@@ -290,7 +229,6 @@ function SectionSearch({ herramienta, guardar }: SectionSearchProps) {
         />
       </label>
 
-      {/* include_domains */}
       <div className="right-panel-seccion">Dominios</div>
       <div className="right-panel-ayuda">La búsqueda se limita a estos dominios. Si no se añade ninguno, se busca en toda la web.</div>
 
@@ -304,30 +242,19 @@ function SectionSearch({ herramienta, guardar }: SectionSearchProps) {
   );
 }
 
-// ------------------------------------------------------
 // tool_custom
-// ------------------------------------------------------
 
 type SectionCustomProps = {
-  herramienta: ToolCustom;               // Herramienta seleccionada
-  camposEstado: string[];                // Campos extra del estado
-  guardar: (herramienta: Tool) => void;  // Función para guardar la herramienta modificada
+  herramienta: ToolCustom;
+  camposEstado: string[];
+  guardar: (herramienta: Tool) => void;
 };
 
-/**
- * Zona del panel para editar los parámetros de una tool_custom.
- *
- * Args:
- *     herramienta: herramienta seleccionada.
- *     camposEstado: campos extra del estado.
- *     guardar: función para guardar la herramienta modificada.
- */
 function SectionCustom({ herramienta, camposEstado, guardar }: SectionCustomProps) {
   return (
     <>
       <div className="right-panel-seccion">Función personalizada</div>
 
-      {/* func */}
       <label className="right-panel-campo">
         Función completa en Python. El LLM rellena sus parámetros (con su tipo), salvo state, que recibe el estado del bot
         <textarea
@@ -338,7 +265,6 @@ function SectionCustom({ herramienta, camposEstado, guardar }: SectionCustomProp
         />
       </label>
 
-      {/* field */}
       <label className="right-panel-campo">
         Campo del estado en el que se guarda lo que devuelve (en blanco para no guardarlo)
         <select
@@ -357,15 +283,6 @@ function SectionCustom({ herramienta, camposEstado, guardar }: SectionCustomProp
 // Componentes auxiliares
 // ------------------------------------------------------
 
-/**
- * Crea una opción de lista desplegable por cada campo extra del estado.
- *
- * Args:
- *     camposEstado: campos extra del estado.
- *
- * Returns:
- *     ReactElement[]: opciones de la lista desplegable.
- */
 function opcionesCampos(camposEstado: string[]): ReactElement[] {
   const opciones: ReactElement[] = [];
   for (const campo of camposValid(camposEstado)) {
@@ -377,49 +294,27 @@ function opcionesCampos(camposEstado: string[]): ReactElement[] {
 }
 
 type ListaTextosProps = {
-  lista: string[];                        // Textos de la lista
-  placeholder: string;                    // Texto de ejemplo para los cuadros vacíos
-  textoBoton: string;                     // Texto del botón para añadir un elemento
-  guardar: (lista: string[]) => void;     // Función para guardar la lista nueva
+  lista: string[];
+  placeholder: string;
+  textoBoton: string;
+  guardar: (lista: string[]) => void;
 };
 
-/**
- * Lista editable de textos.
- *
- * Args:
- *     lista: textos de la lista.
- *     placeholder: texto de ejemplo para los cuadros vacíos.
- *     textoBoton: texto del botón para añadir un elemento.
- *     guardar: función para guardar la lista nueva.
- */
+// Lista de textos con botón de borrar, options, variables e include_domains
 function ListaTextos({ lista, placeholder, textoBoton, guardar }: ListaTextosProps) {
 
-  /**
-   * Cambia un texto de la lista.
-   *
-   * Args:
-   *     posicion: posición del texto en la lista.
-   *     valor: texto nuevo.
-   */
   function cambiarTexto(posicion: number, valor: string) {
     const listaNew = [...lista];
     listaNew[posicion] = valor;
     guardar(listaNew);
   }
 
-  /**
-   * Borra un texto de la lista.
-   *
-   * Args:
-   *     posicion: posición del texto en la lista.
-   */
   function borrarTexto(posicion: number) {
     const listaNew = [...lista];
     listaNew.splice(posicion, 1);
     guardar(listaNew);
   }
 
-  // Se crea una fila por cada texto
   const filas: ReactElement[] = [];
   for (const [posicion, texto] of lista.entries()) {
     filas.push(

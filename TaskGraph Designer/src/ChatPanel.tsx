@@ -1,6 +1,4 @@
-/**
- * En este archivo se define la ventana de chat para probar el bot diseñado.
- */
+// Ventana de chat para probar el bot contra el servidor (TaskGraph/server.py)
 
 import { useState } from 'react';
 import './ChatPanel.css';
@@ -19,18 +17,12 @@ type ChatPanelProps = {
   cerrar: () => void;
 };
 
-/**
- * Ventana de chat para conversar con el bot.
- */
 export function ChatPanel({ estado, error, msgInic, cerrar }: ChatPanelProps) {
   const [mensajes, setMensajes] = useState<MensajeChat[]>([]);
   const [texto, setTexto] = useState('');
   const [esperando, setEsperando] = useState(false);
   const [threadId, setThreadId] = useState(() => crypto.randomUUID());
 
-  /**
-   * Manda el mensaje al bot y guarda su respuesta.
-   */
   async function enviar() {
     const mensaje = texto.trim();
     if (!mensaje || esperando) {
@@ -65,9 +57,7 @@ export function ChatPanel({ estado, error, msgInic, cerrar }: ChatPanelProps) {
     setEsperando(false);
   }
 
-  /**
-   * Borra la conversación.
-   */
+  // Con un thread_id nuevo el servidor empieza una conversación desde cero
   function borrarConv() {
     setMensajes([]);
     setThreadId(crypto.randomUUID());

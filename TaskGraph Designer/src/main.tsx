@@ -1,7 +1,3 @@
-/**
- * En este archivo se arranca la web: React dibuja el componente App dentro del elemento con id "root" de index.html.
- */
-
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';

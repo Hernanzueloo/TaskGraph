@@ -1,6 +1,4 @@
-/**
- * En este archivo se define la generación del código Python del bot diseñado en el editor.
- */
+// Validación del bot del editor y generación de su código Python
 
 import type { Edge } from '@xyflow/react';
 import { camposValid, entryNode } from './BotConfig.ts';
@@ -10,19 +8,10 @@ import type { CustomNode } from './Nodes.tsx';
 import { TOOL_TYPES } from './Tools.ts';
 import type { Tool } from './Tools.ts';
 
-// Campos del estado reservados de la libreria
+// Los mismos que FIXED_FIELDS en state.py
 const CAMPOS_RESERVADOS = ['messages', 'summary'];
 
-/**
- * Devuelve los ids de los nodos a los que se puede ir desde un nodo.
- *
- * Args:
- *     nodo: nodo de origen.
- *     aristas: aristas del lienzo.
- *
- * Returns:
- *     string[]: ids de los nodos siguientes.
- */
+// Los destinos de los intent nodes salen de las intenciones y del default
 function nextNodes(nodo: CustomNode, aristas: Edge[]): string[] {
   if (nodo.type === 'intent') {
     const siguientes = nodo.data.intents.map((intent) => intent.target);
@@ -33,17 +22,8 @@ function nextNodes(nodo: CustomNode, aristas: Edge[]): string[] {
 }
 
 /**
- * Revisa si el bot diseñado en el editor es válido.
- *
- * Args:
- *     config: configuración del bot.
- *     nodos: nodos del lienzo.
- *     aristas: aristas del lienzo.
- *     tools: tools del proyecto.
- *     bases: bases de conocimiento del proyecto.
- *
- * Raises:
- *     Error: si el bot no es válido.
+ * Hace en el editor las mismas comprobaciones que TaskBotBuilder.build() y comprueba que los nombres no se repitan en el código generado. Así el error sale antes de descargar el .py.
+ * @throws {Error} con el primer problema encontrado.
  */
 export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge[], tools: Tool[], bases: KnowledgeBase[]) {
   const campos = camposValid(config.stateFields);
@@ -176,15 +156,6 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge
     nombresVars.push(`tool_${tipo.tipo}`);
   }
 
-  /**
-   * Registra un nombre y comprueba que no se repita.
-   *
-   * Args:
-   *     nombre: nombre que aparecerá en el código.
-   *
-   * Raises:
-   *     Error: si el nombre ya se usa.
-   */
   function usarNombre(nombre: string) {
     if (nombresVars.includes(nombre)) {
       throw new Error(`$"${nombre}" es un nombre repetido en el código generado.`);
@@ -257,27 +228,15 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge
 }
 
 /**
- * Genera el código Python que construye el bot con la librería.
- *
- * Args:
- *     config: configuración del bot.
- *     nodos: nodos del lienzo.
- *     aristas: aristas del lienzo creadas por el usuario.
- *     tools: tools del proyecto.
- *     bases: bases de conocimiento del proyecto.
- *
- * Returns:
- *     string: código Python del bot.
- *
- * Raises:
- *     Error: si el bot no es válido.
+ * Genera el .py que construye el bot con TaskBotBuilder.
+ * @param aristas sólo las que ha dibujado el usuario.
+ * @throws {Error} si validarBot falla.
  */
 export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: Edge[], tools: Tool[], bases: KnowledgeBase[]): string {
   validarBot(config, nodos, aristas, tools, bases);
 
   const codigoBot: string[] = [];
 
-  // Cabecera del archivo
   codigoBot.push('"""');
   codigoBot.push(`Chatbot ${config.name} generado con TaskGraph Designer.`);
   codigoBot.push('Este archivo tiene que estar en la carpeta TaskGraph para poder importar la librería.');
@@ -378,7 +337,7 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
 
     // tool_custom(func, description, name, field)
     if (tool.type === 'custom') {
-      // Sacar el nombre
+      // El nombre de la función puede no coincidir con el de la tool
       const primeraLinea = tool.func.split('\n')[0];
       const inicio = 'def '.length;
       const fin = primeraLinea.indexOf('(');
@@ -658,7 +617,6 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
   codigoBot.push(')');
   codigoBot.push('');
 
-  // Conversación por consola
   codigoBot.push('if __name__ == "__main__":');
   codigoBot.push(`    bot.chat(console=True, welcome_message=${JSON.stringify(config.welcomeMessage)})`);
   codigoBot.push('');

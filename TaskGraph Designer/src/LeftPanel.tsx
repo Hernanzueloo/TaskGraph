@@ -1,8 +1,4 @@
-/**
- * En este archivo se define la barra lateral de la izquierda, con los bloques que se pueden arrastrar al lienzo para crear nodos,
- * App.tsx crea el nodo al soltar un bloque sobre el lienzo.
- */
-
+// Barra lateral izquierda: bloques para arrastrar al lienzo (App.tsx crea el nodo al soltarlo), lista de herramientas y lista de bases de conocimiento.
 
 import { useState } from 'react';
 import type { ReactElement } from 'react';
@@ -13,29 +9,16 @@ import './Nodes.css';
 import './LeftPanel.css';
 
 type LeftPanelProps = {
-  herramientas: Tool[];                         // Herramientas creadas
-  idHerramientaSelec: string;                   // id de la herramienta seleccionada
-  seleccionarHerramienta: (id: string) => void;        // Función para seleccionar una herramienta
-  newHerramienta: (tipo: string) => void;       // Función para crear una herramienta
-  bases: KnowledgeBase[];                       // Bases de conocimiento creadas
-  idBaseSelec: string;                          // id de la base seleccionada
-  seleccionarBase: (id: string) => void;        // Función para seleccionar una base
-  newBase: () => void;                          // Función para crear una base
+  herramientas: Tool[];
+  idHerramientaSelec: string;
+  seleccionarHerramienta: (id: string) => void;
+  newHerramienta: (tipo: string) => void;
+  bases: KnowledgeBase[];
+  idBaseSelec: string;
+  seleccionarBase: (id: string) => void;
+  newBase: () => void;
 };
 
-/**
- * Barra lateral izquierda.
- *
- * Args:
- *     herramientas: herramientas creadas.
- *     idHerramientaSelec: id de la herramienta seleccionada.
- *     seleccionarHerramienta: función para seleccionar una herramienta.
- *     newHerramienta: función para crear una herramienta.
- *     bases: bases de conocimiento creadas.
- *     idBaseSelec: id de la base de conocimiento seleccionada.
- *     seleccionarBase: función para seleccionar una base de conocimiento.
- *     newBase: función para crear una base de conocimiento.
- */
 export function LeftPanel({
   herramientas,
   idHerramientaSelec,
@@ -46,10 +29,9 @@ export function LeftPanel({
   seleccionarBase,
   newBase,
 }: LeftPanelProps) {
-  // Tipo de la herramienta elegido en la lista desplegable para crear una nueva
+  // Tipo elegido en el desplegable para la próxima herramienta
   const [tipoNew, setTipoNew] = useState('save');
 
-  // Creación de la lista desplegable de tipos de herramientas
   const opcionesTipos: ReactElement[] = [];
   for (const tipo of TOOL_TYPES) {
     opcionesTipos.push(
@@ -57,7 +39,6 @@ export function LeftPanel({
     );
   }
 
-  // Creación de los elementos de la lista de herramientas
   const elementosHerramientas: ReactElement[] = [];
   for (const herramienta of herramientas) {
     let clase = 'left-panel-elemento';
@@ -73,7 +54,6 @@ export function LeftPanel({
     );
   }
 
-  // Creación de los elementos de la lista de bases
   const elementosBases: ReactElement[] = [];
   for (const base of bases) {
     let clase = 'left-panel-elemento';
@@ -130,13 +110,11 @@ export function LeftPanel({
 
       <div className="left-panel-titulo">Herramientas</div>
 
-      {/* Lista de herramientas creadas */}
       <div className="left-panel-lista">
         {elementosHerramientas}
         {herramientas.length === 0 && <div className="left-panel-empty">Todavía no hay herramientas</div>}
       </div>
 
-      {/* Creación de una herramienta nueva */}
       <select
         className="left-panel-crear-tipo"
         value={tipoNew}
@@ -148,13 +126,11 @@ export function LeftPanel({
 
       <div className="left-panel-titulo">Bases de conocimiento</div>
 
-      {/* Lista de bases de conocimiento creadas */}
       <div className="left-panel-lista">
         {elementosBases}
         {bases.length === 0 && <div className="left-panel-empty">Todavía no hay bases de conocimiento</div>}
       </div>
 
-      {/* Creación de una base de conocimiento nueva */}
       <button className="left-panel-crear-boton" onClick={() => newBase()}>Añadir base de conocimiento</button>
     </div>
   );

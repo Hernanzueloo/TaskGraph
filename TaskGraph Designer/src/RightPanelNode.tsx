@@ -1,6 +1,4 @@
-/**
- * En este archivo se define el panel de la derecha que permite editar los parámetros del nodo seleccionado.
- */
+// Panel derecho para editar el nodo seleccionado. Los cambios se guardan en el nodo con updateNodeData.
 
 import { useReactFlow } from '@xyflow/react';
 import type { ReactElement } from 'react';
@@ -11,23 +9,13 @@ import type { KnowledgeBase } from './Knowledge.ts';
 import './RightPanel.css';
 
 type RightPanelNodeProps = {
-  nodo: CustomNode;                     // Nodo seleccionado cuyos parámetros se editan
-  nodos: CustomNode[];                  // Nodos del lienzo
-  camposEstado: string[];               // Campos extra del estado
-  herramientas: Tool[];                 // Herramientas creadas
-  bases: KnowledgeBase[];               // Bases de conocimiento creadas
+  nodo: CustomNode;
+  nodos: CustomNode[];
+  camposEstado: string[];
+  herramientas: Tool[];
+  bases: KnowledgeBase[];
 };
 
-/**
- * Panel con los parámetros del nodo seleccionado.
- *
- * Args:
- *     nodo: nodo seleccionado.
- *     nodos: nodos del lienzo.
- *     camposEstado: campos extra del estado.
- *     herramientas: herramientas creadas.
- *     bases: bases de conocimiento creadas.
- */
 export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases }: RightPanelNodeProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
@@ -36,7 +24,6 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
     <div className="right-panel">
       <div className="right-panel-titulo">Propiedades</div>
 
-      {/* name (todos los nodos) */}
       <label className="right-panel-campo">
         Nombre
         <input
@@ -45,7 +32,6 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
         />
       </label>
 
-      {/* prompt (sólo nodos chatbot y de intención) */}
       {(nodo.type === 'chatbot' || nodo.type === 'intent')
       && (<label className="right-panel-campo">
           Prompt
@@ -56,7 +42,6 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
         </label>
       )}
 
-      {/* Si es un nodo chatbot */}
       {nodo.type === 'chatbot' && (
         <SectionChatbot
           nodo={nodo}
@@ -67,16 +52,12 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
         />
       )}
 
-      {/* Si es un nodo de intención */}
       {nodo.type === 'intent' && <SectionIntents nodo={nodo} nodos={nodos} />}
 
-      {/* Si es un nodo de acción */}
       {nodo.type === 'action' && <SectionAccion nodo={nodo} nodos={nodos} camposEstado={camposEstado} />}
 
-      {/* Si es un nodo subchatbot */}
       {nodo.type === 'bot' && (
         <>
-          {/* bot */}
           <div className="right-panel-seccion">Subchatbot</div>
           <div className="right-panel-ayuda">
             El subchatbot se diseña y se guarda en su propio proyecto. Tiene su propio estado y, si guarda la memoria en SQLite, tiene que usar un archivo distinto al de este bot.
@@ -91,7 +72,6 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
             />
           </label>
 
-          {/* clear_intent */}
           <div className="right-panel-seccion">Borrar la sticky intention de</div>
 
           <BloqueClearIntent
@@ -110,27 +90,17 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
 // ------------------------------------------------------
 
 type SectionChatbotProps = {
-  nodo: ChatbotNode;                    // Nodo chatbot seleccionado
-  nodos: CustomNode[];                  // Nodos del lienzo
-  camposEstado: string[];               // Campos extra del estado
-  herramientas: Tool[];                 // Herramientas creadas
-  bases: KnowledgeBase[];               // Bases de conocimiento creadas
+  nodo: ChatbotNode;
+  nodos: CustomNode[];
+  camposEstado: string[];
+  herramientas: Tool[];
+  bases: KnowledgeBase[];
 };
 
-/**
- * Zona del panel para editar las props de un nodo chatbot.
- *
- * Args:
- *     nodo: nodo chatbot seleccionado.
- *     nodos: nodos del lienzo.
- *     camposEstado: campos extra del estado.
- *     herramientas: herramientas creadas.
- *     bases: bases de conocimiento creadas.
- */
 function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: SectionChatbotProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
-  
+
   const bloqueHerramientas: ReactElement[] = [];
   for (const herramienta of herramientas) {
     bloqueHerramientas.push(
@@ -145,7 +115,6 @@ function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Sect
     );
   }
 
-  // Se crea una opción por cada base de conocimiento
   const opcionesBases: ReactElement[] = [];
   for (const base of bases) {
     opcionesBases.push(
@@ -155,13 +124,12 @@ function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Sect
 
   return (
     <>
-      {/* tools */}
       <div className="right-panel-seccion">Herramientas</div>
 
       {bloqueHerramientas}
       {herramientas.length === 0 && <div className="right-panel-empty">No hay herramientas creadas</div>}
 
-      {/* parallel_tool_calls */}
+      {/* parallel_tool_calls sólo si hay alguna tool */}
       {nodo.data.tools.length > 0 && (
         <label className="right-panel-check">
           <input
@@ -191,7 +159,6 @@ function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Sect
         guardar={(sets) => updateNodeData(nodo.id, { sets: sets })}
       />
 
-      {/* knowledge */}
       <div className="right-panel-seccion">Base de conocimiento (RAG)</div>
 
       {bases.length === 0 && <div className="right-panel-empty">No hay bases de conocimiento creadas</div>}
@@ -208,7 +175,6 @@ function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Sect
         </label>
       )}
 
-      {/* knowledge_top_k (si el nodo tiene base de conocimiento) */}
       {nodo.data.knowledge && (
         <label className="right-panel-campo">
           Número de documentos que se recuperan
@@ -221,7 +187,6 @@ function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Sect
         </label>
       )}
 
-      {/* clear_intent */}
       <div className="right-panel-seccion">Borrar la sticky intention de</div>
 
       <BloqueClearIntent
@@ -238,56 +203,33 @@ function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Sect
 // ------------------------------------------------------
 
 type SectionIntentsProps = {
-  nodo: IntentNode;       // Nodo de intención seleccionado
-  nodos: CustomNode[];    // Nodos del lienzo
+  nodo: IntentNode;
+  nodos: CustomNode[];
 };
 
-/**
- * Zona del panel para editar las intenciones.
- *
- * Args:
- *     nodo: nodo de intención seleccionado.
- *     nodos: nodos del lienzo.
- */
 function SectionIntents({ nodo, nodos }: SectionIntentsProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
 
-  /**
-   * Cambia los campos de una intención.
-   *
-   * Args:
-   *     posicion: posición de la intención en la lista.
-   *     cambios: campos que cambian y su nuevo valor.
-   */
   function cambiarIntent(posicion: number, cambios: Partial<Intent>) {
     const intents = [...nodo.data.intents];
     intents[posicion] = { ...intents[posicion], ...cambios };
     updateNodeData(nodo.id, { intents: intents });
   }
 
-  /**
-   * Borra una intención.
-   *
-   * Args:
-   *     posicion: posición de la intención en la lista.
-   */
   function borrarIntent(posicion: number) {
     const intents = [...nodo.data.intents];
     intents.splice(posicion, 1);
     updateNodeData(nodo.id, { intents: intents });
   }
 
-  /**
-   * Añade una intención vacía.
-   */
   function newIntent() {
     const intentNew: Intent = { name: '', target: '', sticky: false };
     const intents = [...nodo.data.intents, intentNew];
     updateNodeData(nodo.id, { intents: intents });
   }
 
-  // Se crea una opción por cada nodo al que se puede enviar el mensaje
+  // Un intent node no puede mandarse el mensaje a sí mismo
   const opcionesDestino: ReactElement[] = [];
   for (const otroNodo of nodos) {
     if (otroNodo.id === nodo.id) {
@@ -298,7 +240,6 @@ function SectionIntents({ nodo, nodos }: SectionIntentsProps) {
     );
   }
 
-  // Se crea una recuadro por cada intención
   const bloqueIntents: ReactElement[] = [];
   for (const [posicion, intent] of nodo.data.intents.entries()) {
     bloqueIntents.push(
@@ -312,7 +253,6 @@ function SectionIntents({ nodo, nodos }: SectionIntentsProps) {
           <button onClick={() => borrarIntent(posicion)}>✕</button>
         </div>
 
-        {/* Nodo al que se redirige el mensaje */}
         <label className="right-panel-campo">
           Nodo destino
           <select
@@ -339,14 +279,12 @@ function SectionIntents({ nodo, nodos }: SectionIntentsProps) {
 
   return (
     <>
-      {/* intents y sticky_intentions */}
       <div className="right-panel-seccion">Intenciones</div>
 
       {bloqueIntents}
 
       <button className="right-panel-boton" onClick={newIntent}>Añadir intención</button>
 
-      {/* default */}
       <div className="right-panel-seccion">Intención por defecto</div>
 
       <label className="right-panel-campo">
@@ -368,26 +306,17 @@ function SectionIntents({ nodo, nodos }: SectionIntentsProps) {
 // ------------------------------------------------------
 
 type SectionAccionProps = {
-  nodo: ActionNode;         // Nodo de acción seleccionado
-  nodos: CustomNode[];      // Nodos del lienzo
-  camposEstado: string[];   // Campos extra del estado
+  nodo: ActionNode;
+  nodos: CustomNode[];
+  camposEstado: string[];
 };
 
-/**
- * Zona del panel para editar la action, los resets y los clear_intent.
- *
- * Args:
- *     nodo: nodo de acción seleccionado.
- *     nodos: nodos del lienzo.
- *     camposEstado: campos extra del estado.
- */
 function SectionAccion({ nodo, nodos, camposEstado }: SectionAccionProps) {
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
 
   return (
     <>
-      {/* action */}
       <div className="right-panel-seccion">Función de acción</div>
 
       <label className="right-panel-campo">
@@ -409,7 +338,6 @@ function SectionAccion({ nodo, nodos, camposEstado }: SectionAccionProps) {
         guardar={(resets) => updateNodeData(nodo.id, { resets: resets })}
       />
 
-      {/* clear_intent */}
       <div className="right-panel-seccion">Borrar la sticky intention de</div>
 
       <BloqueClearIntent
@@ -425,17 +353,7 @@ function SectionAccion({ nodo, nodos, camposEstado }: SectionAccionProps) {
 // Componentes auxiliares
 // ------------------------------------------------------
 
-/**
- * Devuelve una copia de la lista con el elemento añadido o quitado.
- *
- * Args:
- *     lista: elementos marcados.
- *     elemento: elemento cuya casilla ha cambiado.
- *     marcar: si True se añade, si False se quita.
- *
- * Returns:
- *     string[]: elementos marcados después del cambio.
- */
+// Añade el elemento si se marca y lo quita si se desmarca
 function cambiarSeleccion(lista: string[], elemento: string, marcar: boolean): string[] {
   if (marcar) {
     return [...lista, elemento];
@@ -444,55 +362,32 @@ function cambiarSeleccion(lista: string[], elemento: string, marcar: boolean): s
 }
 
 type ListaCampoValorProps = {
-  lista: FieldValue[];                        // Asignaciones de un valor a un campo del estado
-  camposEstado: string[];                     // Campos extra del estado
-  guardar: (lista: FieldValue[]) => void;     // Función para guardar la lista nueva en el nodo
+  lista: FieldValue[];
+  camposEstado: string[];
+  guardar: (lista: FieldValue[]) => void;
 };
 
-/**
- * Lista de campos del estado y el valor que se les asigna.
- *
- * Args:
- *     lista: asignaciones de un valor a un campo del estado.
- *     camposEstado: campos extra del estado.
- *     guardar: función para guardar la lista nueva en el nodo.
- */
+// Filas campo = valor para sets y resets
 function ListaCampoValor({ lista, camposEstado, guardar }: ListaCampoValorProps) {
-  /**
-   * Cambia una asignación.
-   *
-   * Args:
-   *     posicion: posición de la asignación en la lista.
-   *     cambios: campos que cambian y su nuevo valor.
-   */
   function cambiarAsignacion(posicion: number, cambios: Partial<FieldValue>) {
     const listaNew = [...lista];
     listaNew[posicion] = { ...listaNew[posicion], ...cambios };
     guardar(listaNew);
   }
 
-  /**
-   * Borra una asignación.
-   *
-   * Args:
-   *     posicion: posición de la asignación en la lista.
-   */
   function borrarAsignacion(posicion: number) {
     const listaNew = [...lista];
     listaNew.splice(posicion, 1);
     guardar(listaNew);
   }
 
-  /**
-   * Añade una asignación sin campo y con valor None.
-   */
+  // None por defecto en los resets
   function newAsignacion() {
     const asignacionNew: FieldValue = { field: '', value: 'None' };
     const listaNew = [...lista, asignacionNew];
     guardar(listaNew);
   }
 
-  // Se crea una opción por cada campo extra del estado
   const opcionesCampos: ReactElement[] = [];
   for (const campo of camposValid(camposEstado)) {
     opcionesCampos.push(
@@ -500,7 +395,6 @@ function ListaCampoValor({ lista, camposEstado, guardar }: ListaCampoValorProps)
     );
   }
 
-  // Se crea una fila por cada asignación
   const filas: ReactElement[] = [];
   for (const [posicion, asignacion] of lista.entries()) {
     filas.push(
@@ -531,21 +425,12 @@ function ListaCampoValor({ lista, camposEstado, guardar }: ListaCampoValorProps)
 }
 
 type BloqueCamposEstadoProps = {
-  selecs: string[];                    // Nombres de los campos marcados
-  camposEstado: string[];                     // Campos extra del estado
-  guardar: (selecs: string[]) => void; // Función para guardar los campos marcados en el nodo
+  selecs: string[];
+  camposEstado: string[];
+  guardar: (selecs: string[]) => void;
 };
 
-/**
- * Una casilla por cada campo extra del estado.
- *
- * Args:
- *     selecs: nombres de los campos marcados.
- *     camposEstado: campos extra del estado.
- *     guardar: función para guardar los campos marcados en el nodo.
- */
 function BloqueCamposEstado({ selecs, camposEstado, guardar }: BloqueCamposEstadoProps) {
-  // Se crea una casilla por cada campo del estado
   const bloque: ReactElement[] = [];
   for (const campo of camposValid(camposEstado)) {
     bloque.push(
@@ -568,25 +453,16 @@ function BloqueCamposEstado({ selecs, camposEstado, guardar }: BloqueCamposEstad
 }
 
 type BloqueClearIntentProps = {
-  selecs: string[];                    // id de los intent_node marcados
-  nodos: CustomNode[];                        // Nodos del lienzo
-  guardar: (selecs: string[]) => void; // Función para guardar los intent_node marcados en el nodo
+  selecs: string[];   // ids de intent nodes
+  nodos: CustomNode[];
+  guardar: (selecs: string[]) => void;
 };
 
-/**
- * Una casilla por cada intent_node del lienzo.
- *
- * Args:
- *     selecs: id de los intent_node marcados.
- *     nodos: nodos del lienzo.
- *     guardar: función para guardar los intent_node marcados en el nodo.
- */
 function BloqueClearIntent({ selecs, nodos, guardar }: BloqueClearIntentProps) {
-  // Se crea una casilla por cada intent_node
   const bloque: ReactElement[] = [];
   for (const otroNodo of nodos) {
     if (otroNodo.type !== 'intent') {
-      continue;   // Sólo los intent_node tienen sticky_intentions
+      continue;   // Sólo los intent nodes tienen sticky intentions
     }
     bloque.push(
       <label key={otroNodo.id} className="right-panel-check">
