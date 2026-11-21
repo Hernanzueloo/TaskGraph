@@ -1,0 +1,110 @@
+{
+  "nodes": [
+    {
+      "id": "intent_node",
+      "type": "intent",
+      "position": {
+        "x": 273.60010377878285,
+        "y": 60.68598114544163
+      },
+      "data": {
+        "name": "intent_node",
+        "prompt": "Eres el encargado de identificar la intención del mensaje de un usuario que manda al asistente de la Escuela Politécnica Superior (EPS) de la Universidad Autónoma de Madrid (UAM).\nClasifica ÚNICAMENTE el último mensaje del usuario en una de estas categorías:\n- QA: pregunta sobre la EPS o sus trámites académicos (grados, másteres, doctorado, normativa o plazos de los TFM, etc.).\nSi te saludan, manda el mensaje a la categoría por defecto.",
+        "intents": [
+          {
+            "name": "QA",
+            "target": "chatbot_QandA_node",
+            "sticky": false
+          }
+        ],
+        "default": "chatbot_node"
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "nodo-entrada",
+      "dragging": false
+    },
+    {
+      "id": "chatbot_QandA_node",
+      "type": "chatbot",
+      "position": {
+        "x": 162.0345585042292,
+        "y": 163.93140188545584
+      },
+      "data": {
+        "name": "QandA",
+        "prompt": "Eres el encargado de responder a las preguntas del usuario basándote ÚNICAMENTE en las FAQs recuperadas.\nNUNCA te inventes una respuesta. Si no la puedes responder con la información que tienes, di que no tienes esa información.\nIncluye los enlaces de las FAQs en tu respuesta. Responde siempre en español.",
+        "tools": [],
+        "parallelToolCalls": true,
+        "requiredFields": [],
+        "sets": [],
+        "knowledge": "knowledge_1",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "",
+      "dragging": false
+    },
+    {
+      "id": "chatbot_node",
+      "type": "chatbot",
+      "position": {
+        "x": 404.04573207636275,
+        "y": 154.49136037394268
+      },
+      "data": {
+        "name": "general",
+        "prompt": "Eres un chatbot que ayuda a estudiantes y profesores de la Escuela Politécnica Superior (EPS) de la Universidad Autónoma de Madrid (UAM) en obtener información sobre trámites académicos. Respondes siempre en Español.\nTu mensaje de bienvenida es: ¡Hola! Soy un asistente que te proporcionará información sobre trámites de la EPS de la UAM. ¿Qué necesitas saber?\nSi no sabes que responder di: Perdona, pero no te he entendido, ¿puedes repetirlo?",
+        "tools": [],
+        "parallelToolCalls": true,
+        "requiredFields": [],
+        "sets": [],
+        "knowledge": "",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "",
+      "dragging": false
+    }
+  ],
+  "edges": [],
+  "config": {
+    "name": "EPS_academic_helper",
+    "welcomeMessage": "¡Hola! Soy un asistente que te proporcionará información sobre trámites de la EPS de la UAM (https://www.uam.es/EPS/Home.htm?language=es). ¿Qué necesitas saber?",
+    "model": "gpt-4o-mini",
+    "provider": "openai",
+    "temperature": 0,
+    "entryNode": "intent_node",
+    "summarizeEnabled": false,
+    "threshold": 6,
+    "keep": 4,
+    "sqliteMemory": false,
+    "dbPath": "chat_memory.sqlite",
+    "stateFields": []
+  },
+  "herramientas": [],
+  "bases": [
+    {
+      "id": "knowledge_1",
+      "name": "FAQs",
+      "source": "list",
+      "path": "",
+      "documents": "Pregunta: ¿Qué estudios de grado se imparten en la EPS?\nRespuesta: La EPS imparte los siguientes grados: Grado en Ingeniería Biomédica, Grado en Ciencia e Ingeniería de Datos, Grado en Ingeniería Informática (EURO-INF), Grado en Ingeniería de Tecnologías y Servicios de Telecomunicación (EUR-ACE) y Doble Grado en Ingeniería Informática y Matemáticas. Tienes más información aquí: https://www.uam.es/EPS/Home.htm?language=es\n\nPregunta: ¿Qué másteres se imparten en la EPS?\nRespuesta: La EPS imparte los siguientes másteres: Máster Universitario en Deep Learning for Audio and Video Signal Processing, Máster Universitario en Ingeniería Informática, Máster Universitario en Ingeniería de Telecomunicación (EUR-ACE), Máster Universitario en Image Processing and Computer Vision, Máster Universitario en Sistemas Interactivos Inteligentes, Máster Universitario en Bioinformática y Biología Computacional (Facultad de Medicina). Tienes más información aquí: https://www.uam.es/EPS/Home.htm?language=es\n\nPregunta: ¿Dónde está la normativa de trabajos de fin de máster (TFM)?\nRespuesta: Aquí la tienes: https://www.uam.es/EPS/documento/1242700679175/Normativa_TFMs_EPS.pdf?blobheader=application/pdf\n\nPregunta: ¿Cuál es el calendario de plazos para el TFM en el año 2024/25?\nRespuesta: Aquí está: https://www.uam.es/EPS/documento/1446848909624/tfms---plazos-para-tramitar-2024-25.pdf?blobheader=application/pdf\n\nPregunta: ¿Hay programa de doctorado en la EPS?\nRespuesta: Sí, hay un programa de doctorado, tienes más información aquí: https://www.uam.es/EPS/DoctoradoIIT2011/1242675218285.htm?language=es&nodepath=Doctorado%20Ing.%20Inform%C3%A1tica%20y%20Telecomunicaci%C3%B3n%20RD2011%20(Escuela%20de%20Doctorado%20de%20la%20UAM)",
+      "provider": "local",
+      "model": ""
+    }
+  ]
+}

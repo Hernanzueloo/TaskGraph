@@ -1,5 +1,5 @@
 """
-En este archivo se define la clase KnowledgeBase que se basa en RAG para darle a los LLMs conocimiento para atender las solicitudes del usuario.
+Base de conocimiento (RAG) para los chatbot nodes.
 """
 
 from __future__ import annotations
@@ -11,33 +11,29 @@ from langchain_core.vectorstores import InMemoryVectorStore
 
 def get_embeddings_model(provider: str = "openai", model: str = "") -> Any:
     """
-    Devuelve el modelo de embeddings indicado para la KnowledgeBase.
-    Si se usa openai o huggingface hay que tener la API Key guardada en la variable de entorno adecuada.
+    Devuelve el modelo de embeddings para una KnowledgeBase.
 
     Args:
-        provider (str): nombre del proveedor (soportados openai, local y huggingface).
-        model (str): nombre del modelo de embeddings (hay uno por defecto).
-
-    Returns:
-        Any: modelo de embeddings inicializado.
+        provider: openai, local o huggingface. Con openai hace falta OPENAI_API_KEY, con huggingface HUGGINGFACEHUB_API_TOKEN, local no necesita API Key.
+        model: si se deja vacío se usa uno por defecto.
 
     Raises:
         ValueError: si el proveedor no está soportado.
     """
     provider = provider.lower()
-    if provider == "openai": # Se saca la API Key de la variable de entorno OPENAI_API_KEY
+    if provider == "openai":
         from langchain_openai import OpenAIEmbeddings
         if not model:
             model = "text-embedding-3-small"
         return OpenAIEmbeddings(model=model)
-    
-    elif provider == "local": # Se calculan en local y no necesita API Key
+
+    elif provider == "local":
         from langchain_community.embeddings import FastEmbedEmbeddings
         if not model:
             model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
         return FastEmbedEmbeddings(model_name=model)
-    
-    elif provider == "huggingface": # Se saca la API Key de la variable de entorno HUGGINGFACEHUB_API_TOKEN
+
+    elif provider == "huggingface":
         from langchain_huggingface import HuggingFaceEndpointEmbeddings
         if not model:
             model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -47,33 +43,30 @@ def get_embeddings_model(provider: str = "openai", model: str = "") -> Any:
 
 
 class KnowledgeBase:
-    """
-    Base de conocimiento.
-    """
 
     def __init__(self, documents: List[str] | Path, embeddings: Any):
         """
-        Vectoriza y los almacena los documentos.
+        Vectoriza los documentos y los guarda en memoria.
 
         Args:
-            documents (List[str] | Path): cadenas de texto que componen la base de conocimiento o Path del archivo de texto en el que está almacenada.
-            embeddings: modelo para vectorizar los documentos.
+            documents: lista de textos o Path de un archivo de texto. Los documentos van separados por una línea en blanco.
+            embeddings: modelo de get_embeddings_model.
 
         Raises:
-            ValueError: si hay algún error con los parámetros.
+            ValueError: si el archivo no existe o no hay ningún documento.
         """
         leidos = []
 
-        if isinstance(documents, Path):  # Si se pasa el Path de un archivo
+        if isinstance(documents, Path):
             if not documents.is_file():
                 raise ValueError(f"El archivo '{documents}' no existe.")
 
             texto = documents.read_text(encoding="utf-8")
 
-            for documento in texto.split("\n\n"): # Separamos cada párrafo del documento
+            for documento in texto.split("\n\n"):
                 leidos.append(documento.strip())
 
-        elif isinstance(documents, list): # Si se pasa una lista de cadenas de texto
+        elif isinstance(documents, list):
             for documento in documents:
                 leidos.append(str(documento))
 
@@ -90,21 +83,14 @@ class KnowledgeBase:
             raise ValueError("No se han pasado documents al tratar de inicializar la KnowledgeBase.")
 
         self._embeddings = embeddings
-        self._vector_store = InMemoryVectorStore(self._embeddings) # Guarda los documentos vectorizados en memoria
+        self._vector_store = InMemoryVectorStore(self._embeddings)
         self._vector_store.add_texts(self._documents)
 
     def search(self, query: str, top_k: int = 3) -> str:
         """
-        Devuelve una cadena de texto con los documentos que más se parecen a la consulta.
-
-        Args:
-            query (str): consulta con la que se comparan los documentos.
-            top_k (int): número de documentos de la KnowledgeBase que se quieren recuperar.
-
-        Returns:
-            str: Texto con los documentos que más se parecen a la consulta (ordenados de más parecido a menos).
+        Devuelve los top_k documentos más parecidos a query separados por una línea en blanco.
         """
-        encontrados = self._vector_store.similarity_search(query, k=top_k)  # Es de tipo list[Document]
+        encontrados = self._vector_store.similarity_search(query, k=top_k)
 
         texto = []
         for documento in encontrados:

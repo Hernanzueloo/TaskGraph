@@ -1,5 +1,5 @@
 """
-En este archivo se define la clase pública TaskBot que representa al grafo compilado de LangGraph.
+TaskBot: el chatbot ya construido. Envuelve el grafo compilado de LangGraph.
 """
 
 from __future__ import annotations
@@ -12,21 +12,12 @@ from langchain_core.messages import BaseMessage
 
 class TaskBot:
     """
-    Clase que representa un grafo de LangGraph ya compilado.
-    Se instancia a través de TaskBotBuilder con el método build.
-    Se interactua con el chatbot a través del método chat.
+    Se crea al llamar a TaskBotBuilder.build().
     """
 
     def __init__(self, graph: Any, connection: Optional[sqlite3.Connection] = None):
-        """
-        Inicialización del chatbot.
-        
-        Args:
-            graph: El StateGraph compilado de LangGraph.
-            connection: Conexión de SQLite para la persistencia de conversaciones (opcional).
-        """
         self._graph = graph
-        self._connection = connection
+        self._connection = connection # Conexión de SQLite para la persistencia de conversaciones (opcional)
 
     def chat(
         self,
@@ -38,20 +29,17 @@ class TaskBot:
         show_names: bool = False,
     ) -> str:
         """
-        Función para interactuar con el chatbot. 2 modos:
-        -Mensaje puntual (console=False y message con texto): llama a la función _invoke, se usa si sólo se quiere la respuesta a un único mensaje.
-        -Modo consola (console=True o message vacío): llama a la función _run_console, se usa para tener una conversación hasta que se introduzca una de las exit_words.
+        Dos modos para hablar con el chatbot:
+        - Si se pasa message (y console=False), sólo responde a ese mensaje.
+        - Si no, abre una conversación por consola.
 
         Args:
-            message: mensaje del usuario para el modo Mensaje puntual.
-            thread_id: identifica la sesión del usuario.
-            console: activa el modo consola.
-            welcome_message: mensaje de introducción en el Modo consola.
-            exit_words: palabras para salir den Modo consola.
-            show_names: enseña el nombre del nodo que responde si y sólo si vale True.
+            thread_id: conversación a la que pertenece el mensaje. Cada thread_id tiene su propia memoria.
+            welcome_message: sólo en modo consola.
+            show_names: en modo consola pone el nombre del nodo en la respuesta.
 
         Returns:
-            str: en el modo Mensaje puntual, la respuesta del chatbot (si no, la cadena vacía).
+            La respuesta del bot o "" en modo consola.
         """
         if console or not message:
             self._run_console(
@@ -69,75 +57,36 @@ class TaskBot:
         return respuesta.content
 
     def history(self, thread_id: str = "default") -> List[BaseMessage]:
-        """
-        Devuelve los mensaje almacenados de la sesión.
-        
-        Args:
-            thread_id: Identificador de la sesión del usuario.
-
-        Returns:
-            List[BaseMessage]: lista de los mensaje almacenados de la sesión.
-        """
+        """Mensajes guardados de la conversación"""
         return self.state(thread_id).get("messages", [])
 
     def summary(self, thread_id: str = "default") -> str:
-        """
-        Devuelve el resumen almacenado de la sesión.
-        
-        Args:
-            thread_id: Identificador de la sesión del usuario.
-
-        Returns:
-            str: resumen almacenado de la sesión.
-        """
         return self.state(thread_id).get("summary", "")
 
     def state(self, thread_id: str = "default") -> Dict[str, Any]:
-        """
-        Devuelve la memoria completa de la sesión.
-
-        Args:
-            thread_id: Identificador de la sesión del usuario.
-
-        Returns:
-            Dict[str, Any]: memoria completa de la sesión.
-        """
+        """Todo el estado de la conversación: mensajes, resumen y campos extra"""
         config = {"configurable": {"thread_id": thread_id}}
         snapshot = self._graph.get_state(config)
         return snapshot.values
 
     def draw(self, output_path: str = "chatbot_graph.png") -> None:
-        """
-        Crea una imagen PNG con el diagrama de la estructura del sistema.
-        
-        Args:
-            output_path: PATH donde se creará la imagen.
-        """
+        """Guarda un PNG con el grafo"""
         try:
             self._graph.get_graph().draw_mermaid_png(output_file_path=output_path)
         except Exception as e:
             print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 
-    # ------------------------------------------------------------------
-    # Definición de los métodos auxiliares a los que llama la función chat.
-    # ------------------------------------------------------------------
     def _invoke(self, message: str, thread_id: str) -> Optional[BaseMessage]:
-        """
-        Se usa si sólo se quiere la respuesta a un único mensaje.
-        """
         config = {"configurable": {"thread_id": thread_id}}
         state_final = self._graph.invoke({"messages": [("user", message)]}, config=config)
         last = state_final["messages"][-1]
 
         if last is not None and getattr(last, "type", None) == "ai":
-            return last # Se devuelve el mensaje entero por si se quiere imprimir el nombre del nodo
+            return last
         else:
             return None
 
     def _run_console(self, thread_id: str, welcome_message: str, exit_words: List[str], show_names: bool = True) -> None:
-        """
-        Se usa para tener una conversación hasta que se introduzca una de las exit_words.
-        """
         print(welcome_message)
         while True:
             user_input = input("Usuario: ")
@@ -145,7 +94,7 @@ class TaskBot:
                 break
             respuesta = self._invoke(user_input, thread_id)
             if respuesta is not None and respuesta.content:
-                nombre = respuesta.response_metadata.get("bot_name") # Obtenemos el nombre del nodo que mandó el último mensaje
+                nombre = respuesta.response_metadata.get("bot_name")
                 if show_names and nombre:
                     print(f"Bot: [{nombre}] {respuesta.content}\n")
                 else:

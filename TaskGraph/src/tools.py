@@ -1,8 +1,9 @@
 """
-Vuelve a exportar el decorador @tool de LangGraph para que el usuario lo pueda importar desde TaskGraph
-en lugar de tener que usar el de LangGraph (se puede hacer "from src import tool").
-
-También define tool_save y tool_set que son tools para escribir en el estado del chatbot, tool_sql que es una tool para ejecutar un comando SQL en una base de datos SQLite, tool_search que es una tool para buscar información en internet con Tavily y tool_custom que permite al usuario definir una tool personalizada.
+Tools predefinidas de TaskGraph:
+- tool_save / tool_set: escriben en el estado del chatbot.
+- tool_sql: ejecuta un comando SQL en una base de datos SQLite.
+- tool_search: busca en internet con Tavily.
+- tool_custom: para crear una tool personalizada.
 """
 
 from __future__ import annotations
@@ -21,16 +22,12 @@ from pydantic import Field, create_model
 
 __all__ = ["tool", "tool_save", "tool_set", "tool_sql", "tool_search", "tool_custom"]
 
-# Comandos que puede ejecutar una tool_sql
 VALID_SQL_COMMANDS = ("SELECT", "INSERT", "UPDATE", "DELETE")
 
 # Número máximo de resultados impuesto por Tavily que puede devolver una tool_search
 MAX_SEARCH_RESULTS = 20
 
 
-# ------------------------------------------------------
-# Definición de las funciones builder
-# ------------------------------------------------------
 def tool_save(
     field: str,
     description: str,
@@ -40,21 +37,15 @@ def tool_save(
     validator: Optional[Callable[[Any], str]] = None,
 ) -> BaseTool:
     """
-    Siguiendo el patrón Factory, es el builder que crea la tool para almacenar datos en el estado.
-    El campo NO puede llamarse "tool_call_id".
+    Crea una tool con la que el LLM guarda un valor en field.
 
     Args:
-        field (str): nombre del campo en el que se guarda el valor.
-        description (str): descripción de la herramienta para que el LLM sepa usarla.
-        name (str): nombre de la herramienta.
-        tipo (type): tipo del valor a guardar.
-        options (List[Any]): opciones admitidas para el valor (por si sólo se quieren opciones limitadas).
-        validator (Callable): función encargada de validar el valor.
-
-    Returns:
-        BaseTool: herramienta lista para añadirla a un nodo.
+        description: la lee el LLM para saber cuándo usarla y qué valor pasar.
+        tipo: tipo de dato del valor.
+        options: si está definida sólo se aceptan estos valores.
+        validator: recibe el valor y devuelve "" si es válido o el mensaje de error para el LLM.
     """
-    # Definimos el esquema de argumentos de la herramienta
+    # tool_call_id lo inyecta LangGraph.
     args_schema = create_model(
         f"{name}_args",
         value=(tipo, Field(description=description)),
@@ -62,16 +53,15 @@ def tool_save(
     )
 
     def _guardar(value: Any, tool_call_id: str = "") -> Union[Command, str]:
-        if options and value not in options: # Comprobamos que el valor sea uno de los admitidos
+        if options and value not in options:
             return (f"{value} no es un valor válido para '{field}'. ")
 
-        # Comprobamos que el validator apruebe el valor
         if validator is not None:
             error = validator(value)
             if error:
                 return error
 
-        # Comando para modificar campo + guardar mensaje de éxito
+        # Para escribir en el estado hay que devolver un Command con el ToolMessage de respuesta
         texto = f"Se ha guardado que '{field}' es {value}."
         return Command(update={
             field: value,
@@ -93,26 +83,14 @@ def tool_set(
     value: Any = True,
 ) -> BaseTool:
     """
-    Siguiendo el patrón Factory, es el builder que crea la tool para guardar un valor fijo en un campo del estado.
-    El campo NO puede llamarse "tool_call_id".
-
-    Args:
-        field (str): nombre del campo en el que se guarda el valor.
-        description (str): descripción de la herramienta para que el LLM sepa usarla.
-        name (str): nombre de la herramienta.
-        value (Any): valor que se guarda en el campo.
-
-    Returns:
-        BaseTool: herramienta lista para añadirla a un nodo.
+    Como tool_save pero el valor es fijo y el LLM llama a la tool sin argumentos.
     """
-    # Definimos el esquema de argumentos de la herramienta (esta tool se llama sin parámetros)
     args_schema = create_model(
         f"{name}_args",
         tool_call_id=(Annotated[str, InjectedToolCallId], Field(default="")),
     )
 
     def _guardar(tool_call_id: str = "") -> Command:
-        # Comando para modificar campo + guardar mensaje de éxito
         texto = f"Se ha guardado que '{field}' es {value}."
         return Command(update={
             field: value,
@@ -136,27 +114,18 @@ def tool_sql(
     rows: int = 5,
 ) -> BaseTool:
     """
-    Siguiendo el patrón Factory, es el builder que crea la tool para ejecutar un comando SQL (de tipo SELECT, INSERT, UPDATE o DELETE) en una base de datos SQLite.
-    Sólo devuelve el resultado del comando.
+    Crea una tool que ejecuta una query en una base de datos SQLite. El LLM sólo rellena las variables.
 
     Args:
-        database (Path): archivo de la base de datos SQLite sobre la que se ejecuta el comando.
-        query (str): comando de SQL que se va a ejecutar con un "?" por cada variable.
-        variables (List[str]): nombres en orden de las variables del comando que se van a sustituir por los "?".
-        description (str): descripción de la herramienta para que el LLM sepa usarla.
-        name (str): nombre de la herramienta.
-        rows (int): número de filas del resultado que se devuelven como máximo (sólo si query es un SELECT).
-
-    Returns:
-        BaseTool: herramienta lista para añadirla a un nodo.
+        query: SELECT, INSERT, UPDATE o DELETE con un "?" por cada variable.
+        variables: nombres de los argumentos que rellena el LLM en el orden de los "?".
+        rows: máximo de filas que se devuelven en un SELECT.
     """
-    error_msg = "" # Mensaje de error
-    # Comprobamos que el comando sea del tipo permitido
+    error_msg = ""  # Mensaje de error
     command = query.strip()
     if not command.upper().startswith(VALID_SQL_COMMANDS):
         error_msg = f"Error: la query no es de estos tipos: {', '.join(VALID_SQL_COMMANDS)}."
 
-    # Definimos el esquema de argumentos de la herramienta
     args_dict = {}
     for variable in variables:
         args_dict[variable] = (str, Field(description=f"Valor de '{variable}' para la query."))
@@ -164,10 +133,10 @@ def tool_sql(
     args_schema = create_model(f"{name}_args", **args_dict)
 
     def _ejecutar_SQL(**argumentos: str) -> str:
-        if error_msg: # Si hay algún error con el comando
+        if error_msg:
             return error_msg
 
-        valores_vars = tuple(argumentos[variable] for variable in variables) # El orden de los valores en valores_vars es en el que se pasaron las variables
+        valores_vars = tuple(argumentos[variable] for variable in variables)
 
         try:
             conexion = sqlite3.connect(database)
@@ -175,9 +144,9 @@ def tool_sql(
 
             cursor.execute(command, valores_vars)
 
-            if command.upper().startswith("SELECT"): # Si es un SELECT se devuelve el resultado
+            if command.upper().startswith("SELECT"):
                 resultado = str(cursor.fetchmany(rows))
-            else: # Si no es un SELECT se devuelven cuántas filas han cambiado
+            else:
                 conexion.commit()
                 resultado = f"Comando ejecutado, se han modificado {cursor.rowcount} fila(s)."
 
@@ -202,36 +171,25 @@ def tool_search(
     include_domains: List[str] = [],
 ) -> BaseTool:
     """
-    Siguiendo el patrón Factory, es el builder que crea la tool para buscar información en internet con Tavily.
-    En la variable de entorno TAVILY_API_KEY hay que tener una API Key de Tavily.
-
-    Args:
-        description (str): descripción de la herramienta para que el LLM sepa usarla.
-        name (str): nombre de la herramienta.
-        max_results (int): número de páginas que se devuelven como máximo.
-        include_domains (List[str]): si no se deja vacía, la búsqueda se limita a esos dominios.
-
-    Returns:
-        BaseTool: herramienta lista para añadirla a un nodo.
+    Crea una tool para buscar en internet con Tavily (hace falta TAVILY_API_KEY).
+    Si include_domains está definida sólo se busca en esos dominios.
     """
-    error_msg = "" # Mensaje de error
-    # Comprobamos que el número de páginas pedidas esté entre 1 y MAX_SEARCH_RESULTS
+    error_msg = ""
     if not 1 <= max_results <= MAX_SEARCH_RESULTS:
         error_msg = f"Error: max_results tiene que estar entre 1 y {MAX_SEARCH_RESULTS}."
 
-    # Se pone el import aquí para que sólo sea necesario tener la librería instalada si se usa esta tool
+    # Import de tavily sólo si se usa esta tool
     from tavily import TavilyClient
 
-    cliente_tavily = TavilyClient() # Lee la API Key de la variable de entorno TAVILY_API_KEY
+    cliente_tavily = TavilyClient()
 
-    # Definimos el esquema de argumentos de la herramienta
     args_schema = create_model(
         f"{name}_args",
         busqueda=(str, Field(description="Consulta que se va a buscar en internet.")),
     )
 
     def _buscar(busqueda: str) -> str:
-        if error_msg: # Si hay algún error con max_results
+        if error_msg:
             return error_msg
 
         try:
@@ -241,12 +199,11 @@ def tool_search(
                 include_domains=include_domains,
             )
 
-            # Guardamos el título, enlace y fragmento relevante de cada página
             paginas = []
             for pagina in respuesta["results"]:
                 paginas.append(f"Título: {pagina['title']}\nURL: {pagina['url']}\nContenido: {pagina['content']}")
 
-            if not paginas: # Si no se ha encontrado ninguna página para la búsqueda dada
+            if not paginas:
                 return f"No se ha encontrado ninguna página para: {busqueda}."
 
             return "\n\n".join(paginas)
@@ -269,50 +226,42 @@ def tool_custom(
     field: str = "",
 ) -> BaseTool:
     """
-    Siguiendo el patrón Factory, es el builder que crea una tool a partir de una función (los parámetros deben estar tipados).
-    Si la función declara un parámetro llamado "state" recibe el estado del chatbot.
-    func NO puede tener parámetros llamados "tool_call_id" ni "state".
+    Convierte una función en tool. Los parámetros tienen que estar tipados.
 
-    Args:
-        func (Callable): función que ejecuta la herramienta.
-        description (str): descripción de la herramienta para que el LLM sepa usarla.
-        name (str): nombre de la herramienta.
-        field (str): nombre del campo del estado en el que se guarda el retorno de la función.
-
-    Returns:
-        BaseTool: herramienta lista para añadirla a un nodo.
+    Si la función tiene un parámetro llamado state, recibe el estado del chatbot.
+    Si se indica field, lo que devuelve la función se guarda en ese campo del estado.
     """
     args_dict = {}
     usa_estado = False
 
-    for nombre, parametro in inspect.signature(func).parameters.items(): # Definimos el esquema de argumentos de la herramienta a partir de la firma de la función
-        if nombre == "state": # Comprobamos si se usa state como argumento
+    for nombre, parametro in inspect.signature(func).parameters.items():
+        if nombre == "state":
             usa_estado = True
             continue
 
-        tipo = parametro.annotation # Obtenemos el tipo del parámetro
+        tipo = parametro.annotation
         args_dict[nombre] = (tipo, Field(description=f"Valor de '{nombre}' para la herramienta."))
 
+    # state y tool_call_id los inyecta LangGraph
     if usa_estado:
-        args_dict["state"] = (Annotated[dict, InjectedState], Field(default=None)) # Se añade la anotación InjectedState al tipo de dato porque el estado lo inyecta LangGraph (no los rellena el LLM)
+        args_dict["state"] = (Annotated[dict, InjectedState], Field(default=None))
 
-    if field: # Guardamos el tool_call_id si se va a escribir en el estado
-        args_dict["tool_call_id"] = (Annotated[str, InjectedToolCallId], Field(default="")) # Se añade la anotación InjectedToolCallId al tipo de dato porque el tool_call_id lo inyecta LangGraph (no los rellena el LLM)
+    if field:
+        args_dict["tool_call_id"] = (Annotated[str, InjectedToolCallId], Field(default=""))
 
     args_schema = create_model(f"{name}_args", **args_dict)
 
     def _ejecutar(**argumentos: Any) -> Union[Command, str]:
-        tool_call_id = argumentos.pop("tool_call_id", "") # Se saca tool_call_id porque no es un argumento de func
+        tool_call_id = argumentos.pop("tool_call_id", "")
 
         try:
             resultado = func(**argumentos)
         except Exception as e:
             return f"Error al ejecutar la herramienta: {str(e)}"
 
-        if not field: # Si no hay que escribir en el estado
+        if not field:
             return str(resultado)
 
-        # Se devuelve el comando para escribir en field
         texto = f"Se ha guardado que '{field}' es {resultado}."
         return Command(update={
             field: resultado,

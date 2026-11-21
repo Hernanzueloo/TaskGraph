@@ -1,6 +1,5 @@
 """
-Define una herramienta que imprime la memoria almacenada en el estado del chatbot. En principio no se debería usar en el agente final,
-está pensada para ser usada durante el desarrollo para ayudar al programador a depurar.
+Tool para ver la memoria del chatbot mientras se desarrolla.
 """
 
 from __future__ import annotations
@@ -12,6 +11,7 @@ from langgraph.prebuilt import InjectedState
 from .tools import tool
 
 
+# El docstring es la descripción que lee el LLM
 @tool
 def revisar_memoria(state: Annotated[Dict[str, Any], InjectedState]) -> str:
     """
@@ -21,10 +21,9 @@ def revisar_memoria(state: Annotated[Dict[str, Any], InjectedState]) -> str:
     acumulado tiene generado hasta ahora y qué flujo está en proceso.
     """
     try:
-        summary = state.get("summary", "")  # Si summary no existe, devuelve ""
-        messages = state.get("messages", [])  # Si messages no existe, devuelve []
+        summary = state.get("summary", "")
+        messages = state.get("messages", [])
 
-        # Obtenemos el resumen
         if summary:
             resumen_texto = f"Resumen acumulado: {summary}"
         else:
@@ -39,11 +38,10 @@ def revisar_memoria(state: Annotated[Dict[str, Any], InjectedState]) -> str:
         if not messages:
             lines.append("(sin mensajes)")
 
-        # Añadimos los mensaje a lines uno a uno
         for i, msg in enumerate(messages, start=1):
-            role = getattr(msg, "type", "?")                # Obtiene el tipo (devuelve ? si no está definido)
-            content = getattr(msg, "content", "")           # Obtiene el contenido (devuelve "" si no hay)
-            tool_calls = getattr(msg, "tool_calls", None)   # Obtiene las tool_calls (devuelve None si no hay)
+            role = getattr(msg, "type", "?")
+            content = getattr(msg, "content", "")
+            tool_calls = getattr(msg, "tool_calls", None)
             extra = ""
             if tool_calls:
                 extra = f" | tool_calls={tool_calls}"
@@ -51,5 +49,5 @@ def revisar_memoria(state: Annotated[Dict[str, Any], InjectedState]) -> str:
 
         return "\n".join(lines)
     except Exception as e:
-        # Retornamos el error formateado como texto para que el LLM sepa qué falló en la consulta
+        # Se devuelve como texto en lugar de lanzar para que el bot pueda seguir la conversación
         return f"No se pudo leer la memoria del bot: {e}"
