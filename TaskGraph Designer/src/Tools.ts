@@ -64,10 +64,7 @@ export const TOOL_TYPES = [
   { tipo: 'custom', texto: 'Personalizada (tool_custom)' },
 ];
 
-/**
- * Crea una herramienta nueva con los valores por defecto de su tipo.
- * @throws {Error} si el tipo no es save, set, sql, search o custom.
- */
+// Herramienta nueva con los valores por defecto de su tipo.
 export function crearHerramienta(tipo: string, id: string): Tool {
   if (tipo === 'save') {
     return { id: id, type: 'save', name: id, description: '', field: '', tipo: 'str', options: [], validator: '' };

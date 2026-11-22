@@ -19,7 +19,7 @@ from .nodes import ActionNode, BotNode, ChatbotNode, IntentNode, make_action_nod
 from .routers import make_entry_router, make_flow_router, make_intent_router
 from .state import FIXED_FIELDS, INTENT_PREFIX, PROCESS_PREFIX, build_state_schema
 
-load_dotenv()  # para las API Keys del .env
+load_dotenv()
 
 
 def _build_llm(
@@ -62,12 +62,6 @@ class TaskBotBuilder:
         api_key: str = "",
         temperature: float = 0.0,
     ):
-        """
-        Args:
-            model: nombre del modelo o un BaseChatModel ya creado.
-            provider: groq, openai o anthropic.
-            api_key: si se deja vacía se lee de la variable de entorno del proveedor.
-        """
         self._llm = _build_llm(model, provider, api_key, temperature)
 
         self._nodes: Dict[str, Any] = {} # en orden de inserción
@@ -135,18 +129,13 @@ class TaskBotBuilder:
         """
         Añade un nodo basado en un LLM.
 
-        Args:
-            prompt: prompt de sistema del nodo.
-            required_fields: cuando todos estos campos del estado tienen valor se pasa a goto.
-            sets: se escriben en el estado cada vez que se pasa por el nodo.
-            knowledge: base de conocimiento en la que se busca antes de responder.
-            knowledge_top_k: cuántos documentos se recuperan.
-            parallel_tool_calls: ponerlo a False si dos tools pueden escribir el mismo campo (si se llaman a la vez LangGraph lanza InvalidUpdateError).
-            clear_intent: intent nodes cuyo proceso sticky se borra al pasar por aquí.
-            entry: marca el nodo como entrada (si no hay ninguno es el primero que se añade).
+        Cuando todos los required_fields del estado tienen valor se pasa a goto.
+        Los sets se escriben en el estado cada vez que se pasa por el nodo.
+        Antes de responder busca en knowledge y recupera knowledge_top_k documentos.
 
-        Raises:
-            ValueError: si hay required_fields sin goto o knowledge_top_k < 1.
+        - parallel_tool_calls: ponerlo a False si dos tools pueden escribir el mismo campo (si se llaman a la vez LangGraph lanza InvalidUpdateError).
+        - clear_intent: intent nodes cuyo proceso sticky se borra al pasar por aquí.
+        - entry: marca el nodo como entrada (si no hay ninguno es el primero que se añade).
         """
         if required_fields and not goto:
             raise ValueError(f"El nodo '{name}' declara required_fields pero no goto.")
@@ -179,10 +168,8 @@ class TaskBotBuilder:
     ) -> "TaskBotBuilder":
         """
         Nodo que ejecuta una función sin LLM.
-
-        Args:
-            action: recibe el estado y devuelve el texto con el que responde el nodo ("" para no responder).
-            resets: {campo: valor} que se escriben en el estado después de la acción.
+        La función action recibe el estado y devuelve el texto con el que responde el nodo ("" para no responder).
+        Al final se escriben en el estado los resets.
         """
         self._register_node(ActionNode(
             name=name,
@@ -204,12 +191,9 @@ class TaskBotBuilder:
     ) -> "TaskBotBuilder":
         """
         Nodo que clasifica el último mensaje y lo manda al nodo de esa intención.
-
-        Args:
-            intents: {intención: nodo}.
-            default: nodo para los mensajes que no encajan en ninguna intención.
-            prompt: lo que recibe el LLM para saber qué significa cada intención.
-            sticky_intentions: intenciones que se recuerdan entre mensajes.
+        intents es {intención: nodo} y default el nodo para los mensajes que no encajan en ninguna.
+        En el prompt hay que explicar al LLM qué significa cada intención.
+        Las sticky_intentions se recuerdan para la siguiente clasificación.
         """
         self._register_node(IntentNode(
             name=name,

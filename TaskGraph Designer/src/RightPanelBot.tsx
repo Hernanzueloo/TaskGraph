@@ -22,7 +22,6 @@ export function RightPanelBot({ config, setConfig, nodos, herramientas, setHerra
   const reactflow = useReactFlow<CustomNode>();
   const updateNodeData = reactflow.updateNodeData;
 
-  // Se crea un objeto nuevo para que React redibuje
   function cambiarConfig(cambios: Partial<BotConfig>) {
     const configNew = { ...config, ...cambios };
     setConfig(configNew);

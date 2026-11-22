@@ -18,32 +18,18 @@ from langgraph.prebuilt import ToolNode
 from langgraph.types import Command
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-load_dotenv() # Lo usamos para cargar la API Key desde el archivo .env
+load_dotenv() # Para leer la API Key del .env
 
-# ------------------------------------------------------
-# Definimos la clase State (memoria entre nodos)
-# ------------------------------------------------------
+# ESTADO
 
 class State(TypedDict):
-    """
-    Estructura de datos que sirve de memoria entre nodos (para que se comuniquen entre sí)
-
-    Attributes:
-        messages (list): Historial de mensajes (se usa add_messages para que los nuevos mensajes se añadan al final).
-        order (bool): Vale True si y sólo si el cliente está haciendo un pedido.
-        pizza_size (str): Indica el tamaño de la pizza del pedido que se está haciendo. Las opciones son small, medium, big o huge.
-        topping (str): Topping añadido a la pizza del pedido que se está haciendo (UNO por pizza). Las opciones son queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo.
-        drink (str): Bebida del pedido que se está haciendo. Las opciones son Coca Cola, Sprite o agua.
-    """
-    messages: Annotated[list, add_messages] # Se usa Annotated para que el nuevo mensaje de un nodo se añada la final de la lista.
-    order: bool
+    messages: Annotated[list, add_messages] # add_messages añade los mensajes nuevos al final
+    order: bool # True mientras el cliente está haciendo un pedido
     pizza_size: str
     topping: str
     drink: str
 
-# ------------------------------------------------------
-# DEFINIMOS LAS TOOLS
-# ------------------------------------------------------
+# TOOLS
 # Para modificar State desde una @tool se usa Command con update.
 
 @tool
@@ -101,33 +87,20 @@ def guardar_drink(drink: str, tool_call_id: Annotated[str, InjectedToolCallId]) 
         "messages": [ToolMessage(content=f"Se ha guardado que la bebida es {drink}.", tool_call_id=tool_call_id)]
     })
 
-# ------------------------------------------------------
-# Inicialización del modelo basado en LLM
-# ------------------------------------------------------
+# MODELO
 
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0) # Definición del modelo y temperatura a usar
+llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
-# Añadimos las herramientas a cada modelo.
-# parallel_tool_calls=False sirve para que los modelos no hagan más de una llamada de @tool en un mismo mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError).
+# parallel_tool_calls=False para que no llame a más de una tool en el mismo mensaje (si se modifica la misma variable del State más de una ves en el mismo paso LangGraph lanza InvalidUpdateError).
 llm_chatbot = llm.bind_tools([iniciar_pedido], parallel_tool_calls=False)
 llm_pizza_size = llm.bind_tools([guardar_pizza_size], parallel_tool_calls=False)
 llm_topping = llm.bind_tools([guardar_topping], parallel_tool_calls=False)
 llm_drink = llm.bind_tools([guardar_drink], parallel_tool_calls=False)
 
-# ------------------------------------------------------
-# Definimos los nodos
-# ------------------------------------------------------
+# NODOS
 
+# Algunos modelos sólo soportan UTF-8
 def clean_text(text: str) -> str:
-    """
-    Limpia strings para evitar que los modelos fallen por caracteres no reconocidos.
-
-    Args:
-        text (str): string que va a ser limpiado.
-
-    Returns:
-        str: string sin caracteres fuera del UTF-8.
-    """
     if not isinstance(text, str):
         return text
     return text.encode("utf-8", errors="ignore").decode("utf-8")
@@ -335,13 +308,11 @@ tools_node_pizza_size = ToolNode([guardar_pizza_size])
 tools_node_topping = ToolNode([guardar_topping])
 tools_node_drink = ToolNode([guardar_drink])
 
-# ------------------------------------------------------
-# Construimos el grafo del agente
-# ------------------------------------------------------
+# GRAFO
 
-builder = StateGraph(State) # Indicamos que la estructura State es la que usaremos de memoria entre nodos
+builder = StateGraph(State)
 
-# Añadimos los nodos
+# Nodos
 builder.add_node("chatbot", chatbot_node)
 builder.add_node("tools_chatbot", tools_node_chatbot)
 
@@ -356,7 +327,8 @@ builder.add_node("tools_drink", tools_node_drink)
 
 builder.add_node("place_order", place_order_node)
 
-# Definimos las aristas
+# Aristas
+# Enrutador inicial
 builder.add_conditional_edges(
     START,
     route_entry,
@@ -415,31 +387,22 @@ builder.add_edge("tools_drink", "chatbot_drink") # Después de ejecutar la tool 
 
 builder.add_edge("place_order", END)
 
-# Guarda la conversación a través de SQLiteSaver por si se cerrara el programa de forma repentina.
+# Se persiste la conversación en SQLite
 conexion_memory = sqlite3.connect("pizza_shop_memory.sqlite", check_same_thread=False)
 memory = SqliteSaver(conexion_memory)
 
-# Compilamos el grafo
 graph = builder.compile(checkpointer=memory)
 
-# Hacemos el diagrama de la estructura del sistema 
+# Imagen del grafo
 try:
     graph.get_graph().draw_mermaid_png(output_file_path='pizza-shop_graph.png')
 except Exception as e:
     print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 
-# ------------------------------------------------------
-# Interacción con el agente por terminal
-# ------------------------------------------------------
+# CONSOLA
 
+# Para depurar imprime los mensajes guardados en el State
 def print_state(graph, config):
-    """
-    Función para imprimir la memoria de tipo State.
-
-    Args:
-        graph (CompiledStateGraph): Grafo compilado de LangGraph.
-        config (dict): Configuración (contiene el thread_id).
-    """
     state_snapshot = graph.get_state(config)
 
     print("--- ESTADO ACTUAL ---")
@@ -449,23 +412,21 @@ def print_state(graph, config):
 
 
 if __name__ == "__main__":
-    config = {"configurable": {"thread_id": "cliente_sesion_001"}} # config sirve para pasar metadatos (thread_id identifica la sesión de usuario)
+    config = {"configurable": {"thread_id": "cliente_sesion_001"}} # thread_id identifica la conversación
     print("Bienvenido a la pizzería. Escribe 'salir' o 'exit' para terminar.\n")
     
     while True:
         user_input = input("Usuario: ")
-        # Acaba la ejecución si el usuario escribe "salir" o "exit"
         if user_input.lower() in ["salir", "exit"]:
             break
             
-        # Transmitimos el mensaje a través del grafo usando el thread_id configurado (state_final es un generador)
         state_final = graph.invoke(
             {"messages": [("user", user_input)]},
             config=config
         )
         last_message = state_final['messages'][-1]
         
-        # Mostramos la respuesta por consola si proviene de la IA y tiene contenido legible
+        # Los ToolMessage y los mensajes vacíos no se imprimen
         if last_message.type == "ai" and last_message.content:
             bot_name = last_message.response_metadata.get("bot_name")
             if bot_name:
@@ -473,5 +434,4 @@ if __name__ == "__main__":
             else:
                 print(f"Bot: {last_message.content}\n")
 
-        # Imprimimos el State
         # print_state(graph, config)

@@ -48,7 +48,6 @@ type BotData = {
   clearIntent: string[];
 };
 
-// Node<datos, valor del campo type>
 export type ChatbotNode = Node<ChatbotData, 'chatbot'>;
 export type IntentNode = Node<IntentData, 'intent'>;
 export type ActionNode = Node<ActionData, 'action'>;

@@ -1,7 +1,3 @@
-"""
-Enrutadores del grafo.
-"""
-
 from typing import Any, Callable, Dict
 
 from .nodes import ChatbotNode, IntentNode
@@ -42,15 +38,16 @@ def make_flow_router(node: Any, summarize_enabled: bool, threshold: int) -> Call
     def router(state):
         last = state["messages"][-1]
 
-        if getattr(node, "tools", None) and getattr(last, "tool_calls", None):
+        # Los action nodes no tienen tools ni required_fields
+        if isinstance(node, ChatbotNode) and node.tools and last.tool_calls:
             return f"_tools_{node.name}"
 
         requisitos_cumplidos = True
-        for campo in getattr(node, "required_fields", []):
-            valor_campo = state.get(campo)
-            if valor_campo is None:
-                requisitos_cumplidos = False
-                break
+        if isinstance(node, ChatbotNode):
+            for campo in node.required_fields:
+                if state.get(campo) is None:
+                    requisitos_cumplidos = False
+                    break
 
         if node.goto and requisitos_cumplidos:
             return node.goto
@@ -64,7 +61,6 @@ def make_flow_router(node: Any, summarize_enabled: bool, threshold: int) -> Call
 
 
 def make_intent_router(intent_node: IntentNode) -> Callable:
-    # Obtiene el nodo asociado a la intención del intent node
     campo_intencion = f"{INTENT_PREFIX}{intent_node.name}"
 
     def router(state):

@@ -21,10 +21,7 @@ function nextNodes(nodo: CustomNode, aristas: Edge[]): string[] {
   return aristas.filter((arista) => arista.source === nodo.id).map((arista) => arista.target);
 }
 
-/**
- * Hace en el editor las mismas comprobaciones que TaskBotBuilder.build() y comprueba que los nombres no se repitan en el código generado. Así el error sale antes de descargar el .py.
- * @throws {Error} con el primer problema encontrado.
- */
+// Comprueba errores antes de descargar el .py. Lanza Error si encuentra algún problema
 export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge[], tools: Tool[], bases: KnowledgeBase[]) {
   const campos = camposValid(config.stateFields);
 
@@ -227,11 +224,8 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge
   }
 }
 
-/**
- * Genera el .py que construye el bot con TaskBotBuilder.
- * @param aristas sólo las que ha dibujado el usuario.
- * @throws {Error} si validarBot falla.
- */
+// Genera el .py que construye el bot con TaskBotBuilder (antes llama a validarBot).
+// En aristas no están las de los intent nodes
 export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: Edge[], tools: Tool[], bases: KnowledgeBase[]): string {
   validarBot(config, nodos, aristas, tools, bases);
 

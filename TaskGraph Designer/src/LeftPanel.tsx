@@ -1,5 +1,3 @@
-// Barra lateral izquierda: bloques para arrastrar al lienzo (App.tsx crea el nodo al soltarlo), lista de herramientas y lista de bases de conocimiento.
-
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { TOOL_TYPES } from './Tools.ts';

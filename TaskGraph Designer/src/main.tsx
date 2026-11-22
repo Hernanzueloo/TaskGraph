@@ -9,7 +9,6 @@ if (!root) {
   throw new Error("index.html no tiene root.");
 }
 
-// StrictMode ejecuta los componentes dos veces mientras se desarrolla, para detectar errores
 createRoot(root).render(
   <StrictMode>
     <App />

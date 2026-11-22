@@ -1,7 +1,3 @@
-"""
-Tipos de nodo y las funciones make_* que los convierten en funciones de nodo de LangGraph.
-"""
-
 from typing import Any, Callable, Dict, List, Literal, Optional
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -103,13 +99,6 @@ class BotNode:
         self.goto = goto
 
 
-def _clean_text(text: Any) -> Any:
-    # Algunos proveedores fallan con caracteres que no son UTF-8 válido
-    if not isinstance(text, str):
-        return text
-    return text.encode("utf-8", errors="ignore").decode("utf-8")
-
-
 def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel, llm_query: BaseChatModel) -> Callable:
     """
     llm es el modelo con tools, llm_query es sin tools y eescribe la query para buscar en la base de conocimiento.
@@ -123,17 +112,13 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel, llm_query: 
 
     def node(state):
         messages = state["messages"]
-        for msg in messages:
-            if hasattr(msg, "content") and isinstance(msg.content, str):
-                msg.content = _clean_text(msg.content)
-
         prompt = chatbot_node.prompt
         summary = state.get("summary")
 
         if chatbot_node.knowledge is not None:
             user_msg = None
             for msg in messages:
-                if getattr(msg, "type", None) == "human" and isinstance(msg.content, str):
+                if msg.type == "human" and isinstance(msg.content, str):
                     user_msg = msg.content
 
             if user_msg is not None:
@@ -142,7 +127,7 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel, llm_query: 
                 if summary:
                     contexto.append(f"Resumen de la conversación previa: {summary}")
                 for msg in messages:
-                    if hasattr(msg, "content") and isinstance(msg.content, str) and msg.content.strip():
+                    if isinstance(msg.content, str) and msg.content.strip():
                         role = "Asistente"
                         if msg.type == "human":
                             role = "Usuario"
@@ -151,7 +136,7 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel, llm_query: 
 
                 try:
                     response = llm_query.invoke([SystemMessage(content=query_prompt), HumanMessage(content="\n".join(contexto))])
-                    consulta = _clean_text(response.content).strip()
+                    consulta = response.content.strip()
                 except Exception as e:
                     print(f"Error al construir la consulta para la base de conocimiento: {e}")
                     consulta = ""
@@ -168,8 +153,6 @@ def make_chatbot_node(chatbot_node: ChatbotNode, llm: BaseChatModel, llm_query: 
         bot_prompt = [SystemMessage(content=prompt)] + list(messages)
 
         response = llm.invoke(bot_prompt)
-        response.content = _clean_text(response.content)
-
         response.response_metadata["bot_name"] = chatbot_node.name
 
         cambios = dict(chatbot_node.sets)
@@ -192,7 +175,7 @@ def make_action_node(action_node: ActionNode) -> Callable:
         # Si la acción devuelve "" el nodo no responde nada
         contenido = action_node.action(state)
         if contenido:
-            mensaje = AIMessage(content=_clean_text(contenido), response_metadata={"bot_name": action_node.name})
+            mensaje = AIMessage(content=contenido,response_metadata={"bot_name": action_node.name})
             cambios["messages"] = [mensaje]
 
         return cambios
@@ -231,13 +214,10 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
 
     def node(state):
         messages = state["messages"]
-        for msg in messages:
-            if hasattr(msg, "content") and isinstance(msg.content, str):
-                msg.content = _clean_text(msg.content)
 
         user_msg = None
         for msg in messages:
-            if getattr(msg, "type", None) == "human" and isinstance(msg.content, str):
+            if msg.type == "human" and isinstance(msg.content, str):
                 user_msg = msg.content
 
         # Se usan los 4 últimos mensajes como contexto
@@ -282,14 +262,14 @@ def make_intent_node(intent_node: IntentNode, llm: BaseChatModel) -> Callable:
 
 def make_bot_node(bot_node: BotNode) -> Callable:
 
-    def node(state, config): # LangGraph pasa config
+    def node(state, config):
         cambios = {}
         for intent_node in bot_node.clear_intent:
             cambios[f"{PROCESS_PREFIX}{intent_node}"] = ""
 
         user_msg = None
         for msg in state["messages"]:
-            if getattr(msg, "type", None) == "human" and isinstance(msg.content, str):
+            if msg.type == "human" and isinstance(msg.content, str):
                 user_msg = msg.content
 
         if user_msg is None:
@@ -321,7 +301,7 @@ def make_summarizer_node(llm: BaseChatModel, keep_last: int) -> Callable:
             cut_index = len(messages) - keep_last
 
         # No se puede dejar un ToolMessage sin el AIMessage que hizo la llamada (LangGraph da error)
-        while cut_index > 0 and getattr(messages[cut_index], "type", None) == "tool":
+        while cut_index > 0 and messages[cut_index].type == "tool":
             cut_index -= 1
 
         if cut_index <= 0:
@@ -330,7 +310,7 @@ def make_summarizer_node(llm: BaseChatModel, keep_last: int) -> Callable:
         messages_to_summarize = messages[:cut_index]
         conversation_text = []
         for msg in messages_to_summarize:
-            if hasattr(msg, "content") and isinstance(msg.content, str) and msg.content.strip():
+            if isinstance(msg.content, str) and msg.content.strip():
                 role = "Asistente"
                 if msg.type == "human":
                     role = "Usuario"
@@ -346,14 +326,8 @@ def make_summarizer_node(llm: BaseChatModel, keep_last: int) -> Callable:
         full_prompt = f"{summary_prompt}\n\n" + "\n".join(conversation_text)
 
         response = llm.invoke([HumanMessage(content=full_prompt)])
-        new_summary = _clean_text(response.content)
+        delete_messages = [RemoveMessage(id=m.id) for m in messages_to_summarize]
 
-        # Hay que mandar un RemoveMessage por cada mensaje para borrarlos
-        delete_messages = [
-            RemoveMessage(id=m.id) for m in messages_to_summarize
-            if hasattr(m, "id") and m.id is not None
-        ]
-
-        return {"summary": new_summary, "messages": delete_messages}
+        return {"summary": response.content, "messages": delete_messages}
 
     return node

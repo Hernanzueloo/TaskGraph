@@ -1,5 +1,3 @@
-// Panel derecho para editar la herramienta seleccionada. Hay una sección por cada tipo de tool.
-
 import type { ReactElement } from 'react';
 import { camposValid } from './BotConfig.ts';
 import { TOOL_TYPES } from './Tools.ts';

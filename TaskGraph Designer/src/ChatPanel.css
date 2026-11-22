@@ -1,8 +1,3 @@
-/*
-En este archivo se definen los estilos de la ventana de chat para probar el bot (ChatPanel.tsx).
-*/
-
-/* Ventana de chat */
 .chat {
   display: flex;
   flex-direction: column;
@@ -11,11 +6,10 @@ En este archivo se definen los estilos de la ventana de chat para probar el bot 
   border: 1px solid var(--color-borde);
   border-radius: 8px;
   background: var(--color-panel);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--sombra);
   overflow: hidden;
 }
 
-/* Cabecera y cuadro para escribir el mensaje */
 .chat-cabecera,
 .chat-entrada {
   display: flex;
@@ -42,7 +36,6 @@ En este archivo se definen los estilos de la ventana de chat para probar el bot 
   padding: 7px 10px;
 }
 
-/* Botón de enviar */
 .chat-entrada button {
   border-color: var(--color-principal);
   background: var(--color-principal);
@@ -50,7 +43,7 @@ En este archivo se definen los estilos de la ventana de chat para probar el bot 
 }
 
 .chat-entrada button:hover {
-  opacity: 0.9;
+  text-decoration: underline;
 }
 
 .chat-entrada button:disabled {
@@ -58,7 +51,6 @@ En este archivo se definen los estilos de la ventana de chat para probar el bot 
   cursor: default;
 }
 
-/* Lista de mensajes de la conversación */
 .chat-mensajes {
   flex: 1;
   display: flex;
@@ -69,7 +61,6 @@ En este archivo se definen los estilos de la ventana de chat para probar el bot 
   background: var(--color-fondo);
 }
 
-/* Mensaje de la conversación */
 .chat-mensaje {
   max-width: 80%;
   padding: 7px 10px;
@@ -78,7 +69,6 @@ En este archivo se definen los estilos de la ventana de chat para probar el bot 
   overflow-wrap: anywhere;
 }
 
-/* Mensaje del bot (a la izquierda) */
 .chat-mensaje-bot {
   align-self: flex-start;
   border: 1px solid var(--color-borde);
@@ -86,7 +76,6 @@ En este archivo se definen los estilos de la ventana de chat para probar el bot 
   background: var(--color-panel);
 }
 
-/* Mensaje del usuario (a la derecha) */
 .chat-mensaje-user {
   align-self: flex-end;
   border-bottom-right-radius: 2px;
@@ -94,7 +83,6 @@ En este archivo se definen los estilos de la ventana de chat para probar el bot 
   color: #ffffff;
 }
 
-/* Mensaje de error */
 .chat-mensaje-error {
   align-self: flex-start;
   border: 1px solid var(--color-warning);
@@ -102,7 +90,6 @@ En este archivo se definen los estilos de la ventana de chat para probar el bot 
   color: var(--color-warning);
 }
 
-/* Texto gris mientras se prepara el bot o se espera su respuesta */
 .chat-aviso {
   align-self: flex-start;
   color: var(--color-texto-suave);

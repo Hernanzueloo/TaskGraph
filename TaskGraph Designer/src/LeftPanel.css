@@ -1,8 +1,3 @@
-/*
-En este archivo se definen los estilos de la barra lateral de la izquierda (LeftPanel.tsx).
-*/
-
-/* Barra lateral con los distintos bloques, las herramientas y las bases de conocimiento */
 .left-panel {
   display: flex;
   flex-direction: column;
@@ -12,28 +7,21 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   background: var(--color-panel);
 }
 
-/* Título de cada parte de la barra lateral */
 .left-panel-titulo {
   margin-bottom: 10px;
-  color: var(--color-texto-suave);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
-/* Bloques arrastrables */
 .left-panel-bloque {
   margin-bottom: 8px;
   cursor: grab;
 }
 
-/* Contenedor de los bloques de nodos arrastrables */
 .left-panel-bloques {
   margin-bottom: 12px;
 }
 
-/* Lista de herramientas o bases de conocimiento creadas */
 .left-panel-lista {
   flex: 1;
   min-height: 0;
@@ -41,7 +29,6 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   margin-bottom: 10px;
 }
 
-/* Texto cuando la lista está vacía */
 .left-panel-empty {
   padding: 10px;
   border: 1px dashed var(--color-borde);
@@ -51,7 +38,6 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   text-align: center;
 }
 
-/* Cada elemento de la lista */
 .left-panel-elemento {
   display: flex;
   align-items: center;
@@ -64,13 +50,11 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   cursor: pointer;
 }
 
-/* Elemento seleccionado */
 .left-panel-elemento-selec {
   border-color: var(--color-principal);
   background: #f1f0f0;
 }
 
-/* Nombre del elemento */
 .left-panel-elemento-nombre {
   flex: 1;
   min-width: 0;
@@ -79,20 +63,17 @@ En este archivo se definen los estilos de la barra lateral de la izquierda (Left
   white-space: nowrap;
 }
 
-/* Tipo del elemento */
 .left-panel-elemento-tipo {
   color: var(--color-texto-suave);
   font-size: 10px;
   text-transform: uppercase;
 }
 
-/* Lista desplegable para elegir el tipo de la herramienta a crear */
 .left-panel-crear-tipo {
   margin-bottom: 6px;
   padding: 6px;
 }
 
-/* Botón para crear una nueva herramienta/base conocimiento */
 .left-panel-crear-boton {
   margin-bottom: 20px;
 }

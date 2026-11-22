@@ -1,20 +1,13 @@
-/*
-En este archivo se definen los estilos de la estructura general del editor (App.tsx): barra lateral a la izquierda, lienzo en el centro y panel a la derecha.
-*/
-
-/* Contenedor de todo el editor */
 .editor {
   display: flex;
   width: 100vw;
   height: 100vh;
 }
 
-/* Contenedor del lienzo y ocupa todo el espacio que dejan libre la barra lateral y el panel */
 .lienzo {
   flex: 1;
 }
 
-/* Barra con los botones de guardar, abrir, revisar y generar */
 .barra-botones {
   display: flex;
   gap: 6px;
@@ -22,10 +15,9 @@ En este archivo se definen los estilos de la estructura general del editor (App.
   border: 1px solid var(--color-borde);
   border-radius: 8px;
   background: var(--color-panel);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--sombra);
 }
 
-/* Botón de generar código */
 .barra-botones .boton-generar-codigo {
   border-color: var(--color-principal);
   background: var(--color-principal);
@@ -33,5 +25,5 @@ En este archivo se definen los estilos de la estructura general del editor (App.
 }
 
 .barra-botones .boton-generar-codigo:hover {
-  opacity: 0.9;
+  text-decoration: underline;
 }

@@ -1,8 +1,3 @@
-/*
-En este archivo se definen los estilos del panel de la derecha (RightPanelBot.tsx, RightPanelNode.tsx, RightPanelTool.tsx y RightPanelKnowledge.tsx).
-*/
-
-/* Panel de la derecha */
 .right-panel {
   width: 300px;
   padding: 16px;
@@ -11,33 +6,26 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
   overflow-y: auto;
 }
 
-/* Título del panel */
 .right-panel-titulo {
   margin-bottom: 4px;
   font-size: 16px;
   font-weight: 600;
 }
 
-/* Texto gris (subtítulo del panel o lista vacía) */
 .right-panel-empty {
   margin-bottom: 10px;
   color: var(--color-texto-suave);
   font-size: 13px;
 }
 
-/* Título de sección del panel */
 .right-panel-seccion {
   margin: 20px 0 10px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--color-borde);
-  color: var(--color-texto-suave);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
-/* Nombre del campo y debajo el cuadro para escribir */
 .right-panel-campo {
   display: block;
   margin-bottom: 12px;
@@ -45,25 +33,22 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
   font-weight: 500;
 }
 
-/* Cuadro para escribir o elegir el valor de un campo */
 .right-panel-campo input,
 .right-panel-campo textarea,
 .right-panel-campo select {
   display: block;
   width: 100%;
-  box-sizing: border-box;     /* El ancho incluye el relleno y el borde */
+  box-sizing: border-box;
   margin-top: 4px;
   padding: 7px 8px;
   font-weight: normal;
 }
 
-/* Cuadro de texto de varias líneas */
 .right-panel-campo textarea {
   height: 200px;
   resize: vertical;
 }
 
-/* Checkbox + texto al lado */
 .right-panel-check {
   display: flex;
   align-items: center;
@@ -73,28 +58,21 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
   cursor: pointer;
 }
 
-/* ------------------------------------------------------ */
-/* Listas editables                                        */
-/* ------------------------------------------------------ */
-
-/* Fila de una lista (cuadro de texto + botón de borrar) */
 .right-panel-fila {
   display: flex;
   gap: 4px;
   margin-bottom: 6px;
 }
 
-/* Cuadro de texto de la fila */
 .right-panel-fila input {
   flex: 1;
   min-width: 0;           /* Para que el cuadro de texto no se salga del panel al encogerlo */
   padding: 7px 8px;
 }
 
-/* Lista desplegable de la fila */
 .right-panel-fila select {
   flex: 1;
-  min-width: 0;           /* Para que no se salga del panel al encogerlo */
+  min-width: 0;
   padding: 7px 8px;
 }
 
@@ -108,7 +86,6 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
   color: var(--color-warning);
 }
 
-/* Cuadro de texto para escribir código Python */
 .right-panel-campo textarea.right-panel-codigo {
   height: 150px;
   background: var(--color-fondo-gris);
@@ -116,12 +93,10 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
   font-size: 12px;
 }
 
-/* Cuadro de texto para el mensaje de bienvenida */
 .right-panel-campo textarea.right-panel-bienvenida {
   height: 60px;
 }
 
-/* Cuadro de una intención */
 .right-panel-tarjeta {
   margin-bottom: 8px;
   padding: 10px;
@@ -130,20 +105,17 @@ En este archivo se definen los estilos del panel de la derecha (RightPanelBot.ts
   background: var(--color-fondo-gris);
 }
 
-/* Botón que ocupa todo el ancho del panel */
 .right-panel-boton {
   width: 100%;
   border-style: dashed;
 }
 
-/* Texto de ayuda debajo del título de una sección */
 .right-panel-ayuda {
   margin-bottom: 8px;
   color: var(--color-texto-suave);
   font-size: 12px;
 }
 
-/* Botón para borrar lo que se está editando */
 .right-panel-boton-borrar {
   margin-top: 24px;
   border-style: solid;

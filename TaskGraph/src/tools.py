@@ -1,7 +1,3 @@
-"""
-Tools predefinidas de TaskGraph.
-"""
-
 import inspect
 import sqlite3
 from pathlib import Path
@@ -31,15 +27,11 @@ def tool_save(
     validator: Optional[Callable[[Any], str]] = None,
 ) -> BaseTool:
     """
-    Crea una tool con la que el LLM guarda un valor en field.
-
-    Args:
-        description: la lee el LLM para saber cuándo usarla y qué valor pasar.
-        tipo: tipo de dato del valor.
-        options: si está definida sólo se aceptan estos valores.
-        validator: recibe el valor y devuelve "" si es válido o el mensaje de error para el LLM.
+    Crea una tool con la que el LLM guarda en field un valor del tipo indicado en tipo.
+    El LLM lee description para saber cuándo usarla y qué valor pasar.
+    Si se pasan options sólo se aceptan esos valores.
+    validator recibe el valor y devuelve "" si es válido o un mensaje de error.
     """
-    # tool_call_id lo inyecta LangGraph.
     args_schema = create_model(
         f"{name}_args",
         value=(tipo, Field(description=description)),
@@ -109,11 +101,8 @@ def tool_sql(
 ) -> BaseTool:
     """
     Crea una tool que ejecuta una query en una base de datos SQLite. El LLM sólo rellena las variables.
-
-    Args:
-        query: SELECT, INSERT, UPDATE o DELETE con un "?" por cada variable.
-        variables: nombres de los argumentos que rellena el LLM en el orden de los "?".
-        rows: máximo de filas que se devuelven en un SELECT.
+    La query tiene que ser SELECT, INSERT, UPDATE o DELETE con un ? por cada variable.
+    variables va en el mismo orden que los ?. En un SELECT se devuelven como mucho rows filas.
     """
     error_msg = ""
     command = query.strip()

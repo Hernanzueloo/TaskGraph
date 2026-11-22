@@ -15,7 +15,7 @@ class TaskBot:
 
     def __init__(self, graph: Any, connection: Optional[sqlite3.Connection] = None):
         self._graph = graph
-        self._connection = connection # Conexión de SQLite para la persistencia de conversaciones (opcional)
+        self._connection = connection
 
     def chat(
         self,
@@ -28,16 +28,10 @@ class TaskBot:
     ) -> str:
         """
         Dos modos para hablar con el chatbot:
-        - Si se pasa message (y console=False), sólo responde a ese mensaje.
-        - Si no, abre una conversación por consola.
+        - Si se pasa message (y console=False), sólo responde a ese mensaje y devuelve la respuesta.
+        - Si no, abre una conversación por consola y devuelve "".
 
-        Args:
-            thread_id: conversación a la que pertenece el mensaje. Cada thread_id tiene su propia memoria.
-            welcome_message: sólo en modo consola.
-            show_names: en modo consola pone el nombre del nodo en la respuesta.
-
-        Returns:
-            La respuesta del bot o "" en modo consola.
+        Cada thread_id tiene su propia memoria. welcome_message y show_names sólo se usan en consola.
         """
         if console or not message:
             self._run_console(
@@ -75,14 +69,16 @@ class TaskBot:
             print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 
     def _invoke(self, message: str, thread_id: str) -> Optional[BaseMessage]:
+        # Quita los caracteres que no son UTF-8 válido porque algunos proveedores fallan con ellos
+        message = message.encode("utf-8", errors="ignore").decode("utf-8")
+
         config = {"configurable": {"thread_id": thread_id}}
         state_final = self._graph.invoke({"messages": [("user", message)]}, config=config)
         last = state_final["messages"][-1]
 
-        if last is not None and getattr(last, "type", None) == "ai":
+        if last.type == "ai":
             return last
-        else:
-            return None
+        return None
 
     def _run_console(self, thread_id: str, welcome_message: str, exit_words: List[str], show_names: bool = True) -> None:
         print(welcome_message)

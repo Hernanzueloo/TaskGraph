@@ -1,8 +1,6 @@
 """
-Chatbot basado en LangGraph para gestión de reservas de un resturante.
-Tiene la capacidad de consultar la base de datos (en SQLite) y manipularla.
-Añade nodo para resumir conversaciones largas (para reducir tokens al usar LLMs).
-Guarda la conversación a través de SQLite por si se cerrara el programa de forma repentina.
+Chatbot de reservas de un restaurante. Las tools consultan y modifican restaurante.db (se crea con crear_bd.py).
+En este caso se usa LangGraph directamente para comparar con el bot equivalente de TaskGraph/examples/chatbot_restaurante.
 """
 
 import sqlite3
@@ -18,11 +16,15 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-load_dotenv() # Lo usamos para cargar la API Key desde el archivo .env
+load_dotenv() # Para leer la API Key del .env
 
-# ------------------------------------------------------
-# DEFINIMOS LAS TOOLS
-# ------------------------------------------------------
+# ESTADO
+
+class State(TypedDict):
+    messages: Annotated[list, add_messages] # add_messages añade los mensajes nuevos al final
+    summary: str # Resumen de los mensajes anteriores
+
+# TOOLS
 
 @tool
 def consultar_disponibilidad(fecha: str, hora: str) -> str:
@@ -124,26 +126,9 @@ def sugerir_proxima_disponibilidad(personas: int) -> str:
 # Lista de herramientas (para el bind_tools)
 tools = [consultar_disponibilidad, realizar_reserva, sugerir_proxima_disponibilidad]
 
-# ------------------------------------------------------
-# Definimos la clase State (memoria entre nodos)
-# ------------------------------------------------------
+# MODELO
 
-class State(TypedDict):
-    """
-    Estructura de datos que sirve de memoria entre nodos (para que se comuniquen entre sí)
-
-    Attributes:
-        messages (list): Historial de mensajes (se usa add_messages para que los nuevos mensajes se añadan al final).
-        summary (str): Resumen de los mensajes (para ahorrar tokens)
-    """
-    messages: Annotated[list, add_messages] # Se usa Annotated para que el nuevo mensaje de un nodo se añada la final de la lista.
-    summary: str
-
-# ------------------------------------------------------
-# Inicializació del modelo basado en LLM
-# ------------------------------------------------------
-
-# Prompt de sistema para definir el comportamiento básico del chatbot
+# Prompt de sistema del chatbot
 SYSTEM_PROMPT = SystemMessage(
     content=(
         "Eres el asistente virtual oficial de reservas del restaurante. Tu objetivo es ayudar "
@@ -171,23 +156,13 @@ SYSTEM_PROMPT = SystemMessage(
     )
 )
 
-llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0) # Definición del modelo y temperatura a usar
-llm_with_tools = llm.bind_tools(tools) # Añadimos herramientas al modelo
+llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
+llm_with_tools = llm.bind_tools(tools)
 
-# ------------------------------------------------------
-# Definimos los nodos
-# ------------------------------------------------------
+# NODOS
 
+# Algunos modelos sólo soportan UTF-8
 def clean_text(text: str) -> str:
-    """
-    Limpia strings para evitar que los modelos fallen por caracteres no reconocidos.
-
-    Args:
-        text (str): string que va a ser limpiado.
-
-    Returns:
-        str: string sin caracteres fuera del UTF-8.
-    """
     if not isinstance(text, str):
         return text
     return text.encode("utf-8", errors="ignore").decode("utf-8")
@@ -197,7 +172,7 @@ def summarize_conversation(state: State):
     Nodo para resumir los mensajes cuando se supera un límite preestablecido,
     dejando sólo unos pocos mensajes en la memoria.
     """
-    summary = state.get("summary", "") # Si summary no existe, devuelve ""
+    summary = state.get("summary", "")
     messages = state["messages"]
     cut_index = len(messages) - 2 # Se dejan 2 mensajes (pueden ser más si el primero que se iba a dejar era un ToolMessage)
     
@@ -209,7 +184,6 @@ def summarize_conversation(state: State):
     if cut_index <= 0:
         return {}
 
-    # Guardamos el contenido de los mensajes en conversation_text
     messages_to_summarize = messages[:cut_index]
     conversation_text = []
     for msg in messages_to_summarize:
@@ -222,14 +196,12 @@ def summarize_conversation(state: State):
     if not conversation_text:
         return {}
 
-    # Creamos el prompt para que el LLM pueda hacer el resumen
     summary_prompt = (
         f"Resumen previo: {summary}\n\nActualiza el resumen incorporando este fragmento:" 
         if summary else "Crea un resumen conciso de la siguiente conversación:"
     )
     full_prompt = f"{summary_prompt}\n\n" + "\n".join(conversation_text)
     
-    # Obtenemos el resumen
     response = llm.invoke([HumanMessage(content=full_prompt)])
     new_summary = clean_text(response.content)
 
@@ -253,7 +225,6 @@ def chatbot_node(state: State):
         first_valid_idx += 1
     valid_messages = state_messages[first_valid_idx:]
 
-    # Limpiamos los mensajes válidos
     cleaned_messages = []
     for msg in valid_messages:
         if hasattr(msg, "content") and isinstance(msg.content, str):
@@ -271,7 +242,6 @@ def chatbot_node(state: State):
     
     bot_prompt.extend(cleaned_messages)
 
-    # Mandamos el prompt al LLM y devolvemos la respuesta para que se añada a State
     response = llm_with_tools.invoke(bot_prompt)
     
     if hasattr(response, "content") and isinstance(response.content, str):
@@ -294,63 +264,53 @@ def should_continue(state: State):
     if len(messages) > 6:
         return "summarize_conversation"
         
-    # No hay llamada a tools ni hay demasiados mensajes en memoria
     return END
 
-tool_node = ToolNode(tools=tools) # Creamos el nodo de las tools
+# Creamos los nodos de las tools
+tool_node = ToolNode(tools=tools)
 
-# ------------------------------------------------------
-# Construimos en grafo del agente
-# ------------------------------------------------------
+# GRAFO
 
-builder = StateGraph(State) # Indicamos que la estructura State es la que usaremos de memoria entre nodos
+builder = StateGraph(State)
 
-# Añadimos los nodos
+# Nodos
 builder.add_node("chatbot", chatbot_node)
 builder.add_node("tools", tool_node)
 builder.add_node("summarize_conversation", summarize_conversation)
 
-# Definimos las aristas
+# Aristas
+# Enrutador inicial
 builder.add_edge(START, "chatbot")
 
-# Arista condicional que sale de chatbot y usa la función should_continue para decidir cómo continuar
 builder.add_conditional_edges(
     "chatbot",
     should_continue,
     {
-        "tools": "tools",                                   # Si devuelve "tools" -> va al nodo 'tools'
-        "summarize_conversation": "summarize_conversation", # Si devuelve "summarize_conversation" -> va a 'summarize_conversation'
-        END: END                                            # Si devuelve END -> termina la ejecución
+        "tools": "tools",
+        "summarize_conversation": "summarize_conversation",
+        END: END
     }
 )
 
-builder.add_edge("tools", "chatbot") # Tras una herramienta siempre se vuelve al chatbot para que analice los resultados
-builder.add_edge("summarize_conversation", END) # Después de resumir se acaba la ejecución
+builder.add_edge("tools", "chatbot") # Después de ejecutar la tool vuelve a chatbot
+builder.add_edge("summarize_conversation", END)
 
-# Guarda la conversación a través de SQLiteSaver por si se cerrara el programa de forma repentina.
+# Se persiste la conversación en SQLite
 conexion_memory = sqlite3.connect("chat_memory.sqlite", check_same_thread=False)
 memory = SqliteSaver(conexion_memory)
 
-# Compilamos el grafo
 graph = builder.compile(checkpointer=memory)
 
-# Hacemos el diagrama de la estructura del sistema
+# Imagen del grafo
 try:
     graph.get_graph().draw_mermaid_png(output_file_path='chatbot_restaurante_graph.png')
 except Exception as e:
     print(f"Error al generar el diagrama de la estructura del sistema: {e}")
-# ------------------------------------------------------
-# Interacción con el agente por terminal
-# ------------------------------------------------------
 
+# CONSOLA
+
+# Para depurar imprime los mensajes guardados en el State
 def print_state(graph, config):
-    """
-    Función para imprimir la memoria de tipo State.
-
-    Args:
-        graph (CompiledStateGraph): Grafo compilado de LangGraph.
-        config (dict): Configuración (contiene el thread_id).
-    """
     state_snapshot = graph.get_state(config)
 
     print("--- ESTADO ACTUAL ---")
@@ -361,25 +321,22 @@ def print_state(graph, config):
 
 
 if __name__ == "__main__":
-    config = {"configurable": {"thread_id": "cliente_sesion_001"}} # config sirve para pasar metadatos (thread_id identifica la sesión de usuario)
+    config = {"configurable": {"thread_id": "cliente_sesion_001"}} # thread_id identifica la conversación
     print("Bievenido al chatbot de reservas. Escribe 'salir' o 'exit' para terminar.\n")
     
     while True:
         user_input = input("Usuario: ")
-        # Acaba la ejecución si el usuario escribe "salir" o "exit"
         if user_input.lower() in ["salir", "exit"]:
             break
             
-        # Transmitimos el mensaje a través del grafo usando el thread_id configurado (state_final es un generador)
         state_final = graph.invoke(
             {"messages": [("user", user_input)]},
             config=config
         )
         last_message = state_final['messages'][-1]
         
-        # Mostramos la respuesta por consola si proviene de la IA y tiene contenido legible
+        # Los ToolMessage y los mensajes vacíos no se imprimen
         if last_message.type == "ai" and last_message.content:
             print(f"Bot: {last_message.content}\n")
 
-        # Imprimimos el State
         # print_state(graph, config)

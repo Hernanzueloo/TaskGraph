@@ -1,8 +1,3 @@
-/*
-En este archivo se definen los estilos de los nodos (Nodes.tsx y LeftPanel.tsx).
-*/
-
-/* Estilo general de los bloques */
 .nodo {
   min-width: 120px;
   padding: 8px 12px;
@@ -10,31 +5,25 @@ En este archivo se definen los estilos de los nodos (Nodes.tsx y LeftPanel.tsx).
   border-left: 5px solid;
   border-radius: 8px;
   background: var(--color-panel);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--sombra);
   text-align: center;
 }
 
-/* Nombre del nodo */
 .nodo-nombre {
   font-size: 14px;
   font-weight: 600;
 }
 
-/* Texto pequeño con el tipo de nodo */
 .nodo-tipo {
   color: var(--color-texto-suave);
   font-size: 10px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 
-/* Color de cada tipo de bloque */
 .nodo-chatbot { border-left-color: #3d3fb1; }
 .nodo-intent  { border-left-color: #dc9212; }
 .nodo-action  { border-left-color: #9c1212; }
 .nodo-bot     { border-left-color: #1d5215; }
 
-/* Nodo de entrada */
 .react-flow__node.nodo-entrada .nodo {
   outline: 2px dashed var(--color-entrada);
   outline-offset: 3px;
@@ -42,5 +31,5 @@ En este archivo se definen los estilos de los nodos (Nodes.tsx y LeftPanel.tsx).
 
 /* Nodo seleccionado (clase "selected" de React Flow) */
 .react-flow__node.selected .nodo {
-  box-shadow: 0 0 0 3px rgba(67, 60, 205, 0.4);
+  box-shadow: 0 0 0 3px rgba(30, 107, 82, 0.4);
 }

@@ -129,7 +129,6 @@ function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Sect
       {bloqueHerramientas}
       {herramientas.length === 0 && <div className="right-panel-empty">No hay herramientas creadas</div>}
 
-      {/* parallel_tool_calls sólo si hay alguna tool */}
       {nodo.data.tools.length > 0 && (
         <label className="right-panel-check">
           <input
@@ -141,7 +140,6 @@ function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Sect
         </label>
       )}
 
-      {/* required_fields */}
       <div className="right-panel-seccion">Campos necesarios para avanzar</div>
 
       <BloqueCamposEstado
@@ -150,7 +148,6 @@ function SectionChatbot({ nodo, nodos, camposEstado, herramientas, bases }: Sect
         guardar={(requiredFields) => updateNodeData(nodo.id, { requiredFields: requiredFields })}
       />
 
-      {/* sets */}
       <div className="right-panel-seccion">Campos que se modifican al pasar</div>
 
       <ListaCampoValor
@@ -264,7 +261,6 @@ function SectionIntents({ nodo, nodos }: SectionIntentsProps) {
           </select>
         </label>
 
-        {/* sticky_intentions */}
         <label className="right-panel-check">
           <input
             type="checkbox"
@@ -329,7 +325,6 @@ function SectionAccion({ nodo, nodos, camposEstado }: SectionAccionProps) {
         />
       </label>
 
-      {/* resets */}
       <div className="right-panel-seccion">Campos que se modifican al salir</div>
 
       <ListaCampoValor

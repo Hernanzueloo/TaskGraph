@@ -1,8 +1,3 @@
-/*
- * Editor: barra lateral (LeftPanel), lienzo de React Flow y panel derecho (RightPanel*).
- * Todo el estado del proyecto se guarda aquí para que no se pierda al cambiar de panel.
- */
-
 import { useState, useCallback } from 'react';
 import type { DragEvent, ReactElement } from 'react';
 import { ReactFlow, ReactFlowProvider, Controls, Background, Panel, MarkerType, applyNodeChanges, applyEdgeChanges, addEdge, useReactFlow } from '@xyflow/react';
@@ -43,7 +38,6 @@ const nodosInic: CustomNode[] = [
 
 const aristasInic: Edge[] = [];
 
-// Opciones del lienzo
 const defaultEdgeOptions: DefaultEdgeOptions = {
   markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20 },
 };
@@ -72,10 +66,6 @@ function idGenerator(tipo: string, elementos: { id: string }[]): string {
   return id;
 }
 
-/**
- * Crea un nodo con los valores por defecto de su tipo.
- * @throws {Error} si el tipo no es chatbot, intent, action o bot.
- */
 function crearNodo(tipo: string, id: string, posicion: XYPosition): CustomNode {
   if (tipo === 'chatbot') {
     return { id: id, type: 'chatbot', position: posicion, data: { name: id, prompt: '', tools: [], parallelToolCalls: true, requiredFields: [], sets: [], knowledge: '', knowledgeTopK: 3, clearIntent: [] } };
@@ -175,10 +165,6 @@ function quitarRefs(nodo: CustomNode, idsBorrados: string[]): CustomNode {
   return { ...nodo, data: { ...nodo.data, intents: intents, default: idDefault } };
 }
 
-// ------------------------------------------------------
-// Editor
-// ------------------------------------------------------
-
 function Editor() {
   const [nodes, setNodes] = useState<CustomNode[]>(nodosInic);
   const [edges, setEdges] = useState<Edge[]>(aristasInic);
@@ -191,8 +177,6 @@ function Editor() {
 
   const reactflow = useReactFlow();
   const screenToFlowPosition = reactflow.screenToFlowPosition;
-
-  // Callbacks de React Flow
 
   const onNodesChange: OnNodesChange<CustomNode> = useCallback((cambios) => {
     setNodes((nodosActuales) => applyNodeChanges(cambios, nodosActuales));
@@ -251,10 +235,6 @@ function Editor() {
       return [...nodosActuales, nodoNew];
     });
   }, [screenToFlowPosition]);
-
-  // ------------------------------------------------------
-  // Herramientas y bases de conocimiento
-  // ------------------------------------------------------
 
   // Se deseleccionan los nodos para que el panel derecho muestre la herramienta
   function seleccionarHerramienta(id: string) {
@@ -332,15 +312,10 @@ function Editor() {
     }));
   }
 
-  // ------------------------------------------------------
-  // Botones de la barra superior
-  // ------------------------------------------------------
-
   function guardarProyecto() {
     const proyecto = { nodes: nodes, edges: edges, config: config, herramientas: herramientas, bases: bases };
     const archivo = new Blob([JSON.stringify(proyecto, null, 2)], { type: 'application/json' });
 
-    // Se crea un enlace y se pulsa
     const enlace = document.createElement('a');
     enlace.href = URL.createObjectURL(archivo);
     enlace.download = `${config.name || 'proyecto'}.json`;
@@ -439,10 +414,6 @@ function Editor() {
       return chatActual;
     });
   }
-
-  // ------------------------------------------------------
-  // Panel de la derecha
-  // ------------------------------------------------------
 
   const nodoSelec = nodes.find((nodo) => nodo.selected);
   const herramientaSelec = herramientas.find((herramienta) => herramienta.id === idHerramientaSelec);

@@ -9,14 +9,9 @@ from langchain_core.vectorstores import InMemoryVectorStore
 
 def get_embeddings_model(provider: str = "openai", model: str = "") -> Any:
     """
-    Devuelve el modelo de embeddings para una KnowledgeBase.
+    Devuelve el modelo de embeddings para una KnowledgeBase, model tiene valor por defecto.
 
-    Args:
-        provider: openai, local o huggingface. Con openai hace falta OPENAI_API_KEY, con huggingface HUGGINGFACEHUB_API_TOKEN, local no necesita API Key.
-        model: si se deja vacío se usa uno por defecto.
-
-    Raises:
-        ValueError: si el proveedor no está soportado.
+    Proveedores: openai con OPENAI_API_KEY, huggingface con HUGGINGFACEHUB_API_TOKEN y local.
     """
     provider = provider.lower()
     if provider == "openai":
@@ -44,14 +39,10 @@ class KnowledgeBase:
 
     def __init__(self, documents: Union[List[str], Path], embeddings: Any):
         """
-        Vectoriza los documentos y los guarda en memoria.
-
-        Args:
-            documents: lista de textos o Path de un archivo de texto. Los documentos van separados por una línea en blanco.
-            embeddings: modelo de get_embeddings_model.
-
-        Raises:
-            ValueError: si el archivo no existe o no hay ningún documento.
+        Vectoriza los documentos y los guarda en memoria con el modelo de get_embeddings_model.
+        documents puede ser una lista de textos o el Path de un archivo de texto.
+        Los documentos separados por una línea en blanco.
+        Da error si el archivo no existe o está vacío.
         """
         leidos = []
 

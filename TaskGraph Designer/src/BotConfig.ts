@@ -1,5 +1,3 @@
-// Configuración general del bot (lo que en la librería se pasa a TaskBotBuilder y a los with_*)
-
 import type { CustomNode } from './Nodes.tsx';
 
 export type BotConfig = {

@@ -1,18 +1,14 @@
-/*
-En este archivo se define el estilo general de la web.
-*/
-
-/* Colores de la web */
 :root {
   --color-fondo: #f4f5f7;
   --color-panel: #ffffff;
   --color-borde: #e2e4e9;
   --color-texto: #1f2328;
-  --color-texto-suave: #6b7280;
-  --color-principal: #4f46e5;
-  --color-warning: #dc2626;
+  --color-texto-suave: #707070;
+  --color-principal: #4a7729;
+  --color-warning: #c0392b;
   --color-entrada: #710d57;
   --color-fondo-gris: #f0f0f0;
+  --sombra: 0 2px 6px rgba(0, 0, 0, 0.1);
 }
 
 body {

@@ -20,34 +20,19 @@ from langgraph.prebuilt import ToolNode
 from langgraph.types import Command
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-load_dotenv() # Lo usamos para cargar la API Key desde el archivo .env
+load_dotenv() # Para leer la API Key del .env
 
-# ------------------------------------------------------
-# Definimos la clase State (memoria entre nodos)
-# ------------------------------------------------------
+# ESTADO
 
 class State(TypedDict):
-    """
-    Estructura de datos que sirve de memoria entre nodos (para que se comuniquen entre sí)
+    messages: Annotated[list, add_messages] # add_messages añade los mensajes nuevos al final
 
-    Attributes:
-        messages (list): Historial de mensajes (se usa add_messages para que los nuevos mensajes se añadan al final).
-
-        pedir_cita (bool): vale True si y sólo si el cliente está en proceso de pedir una cita.
-        fecha (str): fecha de la cita.
-        hora (str): hora de la cita.
-        servicio (str): servicio que quiere el cliente.
-    """
-    messages: Annotated[list, add_messages] # Se usa Annotated para que el nuevo mensaje de un nodo se añada la final de la lista.
-
-    pedir_cita: bool
+    pedir_cita: bool # True mientras el cliente está pidiendo cita
     fecha: str
     hora: str
     servicio: str  # Los únicos valores aceptados son "reparación" y "revisión general".
 
-# ------------------------------------------------------
-# DEFINIMOS LAS TOOLS
-# ------------------------------------------------------
+# TOOLS
 # Para modificar State desde una @tool se usa Command con update.
 
 @tool
@@ -83,24 +68,19 @@ def guardar_servicio(servicio: str, tool_call_id: Annotated[str, InjectedToolCal
         "messages": [ToolMessage(content=f"Se ha guardado que el cliente quiere el servicio {servicio}.", tool_call_id=tool_call_id)]
     })
 
-# ------------------------------------------------------
-# Inicialización del modelo basado en LLM
-# ------------------------------------------------------
+# MODELO
 
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0) # Definición del modelo y temperatura a usar
+llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
-# Añadimos las herramientas a cada modelo.
-# parallel_tool_calls=False sirve para que los modelos no hagan más de una llamada de @tool en un mismo mensaje (si en el mismo paso se trata de modificar la misma variable del State más de una ves, LangGraph lanza InvalidUpdateError).
+# parallel_tool_calls=False para que no llame a más de una tool en el mismo mensaje (si se modifica la misma variable del State más de una ves en el mismo paso LangGraph lanza InvalidUpdateError).
 llm_chatbot = llm
 llm_QandA = llm
 llm_pedir_cita = llm.bind_tools([guardar_fecha, guardar_hora, guardar_servicio], parallel_tool_calls=False)
 
-# ------------------------------------------------------
-# Clasificación de intención (enrutamiento inicial del grafo)
-# ------------------------------------------------------
+# ROUTER DE INTENCIÓN
 
 class tiposIntencion(BaseModel):
-    """Clase para estructurar la salida del router que identifica la intención del último mensaje del cliente (para dirigir el flujo al nodo adecuado)."""
+    """Salida estructurada del router de intención."""
     intent: Literal["QA", "pedir_cita", "unknown"] = Field(
         description=(
             "Categoría de la intención del cliente: "
@@ -112,11 +92,8 @@ class tiposIntencion(BaseModel):
 
 llm_router = llm.with_structured_output(tiposIntencion)
 
-# ------------------------------------------------------
-# Lista de FAQs para el RAG del nodo chatbot_QandA_node
-# ------------------------------------------------------
+# RAG (FAQs de chatbot_QandA_node)
 
-# Almacenamos las FAQs en una lista
 FAQs = [
     "Pregunta: ¿Cuánto cuesta un neumático nuevo?\nRespuesta: 20€.",
     "Pregunta: ¿Cuánto cuesta una revisión general?\nRespuesta: 150€.",
@@ -124,46 +101,24 @@ FAQs = [
     "Pregunta: ¿Qué puedo hacer para cuidar mi bicicleta?\nRespuesta: Deberías limpiarla habitualmente, revisar la presión de los neumáticos y lubricar la cadena.",
 ]
 
-# Almacenamos las FAQS en una estructura de datos vectorial + embedding
+# Embeddings de las FAQs
 embeddings_model = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 vector_store_FAQs = InMemoryVectorStore(embeddings_model)
 vector_store_FAQs.add_texts(FAQs)
 
 def get_FAQs_parecidas(query: str, numero_FAQs: int = 2) -> list[str]:
-    """
-    Devuelve las 'numero_FAQs' FAQs que más se parecen a query.
-
-    Args:
-        query (str): string a comparar con las FAQs.
-        numero_FAQs (int): número de FAQs parecidas que se quieren devolver.
-
-    Returns:
-        list[str]: lista de FAQs más parecidas a query ordenadas de más similitud a menos (están formateadas como "Pregunta: ...\nRespuesta: ...").
-    """
-    # Hace la búsqueda/comparación.
-    FAQs_devueltas = vector_store_FAQs.similarity_search(query, k=numero_FAQs) # Es de tipo list[Document]
-
-    # Guardamos el texto de las FAQs devueltas en una lista
+    """Devuelve el texto de las numero_FAQs FAQs más parecidas a query."""
+    FAQs_devueltas = vector_store_FAQs.similarity_search(query, k=numero_FAQs)
     FAQs_parecidas = []
     for faq in FAQs_devueltas:
         FAQs_parecidas.append(faq.page_content)
 
     return FAQs_parecidas
 
-# ------------------------------------------------------
-# Definimos los nodos
-# ------------------------------------------------------
+# NODOS
 
+# Algunos modelos sólo soportan UTF-8
 def clean_text(text: str) -> str:
-    """
-    Limpia strings para evitar que los modelos fallen por caracteres no reconocidos.
-
-    Args:
-        text (str): string que va a ser limpiado.
-
-    Returns:
-        str: string sin caracteres fuera del UTF-8.
-    """
     if not isinstance(text, str):
         return text
     return text.encode("utf-8", errors="ignore").decode("utf-8")
@@ -204,7 +159,7 @@ def chatbot_QandA_node(state: State):
             msg.content = clean_text(msg.content)
         cleaned_messages.append(msg)
 
-    last_message = state["messages"][-1] # Obtenemos el mensaje con la pregunta
+    last_message = state["messages"][-1]
 
     # Obtenemos las FAQs parecidas a la pregunta del cliente
     FAQs_parecidas = get_FAQs_parecidas(last_message.content)
@@ -270,7 +225,7 @@ def route_entry(state: State):
     Router basado en LLM para identificar la intención del último mensaje del cliente (para dirgir el flujo al nodo adecuado).
     """
 
-    if state.get("pedir_cita", False) == True: # Si pedir_cita en State está marcado, es porque el usuario está en proceso de reservar una cita.
+    if state.get("pedir_cita", False) == True: # Si está pidiendo cita no hace falta clasificar
         return "pedir_cita"
 
     last_message = state["messages"][-1]
@@ -308,13 +263,11 @@ def route_pedir_cita(state: State):
 # Creamos los nodos de las tools
 tools_node_pedir_cita = ToolNode([guardar_fecha, guardar_hora, guardar_servicio])
 
-# ------------------------------------------------------
-# Construimos el grafo del agente
-# ------------------------------------------------------
+# GRAFO
 
-builder = StateGraph(State) # Indicamos que la estructura State es la que usaremos de memoria entre nodos
+builder = StateGraph(State)
 
-# Añadimos los nodos
+# Nodos
 builder.add_node("chatbot_node", chatbot_node)
 
 builder.add_node("chatbot_QandA_node", chatbot_QandA_node)
@@ -325,7 +278,7 @@ builder.add_node("tools_node_pedir_cita", tools_node_pedir_cita)
 builder.add_node("crear_cita_node", crear_cita_node)
 
 
-# DEFINIMOS LAS ARISTAS
+# Aristas
 # Enrutador inicial
 builder.add_conditional_edges(
     START,
@@ -357,31 +310,22 @@ builder.add_edge("tools_node_pedir_cita", "pedir_cita_node") # Después de ejecu
 builder.add_edge("crear_cita_node", END)
 
 
-# Guarda la conversación a través de SQLiteSaver por si se cerrara el programa de forma repentina.
+# Se persiste la conversación en SQLite
 conexion_memory = sqlite3.connect("bike-shop_memory.sqlite", check_same_thread=False)
 memory = SqliteSaver(conexion_memory)
 
-# Compilamos el grafo
 graph = builder.compile(checkpointer=memory)
 
-# Hacemos el diagrama de la estructura del sistema
+# Imagen del grafo
 try:
     graph.get_graph().draw_mermaid_png(output_file_path='bike-shop_graph.png')
 except Exception as e:
     print(f"Error al generar el diagrama de la estructura del sistema: {e}")
 
-# ------------------------------------------------------
-# Interacción con el agente por terminal
-# ------------------------------------------------------
+# CONSOLA
 
+# Para depurar imprime los mensajes guardados en el State
 def print_state(graph, config):
-    """
-    Función para imprimir la memoria de tipo State.
-
-    Args:
-        graph (CompiledStateGraph): Grafo compilado de LangGraph.
-        config (dict): Configuración (contiene el thread_id).
-    """
     state_snapshot = graph.get_state(config)
 
     print("--- ESTADO ACTUAL ---")
@@ -391,23 +335,21 @@ def print_state(graph, config):
 
 
 if __name__ == "__main__":
-    config = {"configurable": {"thread_id": "cliente_sesion_001"}} # config sirve para pasar metadatos (thread_id identifica la sesión de usuario)
+    config = {"configurable": {"thread_id": "cliente_sesion_001"}} # thread_id identifica la conversación
     print("Bienvenido a mi tienda de bicicletas. ¿Qué puedo hacer por ti? Escribe 'salir' o 'exit' para terminar.\n")
 
     while True:
         user_input = input("Usuario: ")
-        # Acaba la ejecución si el usuario escribe "salir" o "exit"
         if user_input.lower() in ["salir", "exit"]:
             break
 
-        # Transmitimos el mensaje a través del grafo usando el thread_id configurado (state_final es un generador)
         state_final = graph.invoke(
             {"messages": [("user", user_input)]},
             config=config
         )
         last_message = state_final['messages'][-1]
 
-        # Mostramos la respuesta por consola si proviene de la IA y tiene contenido legible
+        # Los ToolMessage y los mensajes vacíos no se imprimen
         if last_message.type == "ai" and last_message.content:
             bot_name = last_message.response_metadata.get("bot_name")
             if bot_name:
@@ -415,5 +357,4 @@ if __name__ == "__main__":
             else:
                 print(f"Bot: {last_message.content}\n")
 
-        # Imprimimos el State
         # print_state(graph, config)

@@ -9,43 +9,19 @@ from langgraph.prebuilt import InjectedState
 from .tools import tool
 
 
-# El docstring es la descripción que lee el LLM
 @tool
 def revisar_memoria(state: Annotated[Dict[str, Any], InjectedState]) -> str:
     """
-    Herramienta de depuración. Úsala cuando el usuario pida ver, revisar,
-    inspeccionar o depurar la memoria, el historial o el estado interno
-    del bot: qué mensajes conserva en memoria activa y qué resumen
-    acumulado tiene generado hasta ahora y qué flujo está en proceso.
+    Herramienta de depuración. Úsala cuando el usuario pida ver la memoria del bot (mensajes guardados y resumen).
     """
-    try:
-        summary = state.get("summary", "")
-        messages = state.get("messages", [])
+    mensajes = state.get("messages", [])
 
-        if summary:
-            resumen_texto = f"Resumen acumulado: {summary}"
-        else:
-            resumen_texto = "Resumen acumulado: (vacío, aún no se ha generado ninguno)"
+    texto = [f"Resumen: {state.get('summary', '')}", f"Mensajes ({len(mensajes)}):"]
 
-        lines = [
-            resumen_texto,
-            "",
-            f"Mensajes en memoria activa ({len(messages)}):",
-        ]
+    for i, msg in enumerate(mensajes, start=1):
+        linea = f"{i}. [{msg.type}] {msg.content}"
+        if getattr(msg, "tool_calls", None):
+            linea += f" | tool_calls={msg.tool_calls}"
+        texto.append(linea)
 
-        if not messages:
-            lines.append("(sin mensajes)")
-
-        for i, msg in enumerate(messages, start=1):
-            role = getattr(msg, "type", "?")
-            content = getattr(msg, "content", "")
-            tool_calls = getattr(msg, "tool_calls", None)
-            extra = ""
-            if tool_calls:
-                extra = f" | tool_calls={tool_calls}"
-            lines.append(f"{i}. [{role}] {content}{extra}")
-
-        return "\n".join(lines)
-    except Exception as e:
-        # Se devuelve como texto en lugar de lanzar para que el bot pueda seguir la conversación
-        return f"No se pudo leer la memoria del bot: {e}"
+    return "\n".join(texto)
