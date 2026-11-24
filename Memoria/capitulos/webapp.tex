@@ -1,7 +1,7 @@
 \usetikzlibrary{positioning}
 
 En este capítulo, describimos el diseño y desarrollo de la aplicación web (\textit{WebApp}) de este trabajo, a la que hemos llamado \textit{TaskGraph Designer}.
-Se trata de un editor gráfico que permite diseñar \textit{chatbots} de \textit{TaskGraph} dibujando su grafo y definiendo las propiedades de cada componente, una vez se completa el diseño genera el código \textit{Python} que los construye.
+Se trata de un editor gráfico que permite diseñar \textit{chatbots} de \textit{TaskGraph} dibujando su grafo y definiendo las propiedades de cada componente, una vez se completa el diseño genera el código \textit{Python} que los construye y permite probarlos desde la propia aplicación.
 Mientras que la API de la librería presentada en el Capítulo~\ref{CAP:Libreria} es la forma textual de definir un \textit{chatbot}, el editor gráfico permite hacerlo de forma visual abstrayendo la sintaxis del código.
 Comenzaremos presentando las tecnologías elegidas, la arquitectura de la aplicación y cómo se corresponde cada elemento del editor con la API de la librería.
 Posteriormente, detallaremos las ventajas que tiene frente a escribir el código con la librería.
@@ -11,7 +11,7 @@ Por último, explicaremos su proceso de desarrollo, la implementación de sus co
 
 \textit{TaskGraph Designer} permite construir un \textit{chatbot} colocando nodos en un lienzo, conectándolos mediante aristas y añadiendo sus propiedades a través de formularios, incluyendo las herramientas y las bases de conocimiento.
 A partir de dicho diseño, genera un archivo de \textit{Python} que define el \textit{chatbot} usando la clase \texttt{TaskBotBuilder} y que se puede ejecutar como cualquier otro agente de la librería.
-El editor no ejecuta el \textit{chatbot}, sino que emite el código que el desarrollador puede modificar y ejecutar en su propio equipo.
+Además, también se puede enviar a un servidor local que construye el \textit{chatbot} y permite interactuar con él desde el editor.
 
 \subsection{Tecnologías}\label{SEC:WEBAPP:TECNOLOGIAS}
 
@@ -19,14 +19,16 @@ La aplicación se ha desarrollado con \textit{React} y \textit{TypeScript}.
 Para el lienzo elegimos \textit{React Flow}, una librería de \textit{React} para construir editores de grafos, porque ya incluye las interacciones básicas (mover nodos, crear aristas, manipular elementos y mover la vista) y evita tener que implementarlas desde cero.
 Como herramienta de desarrollo y empaquetado se utiliza \textit{Vite}, que ha sido particularmente útil durante el desarrollo ya que actualiza la \textit{WebApp} en el navegador al guardar cada cambio, y permite ejecutarla localmente sin un servidor externo.
 
-Una decisión importante del diseño es que toda la aplicación se ejecuta en el navegador, sin hacer uso de un servidor ni de una base de datos.
+Una decisión importante del diseño es que tanto el desarrollo del \textit{chatbot}, como la generación de su código se pueden hacer directamente en el navegador.
 La generación del código se hace convirtiendo los datos del proyecto en texto, por lo que no necesita ningún servicio externo.
-Como no se ejecuta el \textit{chatbot}, el editor no necesita un entorno de \textit{Python} con la librería y sus dependencias, ni procesar los documentos de las bases de conocimiento, ni guardar el historial de las conversaciones, ni gestionar las claves API de los proveedores de modelos.
+Únicamente la prueba del \textit{chatbot} requiere un servidor, pues necesita un entorno de \textit{Python} con la librería y sus dependencias.
+Este servidor se ha desarrollado con \textit{FastAPI}, se ejecuta localmente en el equipo del desarrollador y se puede iniciar fácilmente sin necesidad de escribir código.
 
 \subsection{Arquitectura y decisiones de diseño}\label{SEC:WEBAPP:ARQUITECTURA}
 
 La Figura~\ref{FIG:WEBAPP:ARQUITECTURA} muestra la arquitectura de la aplicación.
 El editor cuenta con un único estado que los paneles y el lienzo leen y modifican, a partir de él se genera el código del \textit{chatbot} y también permite guardar el proyecto.
+El código generado se descarga o se envía al servidor, con el que se comunica la ventana de chat para probar el \textit{chatbot}.
 
 \begin{figure}[Arquitectura de \textit{TaskGraph Designer}]{FIG:WEBAPP:ARQUITECTURA}{Arquitectura de \textit{TaskGraph Designer}.}
   \begin{tikzpicture}[node distance=8mm and 10mm, every node/.style={align=center, font=\footnotesize}]
@@ -37,18 +39,22 @@ El editor cuenta con un único estado que los paneles y el lienzo leen y modific
     \node[draw, right=of estado] (gen) {\texttt{CodeGenerator.ts}};
     \node[draw, right=of gen] (py) {Archivo\\\texttt{.py}};
     \node[draw, below=of estado] (json) {Proyecto \texttt{.json}};
+    \node[draw, below=of gen] (srv) {Servidor\\(\texttt{server.py})};
+    \node[draw, below=of py] (chat) {Ventana\\de chat};
     \draw[latex-latex] (izq) -- (estado);
     \draw[latex-latex] (lienzo) -- (estado);
     \draw[latex-latex] (der) -- (estado);
     \draw[-latex] (estado) -- (gen);
     \draw[-latex] (gen) -- node[above] {genera} (py);
+    \draw[-latex] (gen) -- node[right] {prueba} (srv);
+    \draw[latex-latex] (srv) -- (chat);
     \draw[latex-latex] (estado) -- node[right] {guardar y abrir} (json);
   \end{tikzpicture}
 \end{figure}
 
 En la Figura~\ref{FIG:WEBAPP:EDITOR} se puede ver la interfaz, que divide la pantalla en tres zonas.
 El panel izquierdo permite añadir elementos al \textit{chatbot} (nodos, herramientas y bases de conocimiento), además de contener las listas de herramientas y bases de conocimiento creadas.
-El lienzo muestra el grafo del \textit{chatbot} y los botones para guardar el proyecto, abrir el proyecto, revisar si el \textit{chatbot} es válido y generar su código.
+El lienzo muestra el grafo del \textit{chatbot} y los botones para guardar el proyecto, abrir el proyecto, revisar si el \textit{chatbot} es válido, generar su código y probarlo.
 Por último, el panel derecho muestra las propiedades del elemento seleccionado (nodo, herramienta o base de conocimiento) o la configuración general del \textit{chatbot}.
 
 \begin{figure}[Interfaz de \textit{TaskGraph Designer}]{FIG:WEBAPP:EDITOR}{Interfaz de \textit{TaskGraph Designer}.
@@ -114,6 +120,8 @@ Aunque \textit{TaskGraph} reduce mucho el código necesario, para definir un \te
 
   \item \textbf{Validación sin ejecutar código}: el botón <<Revisar bot>> comprueba que la definición sea correcta en el propio navegador, y <<Generar código>> realiza la misma comprobación antes de emitir el código, por lo que solo se genera si no se detecta ningún error.
 
+  \item \textbf{Prueba durante el desarrollo}: el \textit{chatbot} se puede probar desde el propio editor, sin necesidad de descargar el código ni conocimientos de informática.
+
   \item \textbf{Código generado legible}: los valores por defecto del editor coinciden con los de la librería y se omiten la mayoría de parámetros que no se han configurado, por lo que el resultado es similar al que escribiría un desarrollador.
 \end{itemize}
 
@@ -129,7 +137,8 @@ En esta sección describimos cómo se desarrolló el editor y cómo implementamo
 Se empezó el desarrollo del editor una vez la librería ya tenía todas sus funcionalidades, partiendo de una plantilla de \textit{React} con \textit{Vite}.
 Primero se construyó la interfaz: el lienzo, el panel izquierdo con los bloques arrastrables y el panel derecho con la configuración general. Posteriormente, se añadieron las herramientas, las bases de conocimiento y la edición de cada tipo de nodo.
 Sólo cuando la interfaz podía representar todos los elementos de la librería se implementó la generación de código, empezando por la configuración general y continuando con cada tipo de nodo, las herramientas y las bases de conocimiento.
-Por último, se añadió la validación y se mejoró el aspecto visual de la aplicación.
+A continuación, se añadió la validación y se mejoró el aspecto visual de la aplicación.
+Por último, se crearon el servidor y la ventana de chat que permiten probar el \textit{chatbot} desde el editor gráfico.
 Al abrir el editor, el lienzo contiene un \textit{chatbot} sencillo de ejemplo que sirve como punto de partida para el diseño.
 
 \subsection{Tipos de datos y edición del grafo}\label{SEC:WEBAPP:EDICION}
@@ -224,6 +233,21 @@ Además, como todas ellas se convierten en variables del mismo archivo, se compr
 Esto incluye los nombres de las herramientas, bases de conocimiento, funciones auxiliares (validadores, funciones personalizadas y funciones \texttt{\_action}), alias de los subchatbots y nombres que ya usa el propio archivo (como \texttt{bot}, \texttt{TaskBotBuilder} o las funciones de la librería).
 Muchas de estas comprobaciones coinciden con las de la librería, descritas en la Sección~\ref{SEC:LIBRERIA:VALIDACION}, con la diferencia de que el editor las realiza sin necesidad de ejecutar \textit{Python}.
 
+\subsection{Prueba del \textit{chatbot}}\label{SEC:WEBAPP:PRUEBA}
+
+El botón <<Probar chatbot>> permite conversar con el \textit{chatbot} diseñado sin salir de \textit{TaskGraph Designer}.
+Al pulsarlo, el editor lo valida, genera el código (de la misma forma que al descargarlo) y lo envía  a la ruta \texttt{/new\_bot} del servidor.
+El servidor ejecuta el código recibido y guarda el \textit{chatbot} (de tipo \texttt{TaskBot}) generado.
+Si la construcción falla, por ejemplo porque la librería detecta un error de definición o falta la clave API del proveedor, devuelve el error y el editor lo muestra en la ventana de chat.
+
+Una vez construido, la ventana de chat muestra el mensaje inicial del \textit{chatbot}.
+Desde la \textit{WebApp} se envía cada mensaje del usuario a la ruta \texttt{/new\_msg}, que lo procesa con el método \texttt{chat} de \texttt{TaskBot} y devuelve su respuesta.
+El botón <<Nueva conversación>> se encarga de borrar el historial y los campos del estado para empezar una conversación de cero.
+Además, cada vez que se pulsa <<Probar chatbot>> se abre una ventana de chat vacía con la versión actual del \textit{chatbot}, lo que permite modificar el diseño y probar el resultado al momento.
+
+Para que el usuario no tenga que iniciar por separado el editor y el servidor, se ha añadido el archivo \texttt{TaskGraph Designer.bat}.
+Éste crea un entorno de \textit{Python} con las dependencias necesarias, empieza el servidor y abre el editor gráfico en el navegador.
+
 \subsection{Limitaciones}\label{SEC:WEBAPP:LIMITACIONES}
 
 La implementación actual presenta varias limitaciones.
@@ -231,4 +255,5 @@ Por un lado, la validación no cubre todos los errores posibles.
 El editor no revisa los valores escritos en \textit{Python} ni el código de las funciones definidas por el usuario (acciones y herramientas personalizadas).
 Por otro lado, el archivo generado importa la librería desde la carpeta \texttt{src}, por lo que debe colocarse en la carpeta de \textit{TaskGraph} junto con los archivos de los subchatbots que utilice.
 Al abrir un proyecto, únicamente se comprueba que el archivo sea un JSON válido, no que tenga la estructura de un proyecto.
-Por último, la generación de código sólo funciona en un sentido, ya que el editor no puede abrir un archivo escrito con la librería, y el \textit{chatbot} escrito con ella no se puede probar desde la aplicación.
+Al probar un diseño, el servidor sólo guarda el último \textit{chatbot} recibido y no permite probar distintos \textit{chatbots} a la vez desde distintas pestañas de \textit{TaskGraph Designer}.
+Por último, la generación de código sólo funciona en un sentido, ya que el editor no puede abrir un archivo escrito con la librería, por lo que un \textit{chatbot} escrito con ella no se puede probar desde la \textit{WebApp}.
