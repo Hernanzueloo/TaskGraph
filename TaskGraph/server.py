@@ -1,27 +1,12 @@
-"""
-Servidor para probar desde TaskGraph Designer el chatbot editado.
-
-Se arranca desde la carpeta TaskGraph con:
-    uvicorn server:app
-"""
-
+from pathlib import Path
 from typing import Optional
-
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 
 from src import TaskBot
 
 app = FastAPI()
-
-# El editor se sirve desde Vite, hay que evitar CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 bot: Optional[TaskBot] = None # último bot recibido
 
@@ -65,3 +50,7 @@ def new_msg(body: BodyMsg) -> dict:
         raise HTTPException(status_code=500, detail=f"El chatbot ha fallado al responder: {e}")
 
     return {"reply": respuesta}
+
+# El mismo servidor se usa para la WebApp
+dist_folder = Path(__file__).resolve().parent.parent / "TaskGraph Designer" / "dist"
+app.mount("/", StaticFiles(directory=dist_folder, html=True))

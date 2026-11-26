@@ -3,8 +3,6 @@
 import { useState } from 'react';
 import './ChatPanel.css';
 
-export const URL_SERVER = 'http://127.0.0.1:8000';
-
 type MensajeChat = {
   autor: 'user' | 'bot' | 'error';
   texto: string;
@@ -35,7 +33,7 @@ export function ChatPanel({ estado, error, msgInic, cerrar }: ChatPanelProps) {
 
     let respuestaBot: MensajeChat;
     try {
-      const respuesta = await fetch(`${URL_SERVER}/new_msg`, {
+      const respuesta = await fetch('/new_msg', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: mensaje, thread_id: threadId }),

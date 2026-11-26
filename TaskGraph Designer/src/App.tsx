@@ -15,7 +15,7 @@ import { crearHerramienta } from './Tools.ts';
 import type { Tool } from './Tools.ts';
 import type { KnowledgeBase } from './Knowledge.ts';
 import { generarCodigo, validarBot } from './CodeGenerator.ts';
-import { ChatPanel, URL_SERVER } from './ChatPanel.tsx';
+import { ChatPanel } from './ChatPanel.tsx';
 import '@xyflow/react/dist/style.css';
 import './App.css';
 
@@ -391,7 +391,7 @@ function Editor() {
 
     let chatNew: StateChat;
     try {
-      const respuesta = await fetch(`${URL_SERVER}/new_bot`, {
+      const respuesta = await fetch('/new_bot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: codigo }),
