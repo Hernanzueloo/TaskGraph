@@ -17,12 +17,12 @@ Además, también se puede enviar a un servidor local que construye el \textit{c
 
 La aplicación se ha desarrollado con \textit{React} y \textit{TypeScript}.
 Para el lienzo elegimos \textit{React Flow}, una librería de \textit{React} para construir editores de grafos, porque ya incluye las interacciones básicas (mover nodos, crear aristas, manipular elementos y mover la vista) y evita tener que implementarlas desde cero.
-Como herramienta de desarrollo y empaquetado se utiliza \textit{Vite}, que ha sido particularmente útil durante el desarrollo ya que actualiza la \textit{WebApp} en el navegador al guardar cada cambio, y permite ejecutarla localmente sin un servidor externo.
+Como herramienta de desarrollo y empaquetado se utiliza \textit{Vite}, que ha sido particularmente útil durante el desarrollo ya que actualiza la \textit{WebApp} en el navegador al guardar cada cambio, y permite compilarla en archivos estáticos que pueden servirse sin \textit{Vite}.
 
 Una decisión importante del diseño es que tanto el desarrollo del \textit{chatbot}, como la generación de su código se pueden hacer directamente en el navegador.
 La generación del código se hace convirtiendo los datos del proyecto en texto, por lo que no necesita ningún servicio externo.
 Únicamente la prueba del \textit{chatbot} requiere un servidor, pues necesita un entorno de \textit{Python} con la librería y sus dependencias.
-Este servidor se ha desarrollado con \textit{FastAPI}, se ejecuta localmente en el equipo del desarrollador y se puede iniciar fácilmente sin necesidad de escribir código.
+Este servidor se ha desarrollado con \textit{FastAPI}, se ejecuta localmente en el equipo del desarrollador y también proporciona al navegador la versión compilada de la \textit{WebApp}.
 
 \subsection{Arquitectura y decisiones de diseño}\label{SEC:WEBAPP:ARQUITECTURA}
 
@@ -245,8 +245,9 @@ Desde la \textit{WebApp} se envía cada mensaje del usuario a la ruta \texttt{/n
 El botón <<Nueva conversación>> se encarga de borrar el historial y los campos del estado para empezar una conversación de cero.
 Además, cada vez que se pulsa <<Probar chatbot>> se abre una ventana de chat vacía con la versión actual del \textit{chatbot}, lo que permite modificar el diseño y probar el resultado al momento.
 
-Para que el usuario no tenga que iniciar por separado el editor y el servidor, se ha añadido el archivo \texttt{TaskGraph Designer.bat}.
-Éste crea un entorno de \textit{Python} con las dependencias necesarias, empieza el servidor y abre el editor gráfico en el navegador.
+Como el mismo servidor proporciona la \textit{WebApp} y gestiona la prueba de \textit{chatbots}, el editor gráfico y el \textit{chatbot} se comunican sin configuración adicional.
+Se puede iniciar sin usar la terminal haciendo doble \textit{click} en el archivo \texttt{TaskGraph Designer.bat}.
+Al hacerlo, inicia el servidor y abre el editor gráfico en el navegador (la primera vez crea un entorno de \textit{Python} e instala las dependencias necesarias).
 
 \subsection{Limitaciones}\label{SEC:WEBAPP:LIMITACIONES}
 
@@ -256,4 +257,5 @@ El editor no revisa los valores escritos en \textit{Python} ni el código de las
 Por otro lado, el archivo generado importa la librería desde la carpeta \texttt{src}, por lo que debe colocarse en la carpeta de \textit{TaskGraph} junto con los archivos de los subchatbots que utilice.
 Al abrir un proyecto, únicamente se comprueba que el archivo sea un JSON válido, no que tenga la estructura de un proyecto.
 Al probar un diseño, el servidor sólo guarda el último \textit{chatbot} recibido y no permite probar distintos \textit{chatbots} a la vez desde distintas pestañas de \textit{TaskGraph Designer}.
+Además, el archivo \texttt{TaskGraph Designer.bat} sólo funciona en \textit{Windows} y necesita que el equipo tenga \textit{Python} instalado.
 Por último, la generación de código sólo funciona en un sentido, ya que el editor no puede abrir un archivo escrito con la librería, por lo que un \textit{chatbot} escrito con ella no se puede probar desde la \textit{WebApp}.
