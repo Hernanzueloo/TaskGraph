@@ -234,10 +234,14 @@ Al pulsarlo, el editor lo valida, genera el código (de la misma forma que al de
 El servidor ejecuta el código recibido y guarda el \textit{chatbot} (de tipo \texttt{TaskBot}) generado.
 Si la construcción falla, por ejemplo porque la librería detecta un error de definición o falta la clave API del proveedor, devuelve el error y el editor lo muestra en la ventana de chat.
 
-Una vez construido, la ventana de chat muestra el mensaje inicial del \textit{chatbot}.
+Una vez construido, la ventana de chat muestra el mensaje inicial del \textit{chatbot}, como se puede ver en la Figura~\ref{FIG:WEBAPP:CHAT}.
 Desde la \textit{WebApp} se envía cada mensaje del usuario a la ruta \texttt{/new\_msg}, que lo procesa con el método \texttt{chat} de \texttt{TaskBot} y devuelve su respuesta.
 El botón <<Nueva conversación>> se encarga de borrar el historial y los campos del estado para empezar una conversación de cero.
 Además, cada vez que se pulsa <<Probar chatbot>> se abre una ventana de chat vacía con la versión actual del \textit{chatbot}, lo que permite modificar el diseño y probar el resultado al momento.
+
+\begin{figure}[Ventana de chat de \textit{TaskGraph Designer}]{FIG:WEBAPP:CHAT}{Ventana de chat de \textit{TaskGraph Designer} durante la prueba de un \textit{chatbot}.}
+  \includegraphics[width=\textwidth]{img/ventana_chat.png}
+\end{figure}
 
 Como el mismo servidor proporciona la \textit{WebApp} y gestiona la prueba de \textit{chatbots}, el editor gráfico y el \textit{chatbot} se comunican sin configuración adicional.
 Se puede iniciar sin usar la terminal haciendo doble \textit{click} en el archivo \texttt{TaskGraph Designer.bat}.
