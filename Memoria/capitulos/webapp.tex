@@ -15,14 +15,14 @@ Además, también se puede enviar a un servidor local que construye el \textit{c
 
 \subsection{Tecnologías}\label{SEC:WEBAPP:TECNOLOGIAS}
 
-La aplicación se ha desarrollado con \textit{React} y \textit{TypeScript}.
-Para el lienzo elegimos \textit{React Flow}, una librería de \textit{React} para construir editores de grafos, porque ya incluye las interacciones básicas (mover nodos, crear aristas, manipular elementos y mover la vista) y evita tener que implementarlas desde cero.
-Como herramienta de desarrollo y empaquetado se utiliza \textit{Vite}, que ha sido particularmente útil durante el desarrollo ya que actualiza la \textit{WebApp} en el navegador al guardar cada cambio, y permite compilarla en archivos estáticos que pueden servirse sin \textit{Vite}.
+La aplicación se ha desarrollado con \textit{React}~\cite{react} y \textit{TypeScript}.
+Para el lienzo elegimos \textit{React Flow}~\cite{reactflow}, una librería de \textit{React} para construir editores de grafos, porque ya incluye las interacciones básicas (mover nodos, crear aristas, manipular elementos y mover la vista) y evita tener que implementarlas desde cero.
+Como herramienta de desarrollo y empaquetado se utiliza \textit{Vite}~\cite{vite}, que ha sido particularmente útil durante el desarrollo ya que actualiza la \textit{WebApp} en el navegador al guardar cada cambio, y permite compilarla en archivos estáticos que pueden servirse sin \textit{Vite}.
 
 Una decisión importante del diseño es que tanto el desarrollo del \textit{chatbot}, como la generación de su código se pueden hacer directamente en el navegador.
 La generación del código se hace convirtiendo los datos del proyecto en texto, por lo que no necesita ningún servicio externo.
 Únicamente la prueba del \textit{chatbot} requiere un servidor, pues necesita un entorno de \textit{Python} con la librería y sus dependencias.
-Este servidor se ha desarrollado con \textit{FastAPI}, se ejecuta localmente en el equipo del desarrollador y también proporciona al navegador la versión compilada de la \textit{WebApp}.
+Este servidor se ha desarrollado con \textit{FastAPI}~\cite{fastapi}, se ejecuta localmente en el equipo del desarrollador y también proporciona al navegador la versión compilada de la \textit{WebApp}.
 
 \subsection{Arquitectura y decisiones de diseño}\label{SEC:WEBAPP:ARQUITECTURA}
 
@@ -65,17 +65,16 @@ De izquierda a derecha, el panel izquierdo, el lienzo con el grafo y el panel de
 El diseño se basa en las siguientes decisiones, buscando estructurar la lógica de la \textit{WebApp} y hacerla intuitiva:
 
 \begin{itemize}
-  \item \textbf{Estado centralizado}: el componente principal, \texttt{App.tsx}, guarda todos los datos del proyecto. Los paneles y el lienzo los reciben junto con las funciones que los modifican.
+  \item El estado está centralizado en el componente principal, \texttt{App.tsx}, que guarda todos los datos del proyecto. Los paneles y el lienzo los reciben junto con las funciones que los modifican.
   De este modo, se consigue que la información sea coherente en toda la interfaz y los cambios no se pierdan aunque se cierre el panel en el que se hicieron.
 
-  \item \textbf{Separación entre interfaz y generación}: el módulo de generación de código, \texttt{CodeGenerator.ts}, no depende de ningún componente de la interfaz.
+  \item El módulo de generación de código, \texttt{CodeGenerator.ts}, está separado de la interfaz y no depende de ninguno de sus componentes.
   Recibe los datos del proyecto y devuelve el código, por lo que puede modificarse la interfaz sin afectar a la generación.
 
-
-  \item \textbf{Identificador para referenciar}: cada elemento del editor gráfico tiene un identificador interno (por ejemplo, \texttt{action\_node\_1}) distinto de su nombre editable.
+  \item Cada elemento del editor gráfico tiene un identificador interno (por ejemplo, \texttt{action\_node\_1}) distinto de su nombre editable.
   Los nombres sólo se utilizan al generar el código y las referencias entre elementos usan este identificador, por lo que renombrar un elemento no las rompe.
 
-  \item \textbf{Aristas derivadas}: las aristas que salen de los nodos de intención no se guardan en el estado, sino que se obtienen a partir de sus intenciones cada vez que se dibuja el lienzo.
+  \item Las aristas que salen de los nodos de intención se derivan de su configuración. Éstas no se guardan en el estado, sino que se obtienen a partir de sus intenciones cada vez que se dibuja el lienzo.
   Esto permite que el grafo dibujado siempre coincida con la configuración.
 \end{itemize}
 
@@ -107,23 +106,18 @@ Por otro lado, cada tipo de nodo se distingue por un color y el nodo de entrada 
 
 \section{Ventajas sobre la librería}\label{SEC:WEBAPP:VENTAJA}
 
-Aunque \textit{TaskGraph} reduce mucho el código necesario, para definir un \textit{chatbot} con ella se necesita conocer su API y mantener la coherencia entre los nombres de campos, nodos y herramientas repartidos por el código. A continuación se recogen algunas de las ventajas que aporta \textit{TaskGraph Designer}:
+Aunque \textit{TaskGraph} reduce mucho el código necesario, para definir un \textit{chatbot} con ella se necesita conocer su API y mantener la coherencia entre los nombres de campos, nodos y herramientas repartidos por el código.
+\textit{TaskGraph Designer} facilita las dos cosas.
 
-\begin{itemize}
-  \item \textbf{Visualización del flujo de ejecución}: el grafo se ve mientras se diseña, lo que facilita entender el recorrido de los mensajes y detectar errores.
+En el editor, el grafo se ve mientras se diseña, lo que facilita entender el recorrido de los mensajes y detectar errores.
+Las listas desplegables y las casillas sólo ofrecen los campos del estado declarados, los nodos del lienzo, las herramientas definidas y las bases de conocimiento creadas, evitando así referenciar componentes inexistentes que con la librería no se detectan hasta construir el \textit{chatbot}.
+El editor también mantiene la coherencia al modificar el diseño, pues al borrar un elemento se eliminan las referencias a él, y al renombrarlo se actualizan solas porque usan su identificador interno.
+Por ejemplo, al borrar un nodo se quita de las intenciones y de los \texttt{clear\_intent} que lo contenían, y al borrar una herramienta se quita de los nodos que la usaban.
 
-  \item \textbf{Opciones limitadas a elementos existentes}: las listas desplegables y las casillas sólo ofrecen los campos del estado declarados, los nodos del lienzo, las herramientas definidas y bases de conocimiento creadas.
-  Esto evita referenciar componentes inexistentes que con la librería no se detectan hasta construir el \textit{chatbot}.
-
-  \item \textbf{Mantiene la coherencia al modificar}: al borrar un elemento se eliminan las referencias a él, y al renombrarlo se actualizan solas porque usan su identificador interno.
-  Por ejemplo, al borrar un nodo se quita de las intenciones y de los \texttt{clear\_intent} que lo contenían, y al borrar una herramienta se quita de los nodos que la usaban.
-
-  \item \textbf{Validación sin ejecutar código}: el botón <<Revisar bot>> comprueba que la definición sea correcta en el propio navegador, y <<Generar código>> realiza la misma comprobación antes de emitir el código, por lo que solo se genera si no se detecta ningún error.
-
-  \item \textbf{Prueba durante el desarrollo}: el \textit{chatbot} se puede probar desde el propio editor, sin necesidad de descargar el código ni conocimientos de informática.
-
-  \item \textbf{Código generado legible}: los valores por defecto del editor coinciden con los de la librería y se omiten la mayoría de parámetros que no se han configurado, por lo que el resultado es similar al que escribiría un desarrollador.
-\end{itemize}
+La definición se puede validar sin ejecutar código.
+El botón <<Revisar bot>> comprueba que sea correcta en el propio navegador, y <<Generar código>> realiza la misma comprobación antes de emitir el código, por lo que sólo se genera si no se detecta ningún error.
+El \textit{chatbot} se puede probar desde el propio editor, sin necesidad de descargar el código ni de ejecutarlo desde la terminal.
+El código generado es legible, ya que los valores por defecto del editor coinciden con los de la librería y se omiten la mayoría de parámetros que no se han configurado, por lo que el resultado es similar al que escribiría un desarrollador.
 
 Esta abstracción no elimina por completo la necesidad de escribir código, ya que los nodos de acción, los validadores de \texttt{tool\_save} y las herramientas personalizadas siguen requiriendo hacerlo con \textit{Python}.
 Como el resultado es código de la librería y no un formato propio, permite que el desarrollador pueda seguir trabajando sobre él sin depender del editor.

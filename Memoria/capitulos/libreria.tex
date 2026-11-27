@@ -21,9 +21,7 @@ Por último, debía conservar este estado entre los distintos mensajes de la con
 Un agente es un grafo de nodos y aristas, los nodos comparten un estado definido por el desarrollador y las aristas pueden ser condicionales.
 Además, no impone ningún patrón concreto de agente y se integra con los componentes de \textit{LangChain}, que la librería utiliza para los modelos, los mensajes y las herramientas, con la ventaja de que permite bucles en el grafo.
 
-Cabe mencionar que existen alternativas a \textit{LangGraph} con enfoques distintos para coordinar agentes.
-Por ejemplo, \textit{LlamaIndex} se enfoca en conectar agentes con documentos y bases de datos propias para responder preguntas sobre ellos, \textit{CrewAI} organiza los agentes en equipos de trabajo con roles asignados e información compartida, y \textit{AutoGen} se basa en debate entre los agentes.
-
+Como vimos en la Sección~\ref{SEC:ESTADO:FRAMEWORKS}, existen alternativas como \textit{LlamaIndex}, \textit{CrewAI} o \textit{AutoGen}.
 La elección de \textit{LangGraph} no se debe a que las alternativas no permitan construir agentes similares, sino a que su modelo general coincide con lo que queremos que genere la librería.
 Como veremos en la Sección~\ref{SEC:LIBRERIA:CORRESPONDENCIA}, cada elemento declarado se corresponde directamente con nodos y aristas de un grafo.
 En cambio, en \textit{LlamaIndex} y \textit{CrewAI} el camino de ejecución se deriva de los eventos que suceden, impidiendo definir un flujo explícito y estricto.
@@ -36,8 +34,7 @@ La Figura~\ref{FIG:LIBRERIA:ARQUITECTURA} muestra la arquitectura de la librerí
 En la primera fase se declaran las características del \textit{chatbot}, esto se hace encadenando llamadas sobre un objeto \texttt{TaskBotBuilder}.
 En la segunda fase se construye el agente llamando al método \texttt{build} que valida la definición, genera el \texttt{StateGraph} de \textit{LangGraph}, lo compila y lo devuelve encapsulado en un objeto \texttt{TaskBot}.
 
-\begin{figure}[Arquitectura de \textit{TaskGraph}]{FIG:LIBRERIA:ARQUITECTURA}{Arquitectura de
-\textit{TaskGraph}.}
+\begin{figure}[Arquitectura de \textit{TaskGraph}]{FIG:LIBRERIA:ARQUITECTURA}{Arquitectura de \textit{TaskGraph}.}
   \begin{tikzpicture}[node distance=20mm]
     \node[draw, align=center] (def) {Definición\\del \textit{chatbot}};
     \node[draw, align=center, right=of def] (builder) {\texttt{TaskBotBuilder}};
@@ -49,21 +46,21 @@ En la segunda fase se construye el agente llamando al método \texttt{build} que
   \end{tikzpicture}
 \end{figure}
 
-El diseño se apoya en los siguientes patrones y decisiones:
+El diseño se apoya en los siguientes patrones~\cite{designPat} y decisiones:
 
 \begin{itemize}
-  \item \textbf{Patrón \textit{Builder}}: \texttt{TaskBotBuilder} permite la construcción de un objeto complejo en distintos pasos.
+  \item \texttt{TaskBotBuilder} sigue el patrón \textit{Builder}, que permite construir un objeto complejo en distintos pasos.
   Cada método registra una parte de la definición y devuelve el propio constructor, lo que permite encadenar las llamadas.
   El método \texttt{build} es el único que produce el objeto final.
   
-  \item \textbf{Patrón \textit{Factory}}: las funciones para la creación de herramientas reciben una configuración y devuelven un objeto \texttt{BaseTool} listo para asignarse a un nodo.
+  \item Las funciones para la creación de herramientas siguen el patrón \textit{Factory}: reciben una configuración y devuelven un objeto \texttt{BaseTool} listo para asignarse a un nodo.
   Del mismo modo, las funciones \texttt{make\_*} generan la función que ejecuta cada nodo y los enrutadores del grafo.
   
-  \item \textbf{Patrón \textit{Facade}}: \texttt{TaskBot} oculta el grafo compilado y expone una interfaz reducida, compuesta por los métodos \texttt{chat}, \texttt{history}, \texttt{summary}, \texttt{state} y \texttt{draw}.
+  \item \texttt{TaskBot} aplica el patrón \textit{Facade} al ocultar el grafo compilado y exponer una interfaz reducida, compuesta por los métodos \texttt{chat}, \texttt{history}, \texttt{summary}, \texttt{state} y \texttt{draw}.
   
-  \item \textbf{Separación entre descripción y ejecución}: las clases de cada tipo de nodo (\texttt{ChatbotNode}, \texttt{ActionNode}, \texttt{IntentNode} y \texttt{BotNode}) sólo almacenan su configuración, lo que permite validarla antes de generar el grafo.
+  \item La descripción de cada nodo está separada de su ejecución, ya que las clases de cada tipo de nodo (\texttt{ChatbotNode}, \texttt{ActionNode}, \texttt{IntentNode} y \texttt{BotNode}) sólo almacenan su configuración, lo que permite validarla antes de generar el grafo.
   
-  \item \textbf{Importación bajo demanda}: los paquetes de cada proveedor de modelos (admite \textit{Groq}, \textit{OpenAI} y \textit{Anthropic}) se importan sólo cuando se solicitan, de forma que únicamente es necesario instalar los que se vayan a utilizar.
+  \item Los paquetes de cada proveedor de modelos (admite \textit{Groq}, \textit{OpenAI} y \textit{Anthropic}) se importan bajo demanda, sólo cuando se solicitan, de forma que únicamente es necesario instalar los que se vayan a utilizar.
 \end{itemize}
 
 \subsection{Correspondencia con \textit{LangGraph}}\label{SEC:LIBRERIA:CORRESPONDENCIA}
@@ -71,28 +68,19 @@ El diseño se apoya en los siguientes patrones y decisiones:
 La Tabla~\ref{TB:LIBRERIA:MAPA} resume cómo se traduce cada elemento de la API de \textit{TaskGraph} a los elementos de \textit{LangGraph}.
 Los nodos internos utilizan un nombre que comienza por un guion bajo, un prefijo que la librería comprueba que los nombres de los nodos del desarrollador no tengan.
 
-\begin{table}[Correspondencia entre \textit{TaskGraph} y
-\textit{LangGraph}]{TB:LIBRERIA:MAPA}{Elementos de \textit{LangGraph} generados a partir de
-cada elemento de la API de \textit{TaskGraph}.}
+\begin{table}[Correspondencia entre \textit{TaskGraph} y \textit{LangGraph}]{TB:LIBRERIA:MAPA}{Elementos de \textit{LangGraph} generados a partir de cada elemento de la API de \textit{TaskGraph}.}
   \small
   \begin{tabular}{|p{0.3\linewidth}|p{0.6\linewidth}|}
     \hline
     \textbf{\textit{TaskGraph}} & \textbf{\textit{LangGraph}} \\ \hline
     \texttt{with\_state} & Campos adicionales del estado aparte de los mensajes. \\ \hline
-    \texttt{add\_chatbot\_node} & Nodo y aristas condicionales de salida. Si tiene
-    herramientas, un único \texttt{ToolNode} llamado \texttt{\_tools\_\textless{}nodo\textgreater{}}
-    y una arista incondicional de retorno. \\ \hline
-    \texttt{add\_action\_node}, \texttt{add\_bot\_node} & Nodo y aristas de salida, que
-    son condicionales sólo si los resúmenes están activados. \\ \hline
-    \texttt{add\_intent\_node} & Nodo, campos privados en el estado y aristas
-    condicionales hacia los nodos de cada intención. \\ \hline
+    \texttt{add\_chatbot\_node} & Nodo y aristas condicionales de salida. Si tiene herramientas, un único \texttt{ToolNode} llamado \texttt{\_tools\_\textless{}nodo\textgreater{}} y una arista incondicional de retorno. \\ \hline
+    \texttt{add\_action\_node}, \texttt{add\_bot\_node} & Nodo y aristas de salida, que son condicionales sólo si los resúmenes están activados. \\ \hline
+    \texttt{add\_intent\_node} & Nodo, campos privados en el estado y aristas condicionales hacia los nodos de cada intención. \\ \hline
     \texttt{with\_summarization} & Nodo \texttt{\_summarize} y arista hacia \texttt{END}. \\ \hline
-    \texttt{with\_sqlite\_memory} & \textit{Checkpointer} \texttt{SqliteSaver} en lugar de
-    \texttt{MemorySaver}. \\ \hline
-    \texttt{entry=True} & Punto de partida del enrutador de entrada, una arista
-    condicional desde \texttt{START}. \\ \hline
-    \texttt{build} & Creación del \texttt{StateGraph} y compilación con el
-    \textit{checkpointer}. \\ \hline
+    \texttt{with\_sqlite\_memory} & \textit{Checkpointer} \texttt{SqliteSaver} en lugar de \texttt{MemorySaver}. \\ \hline
+    \texttt{entry=True} & Punto de partida del enrutador de entrada, una arista condicional desde \texttt{START}. \\ \hline
+    \texttt{build} & Creación del \texttt{StateGraph} y compilación con el \textit{checkpointer}. \\ \hline
   \end{tabular}
 \end{table}
 
@@ -102,24 +90,23 @@ La ejecución se organiza en \textbf{turnos}, que son llamadas del grafo que com
 Durante un turno pueden recorrerse varios nodos encadenados, como muestra la Figura~\ref{FIG:LIBRERIA:EJECUCION}, y la memoria compartida entre ellos es el \textbf{estado}.
 El flujo se decide mediante tres tipos de enrutadores que la librería genera automáticamente, y se añaden al grafo como una arista condicional (son funciones que reciben el estado y devuelven el nombre del siguiente nodo):
 
-\begin{itemize}
-  \item \textbf{Enrutador de entrada}: decide en qué nodo entra el mensaje.
+\begin{description}
+  \item[Enrutador de entrada] decide en qué nodo entra el mensaje.
   Empieza en el nodo de entrada, que es el que se ha marcado con \texttt{entry=True} (si no hay ninguno, el primero declarado).
   Si el nodo actual es un nodo \textit{chatbot} con \texttt{required\_fields} definidos y rellenos (valor distinto de \texttt{None}) y un \texttt{goto} declarado, avanza al siguiente nodo.
   Esto permite reanudar una tarea en el primer paso pendiente.
   Para no entrar en un bucle infinito, el algoritmo mantiene un registro de los nodos visitados.
   
-  \item \textbf{Enrutador de salida}: decide cómo continuar tras terminar la ejecución de un nodo \textit{chatbot}, de acción o subchatbot.
+  \item[Enrutador de salida] decide cómo continuar tras terminar la ejecución de un nodo \textit{chatbot}, de acción o subchatbot.
   Comprueba en este orden si el LLM ha solicitado una herramienta, si hay un \texttt{goto} definido y si todos los \texttt{required\_fields} están rellenos, y si hay más mensajes que el umbral de resumen.
   Si no se cumple ninguna condición, el turno termina.
   Los nodos sin LLM ignoran la primera comprobación, y un nodo \textit{chatbot} con \texttt{goto} pero sin \texttt{required\_fields} salta directamente al responder.
   
-  \item \textbf{Enrutador de intención}: se ejecuta tras un nodo de intención y dirige el flujo al nodo asociado a la intención guardada en el estado o, si no corresponde a ninguno, al nodo \texttt{default}.
+  \item[Enrutador de intención] se ejecuta tras un nodo de intención y dirige el flujo al nodo asociado a la intención guardada en el estado o, si no corresponde a ninguno, al nodo \texttt{default}.
   Por tanto, un nodo de intención nunca termina el turno.
-\end{itemize}
+\end{description}
 
-\begin{figure}[Flujo de ejecución de un turno]{FIG:LIBRERIA:EJECUCION}{Flujo de ejecución de un
-turno. Al llegar al siguiente nodo, se vuelve a decidir de la misma forma cómo continuar.}
+\begin{figure}[Flujo de ejecución de un turno]{FIG:LIBRERIA:EJECUCION}{Flujo de ejecución de un turno. Al llegar al siguiente nodo, se vuelve a decidir de la misma forma cómo continuar.}
   \begin{tikzpicture}[every node/.style={align=center, font=\footnotesize}]
     \node[draw] (msg) at (0,0) {Mensaje del usuario};
     \node[draw] (entrada) at (0,-1.6) {Enrutador\\de entrada};
@@ -165,23 +152,14 @@ En el ejemplo anterior, recibiría sólo la pregunta sobre el ingrediente genera
 \section{Ventajas sobre \textit{LangGraph}}\label{SEC:LIBRERIA:VENTAJA}
 
 Aunque \textit{LangGraph} ofrece un control total y una gran flexibilidad, desarrollar con él \textit{chatbots} orientados a tareas suele requerir una gran cantidad de código repetitivo, la definición manual de las aristas entre nodos, una gestión compleja del estado y conocimientos avanzados para el desarrollo de herramientas.
-\textit{TaskGraph} abstrae gran parte de esta complejidad y aporta las siguientes ventajas:
+\textit{TaskGraph} abstrae gran parte de esta complejidad.
+El agente se define de forma declarativa encadenando llamadas al objeto constructor, como muestra el Código~\ref{COD:LIBRERIA:PIZZA}, sin escribir manualmente la lógica de los nodos, las aristas condicionales ni los enrutadores.
+En particular, la librería automatiza los flujos de recogida de datos, pues un nodo puede declarar los campos que necesita y el flujo no avanza hasta que estén rellenos, mientras que el enrutador de entrada puede reanudar la conversación en el primer nodo de la cadena con campos pendientes.
 
-\begin{itemize}
-  \item \textbf{Definición declarativa y compacta}: el agente se define encadenando llamadas al objeto constructor, como muestra el Código~\ref{COD:LIBRERIA:PIZZA}.
-  De este modo, no es necesario escribir manualmente la lógica de los nodos, las aristas condicionales y los enrutadores.
-  
-  \item \textbf{Automatización de flujos de recogida de datos}: un nodo puede declarar los campos que necesita, y el flujo no avanza hasta que estén rellenos.
-  Además, el enrutador de entrada puede reanudar la conversación en el primer nodo de la cadena con campos pendientes.
-  
-  \item \textbf{Herramientas predefinidas}: la librería incluye funciones que crean herramientas comunes y encapsulan la lógica interna de \textit{LangGraph}, además de permitir la creación de herramientas personalizadas.
-  
-  \item \textbf{Gestión sencilla del estado}: tanto los campos del estado como la persistencia de las conversaciones en \textit{SQLite} se configuran con una sola llamada.
-  Esto se hace mediante \texttt{with\_state} o \texttt{with\_sqlite\_memory} respectivamente.
-  
-  \item \textbf{Funcionalidades avanzadas y de depuración}: incluye resúmenes automáticos cuando el historial supera un umbral, nodos que identifican la intención del usuario para redirigir los mensajes, y RAG con modelos de \textit{embeddings} de \textit{OpenAI}, locales o de \textit{Hugging Face}.
-  También ofrece un modo de consola, métodos para analizar el estado del \textit{chatbot} y la visualización de su grafo.
-\end{itemize}
+Para las herramientas, la librería incluye funciones que crean las más comunes y encapsulan la lógica interna de \textit{LangGraph}, y también permite crear herramientas personalizadas.
+Los campos del estado y la persistencia de las conversaciones en \textit{SQLite}~\cite{sqlite} se configuran con una sola llamada, mediante \texttt{with\_state} y \texttt{with\_sqlite\_memory} respectivamente.
+Por otra parte, ofrece resúmenes automáticos cuando el historial supera un umbral, nodos que identifican la intención del usuario para redirigir los mensajes, y RAG con modelos de \textit{embeddings} de \textit{OpenAI}, locales o de \textit{Hugging Face}.
+Para la depuración ofrece un modo de consola, métodos para analizar el estado del \textit{chatbot} y la visualización de su grafo.
 
 \begin{codefloat}[tb]
 \begin{lstlisting}[style=numbered,language=Python,showstringspaces=false,label=COD:LIBRERIA:PIZZA,caption={[Definición de un \textit{chatbot} con \textit{TaskGraph}]Extracto de la definición de un \textit{chatbot} de pedidos de pizza con \textit{TaskGraph}. Se han abreviado los \textit{prompts} y omitido las herramientas. Tampoco se han añadido las definiciones de los nodos \texttt{chatbot\_topping} y \texttt{chatbot\_drink}.}]
@@ -290,8 +268,7 @@ Si la llamada al LLM falla, el mensaje se trata como \texttt{\_default}.
 
 \textbf{Nodo subchatbot:} utiliza un \texttt{TaskBot} ya construido como un nodo de otro \textit{chatbot}.
 Se ha implementado mediante la invocación del \textit{chatbot} interno con el último mensaje del usuario y el mismo \texttt{thread\_id}, y se añade su respuesta a la conversación del principal.
-De este modo, cada \textit{chatbot} mantiene su estado aislado y el flujo interno puede reutilizarse, e incluso utilizar otro modelo de lenguaje.
-Esto mantiene ambos \textit{chatbots} aislados, impidiendo que puedan acceder a los campos del otro.
+De este modo, cada \textit{chatbot} mantiene su estado aislado, sin poder acceder a los campos del otro, y el flujo interno puede reutilizarse e incluso utilizar otro modelo de lenguaje.
 Al compartir el identificador de conversación, es importante que usen archivos de persistencia distintos.
 
 El Código~\ref{COD:LIBRERIA:INTENT} muestra cómo se pueden usar estos dos últimos tipos de nodo en el asistente de la Universidad Autónoma de Madrid.
@@ -304,10 +281,7 @@ Como ambos comparten el \texttt{thread\_id}, el subchatbot guarda su estado en u
 \begin{lstlisting}[style=numbered,language=Python,showstringspaces=false,label=COD:LIBRERIA:INTENT,caption={[Nodos de intención y subchatbot en el asistente de la UAM]Extracto del asistente de la Universidad Autónoma de Madrid. Se han omitido los nodos \textit{chatbot} y se ha abreviado el \textit{prompt} del nodo de intención.}]
 bot = (
     TaskBotBuilder(model="gpt-4o-mini", provider="openai")
-    .add_bot_node(
-        name="reserva_sala_estudio",
-        bot=bot_reservas,
-    )
+    .add_bot_node(name="reserva_sala_estudio", bot=bot_reservas)
     .add_intent_node(
         name="intent_node",
         intents={
@@ -337,18 +311,16 @@ La descripción de cada herramienta es la información que utiliza el LLM para d
   \begin{tabular}{|p{0.2\linewidth}|p{0.72\linewidth}|}
     \hline
     \textbf{Función} & \textbf{Herramienta creada} \\ \hline
-    \texttt{tool\_save} & Guarda en un campo el valor que proporciona el LLM. Se puede definir un tipo,
-    una lista de valores admitidos y un validador opcionales. \\ \hline
+    \texttt{tool\_save} & Guarda en un campo el valor que proporciona el LLM. Se puede definir un tipo, una lista de valores admitidos y un validador opcionales. \\ \hline
     \texttt{tool\_set} &  Guarda un valor fijo en un campo, no tiene argumentos. \\ \hline
     \texttt{tool\_sql} & Ejecuta un único comando SQL sobre una base de datos \textit{SQLite}. \\ \hline
-    \texttt{tool\_search} & Busca información en internet mediante \textit{Tavily}, se pueden definir dominios concretos. \\ \hline
-    \texttt{tool\_custom} & Convierte una función definida por el desarrollador en una
-    herramienta. Puede leer el estado, guardar su resultado en un campo y devolver un mensaje al LLM. \\ \hline
+    \texttt{tool\_search} & Busca información en internet mediante \textit{Tavily}~\cite{tavily}, se pueden definir dominios concretos. \\ \hline
+    \texttt{tool\_custom} & Convierte una función definida por el desarrollador en una herramienta. Puede leer el estado, guardar su resultado en un campo y devolver un mensaje al LLM. \\ \hline
   \end{tabular}
 \end{table}
 
 El Código~\ref{COD:LIBRERIA:SAVE} muestra la lógica interna de \texttt{tool\_save}.
-Se crea el esquema de argumentos de la herramienta con \texttt{create\_model} de \textit{Pydantic}, y el LLM sólo ve el argumento \texttt{value}.
+Se crea el esquema de argumentos de la herramienta con \texttt{create\_model} de \textit{Pydantic}~\cite{pydantic}, y el LLM sólo ve el argumento \texttt{value}.
 Esto se debe a que la anotación \texttt{InjectedToolCallId} hace que \textit{LangGraph} pase el \texttt{tool\_call\_id} automáticamente, del mismo modo que con \texttt{InjectedState} pasa el estado.
 Si el valor es válido, la función devuelve un objeto \texttt{Command} que actualiza el campo y añade el mensaje con el resultado al historial, pero si el valor no es válido, se devuelve un error al LLM como texto sin modificar el estado.
 
@@ -392,7 +364,7 @@ La herramienta puede recibir el \texttt{state} como parámetro, y el resultado s
 
 La clase \texttt{KnowledgeBase} implementa el RAG.
 Recibe una lista de documentos, pasados directamente por parámetro u obtenidos de un archivo de texto dada su ruta, y los almacena vectorizados en un \texttt{InMemoryVectorStore}.
-El modelo de \textit{embeddings} se construye aparte con la función \texttt{get\_embeddings\_model}, que admite modelos de \textit{OpenAI}, locales mediante \textit{FastEmbed} y de \textit{Hugging Face}.
+El modelo de \textit{embeddings} se construye aparte con la función \texttt{get\_embeddings\_model}, que admite modelos de \textit{OpenAI}, locales mediante \textit{FastEmbed}~\cite{fastembed} y de \textit{Hugging Face}.
 De este modo, un mismo modelo puede usarse para varias bases de conocimiento.
 
 Cuando se ejecuta un nodo \textit{chatbot} con una base de conocimiento, el LLM construye una consulta a partir del resumen y del historial.
@@ -417,7 +389,9 @@ Antes de construir el \textit{chatbot}, la librería detecta múltiples errores 
 Algunas comprobaciones se realizan al declarar cada elemento, como el uso de nombres reservados o un nodo con \texttt{required\_fields} sin \texttt{goto}.
 Otras requieren conocer la definición completa y se realizan al llamar a \texttt{build}, como que los \texttt{goto} y las intenciones apunten a nodos declarados.
 
-Para facilitar la depuración de los \textit{chatbots}, la librería cuenta con múltiples opciones nativas: \begin{itemize}
+Para facilitar la depuración de los \textit{chatbots}, la librería cuenta con múltiples opciones nativas:
+
+\begin{itemize}
   \item El método \texttt{draw} genera una imagen con la estructura del grafo.
   
   \item Los métodos \texttt{history}, \texttt{summary} y \texttt{state} permiten consultar la memoria de una conversación.

@@ -15,11 +15,11 @@ Para controlar este comportamiento han surgido \textit{frameworks} de desarrollo
 \section{Motivación}\label{SEC:INTRO:MOTIVACION}
 
 Aunque estos \textit{frameworks} ofrecen un gran control, al ser herramientas de propósito general deben ser capaces de crear gran variedad de agentes, y construir con ellos un \textit{chatbot} orientado a tareas requiere escribir mucho código.
-En el caso de \textit{LangGraph}, el desarrollador debe definir la estructura de la memoria, una función por cada nodo y cada decisión de enrutamiento, las herramientas que modifican dicha memoria y todas las conexiones del grafo.
+En el caso de \textit{LangGraph}~\cite{langgraph}, el desarrollador debe definir la estructura de la memoria, una función por cada nodo y cada decisión de enrutamiento, las herramientas que modifican dicha memoria y todas las conexiones del grafo.
 Durante este trabajo se desarrollaron varios \textit{chatbots} directamente con \textit{LangGraph} y se observó que gran parte de ese código se repetía con pequeñas variaciones, especialmente aquel dedicado a recoger los datos del usuario paso a paso.
 Además, es necesario conocer el \textit{framework} en detalle, lo que dificulta su uso a los desarrolladores que no tienen experiencia previa con él.
 
-Por otro lado, existen herramientas que permiten diseñar agentes escribiendo nada o muy poco código, ya sea mediante un editor gráfico, como \textit{LangFlow} o \textit{Flowise}, o mediante un lenguaje declarativo, como \textit{Taskyto}.
+Por otro lado, existen herramientas que permiten diseñar agentes escribiendo nada o muy poco código, ya sea mediante un editor gráfico, como \textit{LangFlow}~\cite{langflow} o \textit{Flowise}~\cite{flowise}, o mediante un lenguaje declarativo, como \textit{Taskyto}~\cite{taskyto}.
 Muchas veces, el problema es que la mayoría de los editores gráficos están pensados para crear aplicaciones generales basadas en LLM y no ofrecen elementos específicos para guiar una tarea.
 Además, sus diseños se ejecutan dentro de la propia plataforma y no producen código que el desarrollador pueda leer, modificar e integrar en otro proyecto.
 
