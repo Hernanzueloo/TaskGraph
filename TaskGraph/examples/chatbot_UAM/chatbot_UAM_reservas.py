@@ -36,7 +36,7 @@ guardar_NIA = tool_save(
     "NIA",
     "Guarda el NIA (Número de Identificación del Alumno). Es un entero positivo",
     name="guardar_NIA",
-    tipo=int,
+    type=int,
     validator=validar_NIA,
 )
 
@@ -49,7 +49,7 @@ guardar_id_sala = tool_save(
     "id_sala",
     "Guarda el identificador de la sala de estudio que se quiere reservar. Es un entero positivo que se obtiene con la herramienta obtener_salas",
     name="guardar_id_sala",
-    tipo=int,
+    type=int,
     validator=validar_id_sala,
 )
 

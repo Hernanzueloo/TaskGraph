@@ -303,7 +303,7 @@ guardar_number_artworks = tool_save(
     "number_artworks",
     "Guarda el número de obras de arte. Debe ser un entero estrictamente positivo.",
     name="guardar_number_artworks",
-    tipo=int,
+    type=int,
     validator=validar_number_artworks,
 )
 ```
@@ -616,7 +616,7 @@ Métodos (se pueden encadenan):
 
 | Función | Firma |
 |---|---|
-| `tool_save` | `tool_save(field, description, name, tipo=str, options=[], validator=None)` |
+| `tool_save` | `tool_save(field, description, name, type=str, options=[], validator=None)` |
 | `tool_set` | `tool_set(field, description, name, value=True)` |
 | `tool_sql` | `tool_sql(database, query, variables, description, name, rows=x)`, donde `database` es el `Path` del archivo SQLite |
 | `tool_search` | `tool_search(description, name, max_results=3, include_domains=[])` |

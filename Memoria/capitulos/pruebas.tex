@@ -1,1 +1,36 @@
-Texto de las pruebas y resultados.
+En este capítulo, presentamos las pruebas realizadas para evaluar \textit{TaskGraph} y \textit{TaskGraph Designer}, así como sus resultados.
+Comenzaremos describiendo los \textit{chatbots} utilizados y las pruebas funcionales realizadas con ellos.
+Después, compararemos estos \textit{chatbots} con sus versiones en \textit{LangGraph} y en \textit{Taskyto}, analizando la expresividad de la librería, las líneas de código y los elementos que debe declarar el desarrollador.
+
+\section{\textit{Chatbots} de evaluación}\label{SEC:PRUEBAS:CHATBOTS}
+
+Como vimos en la Sección~\ref{SEC:LIBRERIA:PROCESO}, varios \textit{chatbots} de ejemplo de \textit{Taskyto} se recrearon primero con \textit{LangGraph} y después con \textit{TaskGraph}.
+Para la evaluación hemos recreado cuatro \textit{chatbots} de \textit{Taskyto} con \textit{LangGraph} y \textit{TaskGraph}.
+Para identificarlos hemos utilizado el nombre del proyecto de \textit{Taskyto}: \textbf{\textit{pizza-shop}} responde preguntas sobre el horario de una pizzería y recoge paso a paso los datos para hacer el pedido de una pizza (tamaño, ingrediente y bebida), \textbf{\textit{bike-shop}} responde preguntas frecuentes de una tienda de bicicletas y registra citas (con su fecha, hora y servicio), \textbf{\textit{photography}} responde preguntas frecuentes de una tienda de fotografía, reserva citas y estima el precio de una sesión, y \textbf{\textit{EPS-academic-helper}}, que responde preguntas frecuentes sobre distintos temas de la Escuela Politécnica Superior de la Universidad Autónoma de Madrid.
+
+Entre los cuatro cubren las funcionalidades más habituales de un agente conversacional orientado a tareas: conversaciones generales, preguntas frecuentes, clasificación de la intención y recogida de datos seguida de una acción.
+
+\section{Pruebas funcionales}\label{SEC:PRUEBAS:FUNCIONALES}
+
+\subsection{Conversaciones}\label{SEC:PRUEBAS:CONVERSACIONES}
+
+Al depender de un LLM, la respuesta de un \textit{chatbot} cambia de una ejecución a otra y no puede compararse con un texto esperado fijo.
+Por ello, para probar los \textit{chatbots} se han mantenido conversaciones con ellos, por terminal y desde la ventana de chat de \textit{TaskGraph Designer}.
+Además, en cada turno se comprobaba qué nodo respondía (con el parámetro \texttt{show\_names}) y el contenido del estado (con el método \texttt{state}).
+Las conversaciones comprobaron todos los caminos de cada grafo de los \textit{chatbots}.
+Para probar la solidez, se incluyeron saludos y mensajes sin relación con el negocio, preguntas de las bases de conocimiento formuladas con otras palabras y preguntas que no aparecen en ellas, y en la recogida de datos se daba un dato en cada mensaje o varios a la vez.
+También se probaron valores no válidos (para los que la herramienta devuelve un error y el LLM vuelve a pedir el dato), se interrumpieron procesos con una pregunta para retomarlo después gracias a las intenciones \textit{sticky}, y se probó la recuperación de una conversación tras reiniciar el programa (en los \textit{chatbots} definidos con \texttt{with\_sqlite\_memory}).
+En casi todos los casos, menos en algunas de las pruebas más extremas, el flujo seguido por la conversación coincidió con el definido en el grafo.
+
+\subsection{Validación}\label{SEC:PRUEBAS:VALIDACION}
+
+Para probar que el método que valida la definición del \textit{chatbot} funciona correctamente, se construyeron definiciones incorrectas a partir de los \textit{chatbots} anteriores, introduciendo errores de forma deliberada.
+Se comprobó que la librería lanza un \texttt{ValueError} explicativo cuando un \texttt{goto} o una intención apunta a un nodo inexistente, un nodo tiene \texttt{required\_fields} pero no \texttt{goto}, un campo de \texttt{required\_fields}, \texttt{sets} o \texttt{resets} no está declarado, un nombre de nodo se repite o empieza por guión bajo, o un nodo no es alcanzable desde el nodo de entrada.
+En \textit{TaskGraph Designer} se reprodujeron los mismos errores, además de los propios del editor, como dos herramientas con el mismo nombre (que en \textit{TaskGraph} daría error al compilar).
+También se comprobó que <<Revisar bot>> los detecta y que <<Generar código>> no genera el archivo.
+Otros errores de \textit{TaskGraph} no se pueden dar en el editor gráfico, como el \texttt{goto} a un nodo inexistente, pues las aristas y listas desplegables sólo permiten elegir elementos declarados.
+
+\subsection{Recreación con \textit{TaskGraph Designer}}\label{SEC:PRUEBAS:DESIGNER}
+
+Para comprobar que el editor permite construir \textit{chatbots} completos, \textit{bike-shop} y \textit{EPS-academic-helper} se diseñaron en \textit{TaskGraph Designer}, y posteriormente se generó su código.
+En cambio, \textit{pizza-shop} y \textit{photography} se escribieron directamente con la librería antes de que existiera el editor.

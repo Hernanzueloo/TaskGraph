@@ -258,7 +258,7 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
 
   // Tools
   for (const tool of tools) {
-    // tool_save(field, description, name, tipo, options, validator)
+    // tool_save(field, description, name, type, options, validator)
     if (tool.type === 'save') {
       if (tool.validator.trim()) {
         codigoBot.push(`def ${tool.name}_validator(value):`);
@@ -272,7 +272,7 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
       codigoBot.push(`    field=${JSON.stringify(tool.field)},`);
       codigoBot.push(`    description=${JSON.stringify(tool.description)},`);
       codigoBot.push(`    name=${JSON.stringify(tool.name)},`);
-      codigoBot.push(`    tipo=${tool.tipo},`);
+      codigoBot.push(`    type=${tool.tipo},`);
 
       let options = '';
       for (const option of tool.options) {

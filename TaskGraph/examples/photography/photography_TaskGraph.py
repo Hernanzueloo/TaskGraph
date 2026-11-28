@@ -50,7 +50,7 @@ guardar_number_artworks = tool_save(
     "number_artworks",
     "Guarda el número de las obras de arte para la estimación de precio de la sesión. El valor de 'number_artworks' debe ser un entero estrictamente positivo.",
     name="guardar_number_artworks",
-    tipo=int,
+    type=int,
     validator=validar_number_artworks,
 )
 

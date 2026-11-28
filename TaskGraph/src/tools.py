@@ -22,19 +22,19 @@ def tool_save(
     field: str,
     description: str,
     name: str,
-    tipo: type = str,
+    type: type = str,
     options: List[Any] = [],
     validator: Optional[Callable[[Any], str]] = None,
 ) -> BaseTool:
     """
-    Crea una tool con la que el LLM guarda en field un valor del tipo indicado en tipo.
+    Crea una tool con la que el LLM guarda en field un valor del tipo indicado en type.
     El LLM lee description para saber cuándo usarla y qué valor pasar.
     Si se pasan options sólo se aceptan esos valores.
     validator recibe el valor y devuelve "" si es válido o un mensaje de error.
     """
     args_schema = create_model(
         f"{name}_args",
-        value=(tipo, Field(description=description)),
+        value=(type, Field(description=description)),
         tool_call_id=(Annotated[str, InjectedToolCallId], Field(default="")),
     )
 

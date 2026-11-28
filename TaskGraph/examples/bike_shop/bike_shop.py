@@ -14,21 +14,21 @@ guardar_fecha = tool_save(
     field="fecha",
     description="Guarda la fecha de la cita.",
     name="guardar_fecha",
-    tipo=str,
+    type=str,
 )
 
 guardar_hora = tool_save(
     field="hora",
     description="Guarda la hora de la cita.",
     name="guardar_hora",
-    tipo=str,
+    type=str,
 )
 
 guardar_servicio = tool_save(
     field="servicio",
     description="Guarda el servicio que quiere el cliente. Los únicos valores que puedes introducir son: 'reparación' y 'revisión general'. Si el cliente lo escribe mal, tú debes escribirlo bien.",
     name="guardar_servicio",
-    tipo=str,
+    type=str,
     options=["reparación", "revisión general"],
 )
 
