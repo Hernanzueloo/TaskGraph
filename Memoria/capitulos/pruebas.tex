@@ -1,12 +1,12 @@
 En este capítulo, presentamos las pruebas realizadas para evaluar \textit{TaskGraph} y \textit{TaskGraph Designer}, así como sus resultados.
 Comenzaremos describiendo los \textit{chatbots} utilizados y las pruebas funcionales realizadas con ellos.
 Después, compararemos estos \textit{chatbots} con sus versiones en \textit{LangGraph} y en \textit{Taskyto}, analizando la expresividad de la librería, las líneas de código y los elementos que debe declarar el desarrollador.
+Por último, resumiremos los resultados obtenidos.
 
 \section{\textit{Chatbots} de evaluación}\label{SEC:PRUEBAS:CHATBOTS}
 
-Como vimos en la Sección~\ref{SEC:LIBRERIA:PROCESO}, varios \textit{chatbots} de ejemplo de \textit{Taskyto} se recrearon primero con \textit{LangGraph} y después con \textit{TaskGraph}.
-Para la evaluación hemos recreado cuatro \textit{chatbots} de \textit{Taskyto} con \textit{LangGraph} y \textit{TaskGraph}.
-Para identificarlos hemos utilizado el nombre del proyecto de \textit{Taskyto}: \textbf{\textit{pizza-shop}} responde preguntas sobre el horario de una pizzería y recoge paso a paso los datos para hacer el pedido de una pizza (tamaño, ingrediente y bebida), \textbf{\textit{bike-shop}} responde preguntas frecuentes de una tienda de bicicletas y registra citas (con su fecha, hora y servicio), \textbf{\textit{photography}} responde preguntas frecuentes de una tienda de fotografía, reserva citas y estima el precio de una sesión, y \textbf{\textit{EPS-academic-helper}}, que responde preguntas frecuentes sobre distintos temas de la Escuela Politécnica Superior de la Universidad Autónoma de Madrid.
+Como vimos en la Sección~\ref{SEC:LIBRERIA:PROCESO}, varios \textit{chatbots} de ejemplo de \textit{Taskyto} se recrearon primero con \textit{LangGraph} y después con \textit{TaskGraph}, y hemos utilizado cuatro de ellos para la evaluación.
+Para identificarlos hemos utilizado el nombre del proyecto de \textit{Taskyto}: \textbf{\textit{pizza-shop}} responde preguntas sobre el horario de una pizzería y recoge paso a paso los datos para hacer el pedido de una pizza (tamaño, ingrediente y bebida), \textbf{\textit{bike-shop}} responde preguntas frecuentes de una tienda de bicicletas y registra citas (con su fecha, hora y servicio), \textbf{\textit{photography}} responde preguntas frecuentes de una tienda de fotografía, reserva citas y estima el precio de una sesión, y \textbf{\textit{EPS-academic-helper}} responde preguntas frecuentes sobre distintos temas de la Escuela Politécnica Superior de la Universidad Autónoma de Madrid.
 
 Entre los cuatro cubren las funcionalidades más habituales de un agente conversacional orientado a tareas: conversaciones generales, preguntas frecuentes, clasificación de la intención y recogida de datos seguida de una acción.
 
@@ -19,14 +19,14 @@ Por ello, para probar los \textit{chatbots} se han mantenido conversaciones con 
 Además, en cada turno se comprobaba qué nodo respondía (con el parámetro \texttt{show\_names}) y el contenido del estado (con el método \texttt{state}).
 Las conversaciones comprobaron todos los caminos de cada grafo de los \textit{chatbots}.
 Para probar la solidez, se incluyeron saludos y mensajes sin relación con el negocio, preguntas de las bases de conocimiento formuladas con otras palabras y preguntas que no aparecen en ellas, y en la recogida de datos se daba un dato en cada mensaje o varios a la vez.
-También se probaron valores no válidos (para los que la herramienta devuelve un error y el LLM vuelve a pedir el dato), se interrumpieron procesos con una pregunta para retomarlo después gracias a las intenciones \textit{sticky}, y se probó la recuperación de una conversación tras reiniciar el programa (en los \textit{chatbots} definidos con \texttt{with\_sqlite\_memory}).
+También se probaron valores no válidos (para los que la herramienta devuelve un error y el LLM vuelve a pedir el dato), se interrumpieron procesos con una pregunta para retomarlos después gracias a las intenciones \textit{sticky}, y se probó la recuperación de una conversación tras reiniciar el programa (en los \textit{chatbots} definidos con \texttt{with\_sqlite\_memory}).
 En casi todos los casos, menos en algunas de las pruebas más extremas, el flujo seguido por la conversación coincidió con el definido en el grafo.
 
 \subsection{Validación}\label{SEC:PRUEBAS:VALIDACION}
 
 Para probar que el método que valida la definición del \textit{chatbot} funciona correctamente, se construyeron definiciones incorrectas a partir de los \textit{chatbots} anteriores, introduciendo errores de forma deliberada.
 Se comprobó que la librería lanza un \texttt{ValueError} explicativo cuando un \texttt{goto} o una intención apunta a un nodo inexistente, un nodo tiene \texttt{required\_fields} pero no \texttt{goto}, un campo de \texttt{required\_fields}, \texttt{sets} o \texttt{resets} no está declarado, un nombre de nodo se repite o empieza por guión bajo, o un nodo no es alcanzable desde el nodo de entrada.
-En \textit{TaskGraph Designer} se reprodujeron los mismos errores, además de los propios del editor, como dos herramientas con el mismo nombre (que en \textit{TaskGraph} daría error al compilar).
+En \textit{TaskGraph Designer} se reprodujeron los errores que es posible cometer en el editor, además de los propios de éste, como dos herramientas con el mismo nombre (que en el código generado se sobrescribiría la primera herramienta).
 También se comprobó que <<Revisar bot>> los detecta y que <<Generar código>> no genera el archivo.
 Por ejemplo, en la Figura~\ref{FIG:PRUEBAS:VALIDACION} se muestra el error obtenido al revisar un \textit{chatbot} cuyo nodo de acción \texttt{hacer\_reserva} no está conectado con el resto del grafo.
 Otros errores de \textit{TaskGraph} no se pueden dar en el editor gráfico, como el \texttt{goto} a un nodo inexistente, pues las aristas y listas desplegables sólo permiten elegir elementos declarados.
@@ -50,7 +50,7 @@ Para probar que los \textit{chatbots} de \textit{Taskyto} pueden construirse con
   \item \texttt{menu} y \texttt{open\_ended\_conversation} con sus \texttt{items}: nodo de intención con una intención por opción y un nodo \texttt{default}. El \texttt{title} y la \texttt{description} de cada opción se describen en el \textit{prompt}.
   \item \texttt{presentation}, \texttt{answer}, \texttt{fallback} y \texttt{languages}: instrucciones en el \textit{prompt} de los nodos (las respuestas no son literales).
   \item \texttt{question\_answering} y \texttt{rag}: nodo \textit{chatbot} con una \texttt{KnowledgeBase} con las preguntas y respuestas.
-  \item \texttt{data\_gathering}: nodo \textit{chatbot} con un \texttt{tool\_save} por campo, \texttt{required\_fields} y \texttt{goto}. Los campos opcionales simplemente no se incluye en \texttt{required\_fields}.
+  \item \texttt{data\_gathering}: nodo \textit{chatbot} con un \texttt{tool\_save} por campo, \texttt{required\_fields} y \texttt{goto}. Los campos opcionales simplemente no se incluyen en \texttt{required\_fields}.
   \item Tipado de datos: \texttt{options} y \texttt{type} de \texttt{tool\_save}. Para comprobadores personalizados se puede usar \texttt{validator}.
   \item \texttt{sequence} y \texttt{memory}: nodos unidos con \texttt{goto} que comparten el historial.
   \item \texttt{goback}: añadir al nodo los \texttt{tool\_save} de los pasos anteriores para que el usuario pueda corregir esos datos.
@@ -59,8 +59,8 @@ Para probar que los \textit{chatbots} de \textit{Taskyto} pueden construirse con
   \item \texttt{begin}: parámetro \texttt{welcome\_message} del método \texttt{chat}.
 \end{itemize}
 
-Todos los elementos de los cuatro \textit{chatbots} que se han usado para la comparación, pueden ser representados con \textit{TaskGraph}, por lo que pueden construirse con la librería.
-Además, \textit{TaskGraph} ofrece funcionalidades adicionales como los resúmenes, las consultas SQL, la búsqueda en internet o la posibilidad de integrar el \textit{chatbot} en otros programas.
+Todos los elementos de los cuatro \textit{chatbots} usados para la comparación tienen un equivalente en \textit{TaskGraph}, por lo que pueden construirse con la librería.
+Además, \textit{TaskGraph} ofrece funcionalidades adicionales como los resúmenes de la conversación, las consultas SQL o la búsqueda en internet.
 
 \subsection{Líneas de código}\label{SEC:PRUEBAS:LINEAS}
 
@@ -116,3 +116,40 @@ on-success:
 
 Estas cifras son una aproximación, ya que dependen del formato del código.
 Por ejemplo, en \textit{pizza-shop} y \textit{photography} cada \textit{prompt} ocupa varias líneas, mientras que el código generado por el editor escribe cada \textit{prompt} en una sola.
+
+\subsection{Elementos declarados}\label{SEC:PRUEBAS:ELEMENTOS}
+
+El número de líneas de código no siempre refleja la complejidad de un \textit{chatbot}, ya que escribir un \textit{prompt} de varias líneas es más sencillo que definir una función o una arista.
+Por ello, también hemos construido la Tabla~\ref{TB:PRUEBAS:ELEMENTOS} que recoge el número de elementos que declara el desarrollador en cada versión del \textit{chatbot}.
+En \textit{LangGraph} se cuentan los nodos del grafo (incluidos los \texttt{ToolNode}), las aristas (condicionales e incondicionales) y las funciones (las auxiliares y las que definen herramientas, nodos y enrutadores).
+En \textit{TaskGraph}, los nodos, las conexiones (cada \texttt{goto}, intención y nodo \texttt{default}) y las funciones escritas por el desarrollador.
+En \textit{Taskyto}, los módulos se han contado como nodos, las referencias entre ellos como conexiones y los fragmentos de código \textit{Python} como funciones.
+
+\begin{table}[Número de elementos declarados en cada \textit{chatbot}]{TB:PRUEBAS:ELEMENTOS}{Nodos (N), conexiones (C) y funciones (F) declarados en cada \textit{chatbot}.}
+  \small
+  \begin{tabular}{|p{0.24\linewidth}|p{0.05\linewidth}|p{0.05\linewidth}|p{0.05\linewidth}|p{0.05\linewidth}|p{0.05\linewidth}|p{0.05\linewidth}|p{0.05\linewidth}|p{0.05\linewidth}|p{0.05\linewidth}|}
+    \hline
+    & \multicolumn{3}{c|}{\textbf{\textit{LangGraph}}} & \multicolumn{3}{c|}{\textbf{\textit{TaskGraph}}} & \multicolumn{3}{c|}{\textbf{\textit{Taskyto}}} \\ \hline
+    \textbf{\textit{Chatbot}} & \textbf{N} & \textbf{C} & \textbf{F} & \textbf{N} & \textbf{C} & \textbf{F} & \textbf{N} & \textbf{C} & \textbf{F} \\ \hline
+    \textit{bike-shop} & 5 & 6 & 11 & 5 & 4 & 1 & 3 & 2 & 1 \\ \hline
+    \textit{EPS-academic-helper} & 2 & 3 & 5 & 3 & 2 & 0 & 2 & 1 & 0 \\ \hline
+    \textit{photography} & 8 & 9 & 18 & 7 & 6 & 3 & 5 & 4 & 3 \\ \hline
+    \textit{pizza-shop} & 9 & 10 & 15 & 5 & 4 & 1 & 4 & 3 & 3 \\ \hline
+    \textbf{Total} & \textbf{24} & \textbf{28} & \textbf{49} & \textbf{20} & \textbf{16} & \textbf{5} & \textbf{14} & \textbf{10} & \textbf{7} \\ \hline
+  \end{tabular}
+\end{table}
+
+La mayor diferencia está en las funciones.
+En \textit{LangGraph} definir una herramienta, nodo o enrutador requiere escribir una función, mientras que en \textit{TaskGraph} sólo se tienen que escribir para las acciones y los validadores (las herramientas se crean con las funciones de la Sección~\ref{SEC:LIBRERIA:HERRAMIENTAS}).
+Además, respecto a \textit{LangGraph}, en general se declaran los mismos nodos o menos, y menos conexiones.
+Respecto a \textit{Taskyto}, \textit{TaskGraph} declara más nodos y conexiones.
+Esto se debe a que las acciones y la respuesta por defecto tienen su propio nodo, mientras que en \textit{Taskyto} forman parte de la recogida de datos y del menú.
+
+\section{Resultados}\label{SEC:PRUEBAS:RESULTADOS}
+
+Las pruebas funcionales muestran que los \textit{chatbots} construidos con \textit{TaskGraph} siguen el flujo definido en su grafo, que la librería y el editor detectan los errores de definición más habituales antes de ejecutar el \textit{chatbot}, y que \textit{TaskGraph Designer} permite construir \textit{chatbots} completos.
+La comparación confirma que la librería cumple su objetivo.
+Respecto a \textit{LangGraph}, reduce el código a menos de la mitad y simplifica la creación de nodos, enrutadores, herramientas y aristas, que eran las partes repetitivas al construir los \textit{chatbots}.
+Respecto a \textit{Taskyto}, permite construir los mismos \textit{chatbots} con un tamaño similar, con la ventaja de que el resultado es código \textit{Python} que puede ampliarse y modificarse libremente, además de ofrecer las funcionalidades adicionales vistas en la Sección~\ref{SEC:PRUEBAS:EXPRESIVIDAD}.
+Por su parte, \textit{Taskyto} ofrece elementos más específicos para describir los datos (como sinónimos o la interpretación de fechas y horas), fijar el texto de una respuesta y decidir si el LLM lo reformula, y definir conversaciones de prueba para hacer comprobaciones automáticas.
+Estas funcionalidades son posibles mejoras para la librería.

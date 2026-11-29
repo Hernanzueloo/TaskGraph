@@ -40,7 +40,7 @@ export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowled
         Nombre
         <input
           value={base.name}
-          onChange={(evento) => guardar({ ...base, name: evento.target.value })}
+          onChange={(evento) => guardar({ ...base, name: evento.target.value.replaceAll(' ', '_') })}
         />
       </label>
 

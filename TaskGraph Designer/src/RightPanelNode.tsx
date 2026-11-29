@@ -28,7 +28,7 @@ export function RightPanelNode({ nodo, nodos, camposEstado, herramientas, bases 
         Nombre
         <input
           value={nodo.data.name}
-          onChange={(evento) => updateNodeData(nodo.id, { name: evento.target.value })}
+          onChange={(evento) => updateNodeData(nodo.id, { name: evento.target.value.replaceAll(' ', '_') })}
         />
       </label>
 

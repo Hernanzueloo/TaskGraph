@@ -69,7 +69,7 @@ export function ChatPanel({ estado, error, msgInic, cerrar }: ChatPanelProps) {
         <button onClick={cerrar}>Cerrar</button>
       </div>
 
-      <div className="chat-mensajes">
+      <div className="chat-mensajes" ref={(div) => div?.scrollTo(0, div.scrollHeight)}>
         {estado === 'loading' && <div className="chat-aviso">Preparando tu chatbot...</div>}
         {estado === 'error' && <div className="chat-mensaje chat-mensaje-error">{error}</div>}
         {estado === 'listo' && msgInic && <div className="chat-mensaje chat-mensaje-bot">{msgInic}</div>}

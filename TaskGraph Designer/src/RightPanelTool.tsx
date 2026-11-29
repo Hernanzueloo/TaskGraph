@@ -28,7 +28,7 @@ export function RightPanelTool({ herramienta, camposEstado, guardar, borrar }: R
         Nombre
         <input
           value={herramienta.name}
-          onChange={(evento) => guardar({ ...herramienta, name: evento.target.value })}
+          onChange={(evento) => guardar({ ...herramienta, name: evento.target.value.replaceAll(' ', '_') })}
         />
       </label>
 
