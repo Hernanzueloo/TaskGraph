@@ -436,8 +436,8 @@ La `KnowledgeBase` no trae ningún modelo de embeddings, hay que construirlo apa
 
 | `provider` | Modelo por defecto | Necesita |
 |---|---|---|
-| `"openai"` *(por defecto)* | `text-embedding-3-small` | `OPENAI_API_KEY` en el entorno |
-| `"local"` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | -- |
+| `"openai"` | `text-embedding-3-small` | `OPENAI_API_KEY` en el entorno |
+| `"local"` *(por defecto)* | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | -- |
 | `"huggingface"` | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` | `HUGGINGFACEHUB_API_TOKEN` en el entorno |
 
 Un mismo modelo se puede compartir entre varias bases de conocimiento, porque cada `KnowledgeBase` guarda en memoria su propia base de datos vectorizada y los documentos no se mezclan.
@@ -622,7 +622,7 @@ Métodos (se pueden encadenan):
 | `tool_search` | `tool_search(description, name, max_results=3, include_domains=[])` |
 | `tool_custom` | `tool_custom(func, description, name, field="")`, donde `func` es una función con todos sus parámetros tipados |
 | `KnowledgeBase` | `KnowledgeBase(documents, embeddings)`, donde `documents` es una `List[str]` o el `Path` del archivo, y `.search(query, top_k=x)` |
-| `get_embeddings_model` | `get_embeddings_model(provider="openai", model="")`, con `provider` en `"openai"`, `"local"` o `"huggingface"` |
+| `get_embeddings_model` | `get_embeddings_model(provider="local", model="")`, con `provider` en `"openai"`, `"local"` o `"huggingface"` |
 | `revisar_memoria` | Herramienta de depuración, en `src.debug`. |
 
 ---

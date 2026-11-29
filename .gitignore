@@ -1,5 +1,6 @@
 .env
 venv/
+venv-windows/
 *.sqlite-shm
 *.sqlite-wal
 *.sqlite
@@ -18,6 +19,7 @@ Memoria/**/*.log
 Memoria/**/*.out
 Memoria/**/*.run.xml
 Memoria/**/*.toc
+Memoria/**/*.ist
 Memoria/**/*.lof
 Memoria/**/*.lot
 Memoria/**/*.lol

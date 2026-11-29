@@ -7,7 +7,7 @@ from typing import Any, List, Union
 
 from langchain_core.vectorstores import InMemoryVectorStore
 
-def get_embeddings_model(provider: str = "openai", model: str = "") -> Any:
+def get_embeddings_model(provider: str = "local", model: str = "") -> Any:
     """
     Devuelve el modelo de embeddings para una KnowledgeBase, model tiene valor por defecto.
 

@@ -28,9 +28,91 @@ Para probar que el método que valida la definición del \textit{chatbot} funcio
 Se comprobó que la librería lanza un \texttt{ValueError} explicativo cuando un \texttt{goto} o una intención apunta a un nodo inexistente, un nodo tiene \texttt{required\_fields} pero no \texttt{goto}, un campo de \texttt{required\_fields}, \texttt{sets} o \texttt{resets} no está declarado, un nombre de nodo se repite o empieza por guión bajo, o un nodo no es alcanzable desde el nodo de entrada.
 En \textit{TaskGraph Designer} se reprodujeron los mismos errores, además de los propios del editor, como dos herramientas con el mismo nombre (que en \textit{TaskGraph} daría error al compilar).
 También se comprobó que <<Revisar bot>> los detecta y que <<Generar código>> no genera el archivo.
+Por ejemplo, en la Figura~\ref{FIG:PRUEBAS:VALIDACION} se muestra el error obtenido al revisar un \textit{chatbot} cuyo nodo de acción \texttt{hacer\_reserva} no está conectado con el resto del grafo.
 Otros errores de \textit{TaskGraph} no se pueden dar en el editor gráfico, como el \texttt{goto} a un nodo inexistente, pues las aristas y listas desplegables sólo permiten elegir elementos declarados.
+
+\begin{figure}[Error de validación en \textit{TaskGraph Designer}]{FIG:PRUEBAS:VALIDACION}{Error mostrado por \textit{TaskGraph Designer} al revisar un \textit{chatbot} con un nodo que no se puede alcanzar desde el nodo de entrada.}
+  \includegraphics[width=\textwidth]{img/mensaje_error.png}
+\end{figure}
 
 \subsection{Recreación con \textit{TaskGraph Designer}}\label{SEC:PRUEBAS:DESIGNER}
 
 Para comprobar que el editor permite construir \textit{chatbots} completos, \textit{bike-shop} y \textit{EPS-academic-helper} se diseñaron en \textit{TaskGraph Designer}, y posteriormente se generó su código.
 En cambio, \textit{pizza-shop} y \textit{photography} se escribieron directamente con la librería antes de que existiera el editor.
+
+\section{Comparación con \textit{LangGraph} y \textit{Taskyto}}\label{SEC:PRUEBAS:COMPARACION}
+
+\subsection{Expresividad}\label{SEC:PRUEBAS:EXPRESIVIDAD}
+
+Para probar que los \textit{chatbots} de \textit{Taskyto} pueden construirse con \textit{TaskGraph}, a continuación se muestra cada elemento de \textit{Taskyto} junto a su equivalente en la librería.
+
+\begin{itemize}
+  \item \texttt{menu} y \texttt{open\_ended\_conversation} con sus \texttt{items}: nodo de intención con una intención por opción y un nodo \texttt{default}. El \texttt{title} y la \texttt{description} de cada opción se describen en el \textit{prompt}.
+  \item \texttt{presentation}, \texttt{answer}, \texttt{fallback} y \texttt{languages}: instrucciones en el \textit{prompt} de los nodos (las respuestas no son literales).
+  \item \texttt{question\_answering} y \texttt{rag}: nodo \textit{chatbot} con una \texttt{KnowledgeBase} con las preguntas y respuestas.
+  \item \texttt{data\_gathering}: nodo \textit{chatbot} con un \texttt{tool\_save} por campo, \texttt{required\_fields} y \texttt{goto}. Los campos opcionales simplemente no se incluye en \texttt{required\_fields}.
+  \item Tipado de datos: \texttt{options} y \texttt{type} de \texttt{tool\_save}. Para comprobadores personalizados se puede usar \texttt{validator}.
+  \item \texttt{sequence} y \texttt{memory}: nodos unidos con \texttt{goto} que comparten el historial.
+  \item \texttt{goback}: añadir al nodo los \texttt{tool\_save} de los pasos anteriores para que el usuario pueda corregir esos datos.
+  \item \texttt{action}, \texttt{on-success} y \texttt{execute}: nodo de acción que devuelve el resultado como texto.
+  \item \texttt{default\_llm} y \texttt{llm\_services}: \texttt{model}, \texttt{temperature} y \texttt{provider} de \texttt{TaskBotBuilder}.
+  \item \texttt{begin}: parámetro \texttt{welcome\_message} del método \texttt{chat}.
+\end{itemize}
+
+Todos los elementos de los cuatro \textit{chatbots} que se han usado para la comparación, pueden ser representados con \textit{TaskGraph}, por lo que pueden construirse con la librería.
+Además, \textit{TaskGraph} ofrece funcionalidades adicionales como los resúmenes, las consultas SQL, la búsqueda en internet o la posibilidad de integrar el \textit{chatbot} en otros programas.
+
+\subsection{Líneas de código}\label{SEC:PRUEBAS:LINEAS}
+
+Hemos contado las líneas de código de cada definición sin tener en cuenta las líneas en blanco ni los comentarios.
+En \textit{Python} se incluyen los \texttt{import} y se excluye lo que no define el \textit{chatbot}: la consola, la impresión del estado, la generación de la imagen del grafo en \textit{LangGraph}...
+Para los ejemplos de \textit{Taskyto} se cuentan los YAML de los módulos y de configuración.
+En \textit{photography} se han sumado las cinco preguntas frecuentes que su versión de \textit{TaskGraph} lee de un archivo de texto (ya que la de \textit{LangGraph} las incluye en el código) y el archivo \texttt{estimate.py} para su versión de \textit{Taskyto}.
+La Tabla~\ref{TB:PRUEBAS:LINEAS} muestra el resultado.
+
+\begin{table}[Líneas de código de cada \textit{chatbot}]{TB:PRUEBAS:LINEAS}{Líneas de código de cada \textit{chatbot} en \textit{LangGraph}, \textit{TaskGraph} y \textit{Taskyto}, y porcentaje de reducción de \textit{TaskGraph} respecto a \textit{LangGraph}.}
+  \small
+  \begin{tabular}{|p{0.25\linewidth}|p{0.13\linewidth}|p{0.13\linewidth}|p{0.13\linewidth}|p{0.13\linewidth}|}
+    \hline
+    \textbf{\textit{Chatbot}} & \textbf{\textit{LangGraph}} & \textbf{\textit{TaskGraph}} & \textbf{\textit{Taskyto}} & \textbf{Reducción} \\ \hline
+    \textit{bike-shop} & 196 & 73 & 61 & 63\,\% \\ \hline
+    \textit{EPS-academic-helper} & 115 & 36 & 45 & 69\,\% \\ \hline
+    \textit{photography} & 297 & 161 & 147 & 46\,\% \\ \hline
+    \textit{pizza-shop} & 253 & 101 & 87 & 60\,\% \\ \hline
+    \textbf{Total} & \textbf{861} & \textbf{371} & \textbf{340} & \textbf{57\,\%} \\ \hline
+  \end{tabular}
+\end{table}
+
+\textit{TaskGraph} reduce el código entre un 46\,\% y un 69\,\% respecto a \textit{LangGraph} y tiene un tamaño cercano al de \textit{Taskyto}.
+La reducción es mayor en las secciones que definen la estructura del grafo, como en \textit{EPS-academic-helper}, donde \textit{LangGraph} necesita el estado, el enrutador de intención con su salida estructurada, la recuperación de documentos y las aristas, mientras que \textit{TaskGraph} declara tres nodos y la base de conocimiento.
+En \textit{photography} es menor, porque gran parte del código son \textit{prompts}, descripciones de herramientas y el cálculo del precio.
+La diferencia también se aprecia en los pasos de recogida de datos.
+Por ejemplo, pedir el tamaño de la pizza ocupa unas cincuenta líneas de código en \textit{LangGraph} (herramienta, modelo con la herramienta vinculada, nodo, enrutador de salida, \texttt{ToolNode} y aristas del grafo), veinte en \textit{TaskGraph} si se cuenta la definición del nodo (Código~\ref{COD:LIBRERIA:PIZZA}) y de la herramienta, y también veinte en \textit{Taskyto} (Código~\ref{COD:PRUEBAS:TASKYTO}).
+
+\begin{codefloat}[tb]
+\begin{lstlisting}[style=numbered,showstringspaces=false,label=COD:PRUEBAS:TASKYTO,caption={[Recogida de datos en \textit{Taskyto}]Módulo \texttt{pizza\_size} del \textit{chatbot} \textit{pizza-shop} de \textit{Taskyto}, que obtiene el tamaño de la pizza.}]
+name: pizza_size
+kind: data_gathering
+description: Useful for asking the size of a pizza.
+data:
+  - size:
+      type: enum
+      values:
+        - small
+        - medium
+        - big:
+            - large
+            - huge
+
+on-success:
+  execute:
+    language: python
+    code: print(f"Order pizza {size}")
+  response:
+    text: "Thanks for ordering a {{size}} pizza!"
+    rephrase: simple
+\end{lstlisting}
+\end{codefloat}
+
+Estas cifras son una aproximación, ya que dependen del formato del código.
+Por ejemplo, en \textit{pizza-shop} y \textit{photography} cada \textit{prompt} ocupa varias líneas, mientras que el código generado por el editor escribe cada \textit{prompt} en una sola.
