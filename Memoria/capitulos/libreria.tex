@@ -1,9 +1,9 @@
 \usetikzlibrary{positioning}
 
 En este capítulo, describimos el diseño y desarrollo de \textit{TaskGraph}, una librería de \textit{Python} construida sobre \textit{LangGraph} que simplifica la creación de agentes conversacionales orientados a tareas.
-Comenzaremos justificando la elección de \textit{LangGraph} y presentando la arquitectura de la librería, sus patrones de diseño y su modelo de ejecución.
-A continuación, expondremos las ventajas que aporta frente al uso directo de \textit{LangGraph}.
-Por último, explicaremos su proceso de desarrollo, la implementación de sus componentes principales y sus limitaciones actuales.
+Comenzaremos justificando la elección de \textit{LangGraph} (Sección~\ref{SEC:LIBRERIA:ELECCION}) y presentando la arquitectura de la librería, sus patrones de diseño (Sección~\ref{SEC:LIBRERIA:ARQUITECTURA}), cómo se traduce cada elemento de la librería a \textit{LangGraph} (Sección~\ref{SEC:LIBRERIA:CORRESPONDENCIA}) y su modelo de ejecución (Sección~\ref{SEC:LIBRERIA:EJECUCION}).
+A continuación, expondremos las ventajas que aporta frente al uso directo de \textit{LangGraph} (Sección~\ref{SEC:LIBRERIA:VENTAJA}).
+Por último, explicaremos su proceso de desarrollo (Sección~\ref{SEC:LIBRERIA:PROCESO}), la implementación de sus componentes principales (Secciones~\ref{SEC:LIBRERIA:ESTADO} a~\ref{SEC:LIBRERIA:VALIDACION}) y sus limitaciones actuales (Sección~\ref{SEC:LIBRERIA:LIMITACIONES}).
 
 \section{Diseño}\label{SEC:LIBRERIA:DISENO}
 
