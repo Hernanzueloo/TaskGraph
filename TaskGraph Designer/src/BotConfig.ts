@@ -8,6 +8,8 @@ export type BotConfig = {
   model: string;
   provider: string;         // groq, openai o anthropic
   temperature: number;
+  apiKey: string;
+  apiKeyEnv: boolean;       // true si la API Key está en las variables de entorno
 
   entryNode: string;        // si está vacío se usa el primer nodo
 
@@ -31,6 +33,8 @@ export const configInic: BotConfig = {
   model: 'gpt-4o-mini',
   provider: 'openai',
   temperature: 0,
+  apiKey: '',
+  apiKeyEnv: false,
 
   entryNode: '',
 

@@ -3,6 +3,7 @@
 import type { Edge } from '@xyflow/react';
 import { camposValid, entryNode } from './BotConfig.ts';
 import type { BotConfig } from './BotConfig.ts';
+import { EMBEDDINGS_PROVIDERS } from './Knowledge.ts';
 import type { KnowledgeBase } from './Knowledge.ts';
 import type { CustomNode } from './Nodes.tsx';
 import { TOOL_TYPES } from './Tools.ts';
@@ -21,6 +22,16 @@ function nextNodes(nodo: CustomNode, aristas: Edge[]): string[] {
   return aristas.filter((arista) => arista.source === nodo.id).map((arista) => arista.target);
 }
 
+function envApiKeyBase(base: KnowledgeBase): string {
+  for (const proveedor of EMBEDDINGS_PROVIDERS) {
+    if (proveedor.provider === base.provider) {
+      return proveedor.apiKey;
+    }
+  }
+
+  return '';
+}
+
 // Comprueba errores antes de descargar el .py. Lanza Error si encuentra algún problema
 export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge[], tools: Tool[], bases: KnowledgeBase[]) {
   const campos = camposValid(config.stateFields);
@@ -37,6 +48,10 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge
     if (campo.startsWith('_')) {
       throw new Error(`El campo del estado "${campo}" no puede empezar por "_".`);
     }
+  }
+
+  if (!config.apiKeyEnv && !config.apiKey) {
+    throw new Error('Falta la API Key del proveedor del LLM.');
   }
 
   // Memoria
@@ -148,7 +163,7 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge
   }
 
   // Nombres que se usan en el código generado
-  const nombresVars: string[] = ['bot', 'Path', 'TaskBotBuilder', 'KnowledgeBase', 'get_embeddings_model'];
+  const nombresVars: string[] = ['bot', 'os', 'Path', 'TaskBotBuilder', 'KnowledgeBase', 'get_embeddings_model'];
   for (const tipo of TOOL_TYPES) {
     nombresVars.push(`tool_${tipo.tipo}`);
   }
@@ -209,6 +224,9 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge
     if (base.source === 'list' && !base.documents.trim()) {
       throw new Error(`La base de conocimiento "${base.name}" está vacía.`);
     }
+    if (envApiKeyBase(base) && !base.apiKeyEnv && !base.apiKey) {
+      throw new Error(`Falta la API Key de embeddings de la base de conocimiento "${base.name}".`);
+    }
   }
 
   // Funciones de los nodos de acción e imports de los subchatbots
@@ -236,6 +254,7 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
   codigoBot.push('Este archivo tiene que estar en la carpeta TaskGraph para poder importar la librería.');
   codigoBot.push('"""');
   codigoBot.push('');
+  codigoBot.push('import os');
   codigoBot.push('from pathlib import Path');
   let importsLibreria = 'TaskBotBuilder';
   if (bases.length > 0) {
@@ -354,6 +373,9 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
 
   // KnowledgeBase(documents, embeddings)
   for (const base of bases) {
+    if (envApiKeyBase(base) && !base.apiKeyEnv) {
+      codigoBot.push(`os.environ[${JSON.stringify(envApiKeyBase(base))}] = ${JSON.stringify(base.apiKey)}`);
+    }
     codigoBot.push(`${base.name} = KnowledgeBase(`);
 
     if (base.source === 'path') {
@@ -388,6 +410,9 @@ export function generarCodigo(config: BotConfig, nodos: CustomNode[], aristas: E
   codigoBot.push(`        model=${JSON.stringify(config.model)},`);
   codigoBot.push(`        provider=${JSON.stringify(config.provider)},`);
   codigoBot.push(`        temperature=${config.temperature},`);
+  if (!config.apiKeyEnv) {
+    codigoBot.push(`        api_key=${JSON.stringify(config.apiKey)},`);
+  }
   codigoBot.push('    )');
 
   // with_state(*fields)

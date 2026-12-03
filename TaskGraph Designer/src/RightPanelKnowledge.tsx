@@ -93,6 +93,28 @@ export function RightPanelKnowledge({ base, guardar, borrar }: RightPanelKnowled
       </label>
       <div className="right-panel-ayuda">{textoApiKey}</div>
 
+      {apiKey && (
+        <label className="right-panel-check">
+          <input
+            type="checkbox"
+            checked={base.apiKeyEnv}
+            onChange={(evento) => guardar({ ...base, apiKeyEnv: evento.target.checked })}
+          />
+          Está en las variables de entorno
+        </label>
+      )}
+
+      {apiKey && !base.apiKeyEnv && (
+        <label className="right-panel-campo">
+          API Key
+          <input
+            type="password"
+            value={base.apiKey}
+            onChange={(evento) => guardar({ ...base, apiKey: evento.target.value })}
+          />
+        </label>
+      )}
+
       <label className="right-panel-campo">
         Modelo
         <input

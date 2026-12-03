@@ -8,6 +8,8 @@ export type KnowledgeBase = {
   documents: string;          // separados por 2 saltos de línea
   provider: string;           // openai, local o huggingface
   model: string;              // vacío = el de por defecto del proveedor
+  apiKey: string;
+  apiKeyEnv: boolean;         // true si la API Key está en las variables de entorno
 };
 
 export const EMBEDDINGS_PROVIDERS = [

@@ -87,7 +87,7 @@ La Tabla~\ref{TB:WEBAPP:MAPA} muestra cómo se traduce cada elemento del editor 
   \begin{tabular}{|p{0.3\linewidth}|p{0.6\linewidth}|}
     \hline
     \textbf{Editor} & \textbf{\textit{TaskGraph}} \\ \hline
-    Configuración general & Parámetros \texttt{model}, \texttt{provider} y \texttt{temperature} de \texttt{TaskBotBuilder}, y llamadas a \texttt{with\_state}, \texttt{with\_summarization} y \texttt{with\_sqlite\_memory}. \\ \hline
+    Configuración general & Parámetros \texttt{model}, \texttt{provider}, \texttt{temperature} y \texttt{api\_key} de \texttt{TaskBotBuilder}, y llamadas a \texttt{with\_state}, \texttt{with\_summarization} y \texttt{with\_sqlite\_memory}. \\ \hline
     Nodo \textit{chatbot}, de intención, de acción o subchatbot & Llamada a \texttt{add\_chatbot\_node}, \texttt{add\_intent\_node}, \texttt{add\_action\_node} o \texttt{add\_bot\_node}, respectivamente. \\ \hline
     Arista que sale de un nodo \textit{chatbot}, de acción o subchatbot& Parámetro \texttt{goto} del nodo de origen. \\ \hline
     Intenciones de un nodo de intención & Parámetros \texttt{intents}, \texttt{default} y \texttt{sticky\_intentions}. \\ \hline
@@ -175,7 +175,8 @@ El Código~\ref{COD:WEBAPP:GENERADO} muestra el código generado para un \textit
 
 \begin{codefloat}[tb]
 \begin{lstlisting}[style=numbered,language=Python,showstringspaces=false,label=COD:WEBAPP:GENERADO,caption={[Código generado por \textit{TaskGraph Designer}]Código generado por \textit{TaskGraph Designer} de un \textit{chatbot} con un nodo \textit{chatbot} que pide la sala que se quiere reservar y un nodo de acción que confirma la reserva.
-Se han omitido el comentario inicial, los \texttt{import}, la función \texttt{confirmar\_action} y el bloque que inicia la conversación por consola.}]
+Se han omitido el comentario inicial, los \texttt{import}, la función \texttt{confirmar\_action} y el bloque que inicia la conversación por consola.
+No aparece \texttt{api\_key} porque se lee de las variables de entorno.}]
 guardar_sala = tool_save(
     field="sala",
     description="Guarda la sala que quiere reservar el usuario.",
@@ -215,6 +216,7 @@ Antes de generar el código, el editor comprueba la definición del \textit{chat
 Si detecta algún error, muestra un mensaje al usuario describiéndolo y no se genera el código.
 
 En primer lugar, comprueba que hay al menos un nodo, que los campos del estado no empiezan por guion bajo ni coinciden con los reservados por la librería (\texttt{messages} y \texttt{summary}) y que el número de mensajes que se mantienen al resumir no es negativo.
+Verifica que se haya escrito la clave API del proveedor del LLM o se haya marcado que está en las variables de entorno.
 Después revisa que cada nodo tenga un nombre único que no empiece por guion bajo, y se asegura de que tenga los parámetros propios de su tipo.
 También comprueba en los nodos \textit{chatbot}, que los campos de \texttt{required\_fields} y \texttt{sets} estén declarados en el estado, que las asignaciones tengan valor, que los nodos con \texttt{required\_fields} tengan una arista de salida y que si usan una base de conocimiento recuperen al menos un documento.
 Los nodos de intención deben tener al menos una intención, con nombres no vacíos y distintos entre sí y un nodo destino existente, además de un nodo por defecto.
@@ -222,7 +224,8 @@ Por su parte, los nodos de acción deben tener código y unos \texttt{resets} co
 A continuación, recorre el grafo desde el nodo de entrada siguiendo las aristas y los destinos de las intenciones, y comprueba que todos los nodos son alcanzables.
 
 Por último, revisa las herramientas y las bases de conocimiento.
-Las herramientas deben tener nombre y los campos necesarios de cada tipo: un campo del estado declarado, un valor que guardar o una función que empiece por \texttt{def}. Las bases de conocimiento deben tener nombre y documentos o un archivo del que leerlos.
+Las herramientas deben tener nombre y los campos necesarios de cada tipo: un campo del estado declarado, un valor que guardar o una función que empiece por \texttt{def}.
+Las bases de conocimiento deben tener nombre, documentos o un archivo del que leerlos y, si su proveedor de \textit{embeddings} no es local, una clave API o la indicación de que ya está en el entorno.
 Además, como todas ellas se convierten en variables del mismo archivo, se comprueba que ningún nombre del código generado se repite.
 Esto incluye los nombres de las herramientas, bases de conocimiento, funciones auxiliares (validadores, funciones personalizadas y funciones \texttt{\_action}), alias de los subchatbots y nombres que ya usa el propio archivo (como \texttt{bot}, \texttt{TaskBotBuilder} o las funciones de la librería).
 Muchas de estas comprobaciones coinciden con las de la librería, descritas en la Sección~\ref{SEC:LIBRERIA:VALIDACION}, con la diferencia de que el editor las realiza sin necesidad de ejecutar \textit{Python}.

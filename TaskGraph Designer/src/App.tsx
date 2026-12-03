@@ -283,7 +283,7 @@ function Editor() {
 
   function newBase() {
     const id = idGenerator('knowledge', bases);
-    const baseNew: KnowledgeBase = { id: id, name: id, source: 'path', path: '', documents: '', provider: 'local', model: '' };
+    const baseNew: KnowledgeBase = { id: id, name: id, source: 'path', path: '', documents: '', provider: 'local', model: '', apiKey: '', apiKeyEnv: false };
     setBases([...bases, baseNew]);
     seleccionarBase(id);
   }

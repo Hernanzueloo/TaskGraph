@@ -142,6 +142,26 @@ export function RightPanelBot({ config, setConfig, nodos, herramientas, setHerra
         />
       </label>
 
+      <label className="right-panel-check">
+        <input
+          type="checkbox"
+          checked={config.apiKeyEnv}
+          onChange={(evento) => cambiarConfig({ apiKeyEnv: evento.target.checked })}
+        />
+        La API Key está en la variable de entorno {config.provider.toUpperCase()}_API_KEY
+      </label>
+
+      {!config.apiKeyEnv && (
+        <label className="right-panel-campo">
+          API Key
+          <input
+            type="password"
+            value={config.apiKey}
+            onChange={(evento) => cambiarConfig({ apiKey: evento.target.value })}
+          />
+        </label>
+      )}
+
       <label className="right-panel-campo">
         Temperatura
         <input
