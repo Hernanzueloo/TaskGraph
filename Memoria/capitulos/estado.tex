@@ -90,10 +90,13 @@ Por este motivo, es el que se ha elegido como base de la librería y se explicar
 Además de los \textit{frameworks} anteriores, existen herramientas que reducen o eliminan la necesidad de programar.
 En esta sección describimos un lenguaje declarativo y tres editores gráficos:
 
-\textbf{\textit{Taskyto}:} es un lenguaje de dominio específico para construir \textit{chatbots} orientados a tareas basados en LLMs~\cite{taskyto}, en cuyo desarrollo ha participado Juan de Lara, tutor de este trabajo.
+\textbf{\textit{Taskyto}:} es un lenguaje de dominio específico para construir \textit{chatbots} orientados a tareas basados en LLMs~\cite{taskyto,taskytoPaper}, en cuyo desarrollo ha participado Juan de Lara, tutor de este trabajo.
 En lugar de definir intenciones y frases de ejemplo, el desarrollador debe describir el \textit{chatbot} mediante archivos YAML.
 Cada módulo se encarga de una parte de la conversación, como responder preguntas frecuentes o recoger los datos necesarios para realizar una acción.
 Como comparte propósito con este trabajo, varios de sus \textit{chatbots} de ejemplo se han utilizado como referencia durante el desarrollo de la librería.
+Dentro del mismo proyecto se ha desarrollado \textit{Bot-Craft}~\cite{botcraft}, una plataforma web \textit{low-code} para crear y ejecutar \textit{chatbots} de \textit{Taskyto}.
+La definición se escribe en YAML, aunque la plataforma también incluye un asistente basado en LLMs para generar ese código a partir de una conversación en lenguaje natural.
+También permite visualizar el \textit{chatbot} como un grafo de sólo lectura.
 
 \textbf{\textit{LangFlow}:} es un editor gráfico de código abierto para construir aplicaciones basadas en LLMs~\cite{langflow}.
 El usuario arrastra componentes a un lienzo (como modelos, \textit{prompts}, herramientas, datos o almacenes vectoriales) y los conecta entre sí.
@@ -128,6 +131,8 @@ Además, ejecutar el diseño requiere usar un motor de ejecución concreto o lib
 
 \textit{Taskyto} sí está orientado a tareas, pero define un lenguaje propio que se usa para describir el \textit{chatbot}.
 En cambio, un \textit{chatbot} de \textit{TaskGraph} es código \textit{Python} que genera un grafo de \textit{LangGraph}, por lo que se puede modificar y combinar con cualquier otra librería.
+Además, aunque \textit{Bot-Craft} facilita el uso de \textit{Taskyto}, el \textit{chatbot} se sigue definiendo en YAML (su grafo sólo sirve para visualizarlo).
+En \textit{TaskGraph Designer} el grafo es la manera de crear y modificar el \textit{chatbot}.
 
 Ninguna de las herramientas analizadas combina un enfoque orientado a tareas con un resultado en código que el desarrollador pueda seguir modificando, y este trabajo pretende ofrecer esa posibilidad con dos herramientas complementarias.
 Por un lado, \textit{TaskGraph} proporciona elementos específicos para \textit{chatbots} orientados a tareas sobre un \textit{framework} muy utilizado actualmente.
