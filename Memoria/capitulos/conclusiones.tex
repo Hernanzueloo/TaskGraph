@@ -1,7 +1,40 @@
-\section{Conclusiones}
+En este capítulo, recogemos en la Sección~\ref{SEC:CONCLUSIONES:CONCLUSIONES} las conclusiones del trabajo respecto a los objetivos planteados en la Sección~\ref{SEC:INTRO:OBJETIVOS} y proponemos en la Sección~\ref{SEC:CONCLUSIONES:FUTURO} posibles líneas de trabajo futuro para \textit{TaskGraph} y \textit{TaskGraph Designer}.
 
-Texto.
+\section{Conclusiones}\label{SEC:CONCLUSIONES:CONCLUSIONES}
 
-\section{Trabajo futuro}
+El objetivo principal de este trabajo era simplificar y facilitar el desarrollo de agentes conversacionales orientados a tareas basados en LLM.
+Para ello hemos desarrollado dos herramientas complementarias: la librería \textit{TaskGraph}, construida sobre \textit{LangGraph}, y el editor gráfico \textit{TaskGraph Designer}, que permite generar código de esa librería.
 
-Texto.
+El estudio de las herramientas actuales comprobó que ninguna combinaba un enfoque orientado a tareas con un resultado en código que el desarrollador pudiera seguir modificando (Sección~\ref{SEC:ESTADO:COMPARATIVA}).
+
+Tras elegir \textit{LangGraph} como base de la librería, se recrearon con ella varios \textit{chatbots} de \textit{Taskyto}.
+Gracias a ellos identificamos las partes que se repetían en cada agente, que son las que automatiza la librería.
+
+\textit{TaskGraph} permite definir un \textit{chatbot} declarando sus nodos, aristas, campos del estado y herramientas, y genera a partir de ello el grafo de \textit{LangGraph}.
+La recogida de datos se automatiza con \texttt{required\_fields} y \texttt{goto}, las herramientas se definen fácilmente gracias a los constructores y se puede ejecutar código Python durante la ejecución mediante nodos de acción.
+Además, la librería incluye nodos de intención, RAG, subchatbots, resúmenes automáticos, persistencia en \textit{SQLite} y validación de la definición antes de construir el agente.
+
+\textit{TaskGraph Designer} permite construir estos mismos \textit{chatbots} sin apenas tener que escribir código. 
+El editor valida el diseño en el navegador, genera un código legible similar al que escribiría un desarrollador y permite probar el resultado desde su propia ventana de chat.
+
+En cuanto a la evaluación, los cuatro \textit{chatbots} construidos siguieron el flujo definido en su grafo en casi todas las conversaciones, salvo en algunas de las pruebas más extremas, y tanto la librería como el editor detectaron los errores de definición introducidos deliberadamente.
+Todos los elementos de los \textit{chatbots} de \textit{Taskyto} utilizados pueden representarse con \textit{TaskGraph}.
+Respecto a \textit{LangGraph}, la librería reduce el código alrededor de un 57\,\% (Tabla~\ref{TB:PRUEBAS:LINEAS}) y el número de funciones totales que escribe el desarrollador pasa de 49 a 5 (Tabla~\ref{TB:PRUEBAS:ELEMENTOS}).
+Respecto a \textit{Taskyto}, el tamaño de las definiciones es similar, con la ventaja de que el resultado es código \textit{Python} que puede ampliarse y combinarse con otras librerías.
+
+Ambas herramientas reducen el código repetitivo y simplifican enormemente la construcción de un \textit{chatbot} orientado a tareas.
+Por lo tanto, consideramos que el objetivo principal del trabajo se ha cumplido.
+A cambio, se sacrifica parte de la expresividad de \textit{LangGraph} además de presentar las limitaciones expuestas en las Secciones~\ref{SEC:LIBRERIA:LIMITACIONES} y~\ref{SEC:WEBAPP:LIMITACIONES}.
+
+\section{Trabajo futuro}\label{SEC:CONCLUSIONES:FUTURO}
+
+En la comparación de la Sección~\ref{SEC:PRUEBAS:RESULTADOS} se enumeraron distintas funcionalidades de \textit{Taskyto} que \textit{TaskGraph} no ofrece.
+Por ejemplo, podrían incorporarse a la librería y al editor la interpretación de fechas y horas, permitir fijar el texto de una respuesta, que se pueda decidir si el LLM reformula un mensaje o definir conversaciones de prueba para hacer comprobaciones automáticas.
+
+En cuanto a la librería, podrían resolverse las limitaciones de la Sección~\ref{SEC:LIBRERIA:LIMITACIONES}.
+Por un lado, se podrían evitar la llamada innecesaria al LLM y la búsqueda extra del RAG que se hacen al volver de una herramienta.
+Por otro lado, persistir la base de datos vectorial evitaría vectorizar los documentos cada vez que se ejecuta el código.
+Además, añadir que distintos nodos puedan utilizar diferentes modelos permitiría usar uno más económico para la clasificación de intenciones.
+
+En cuanto al editor gráfico, una mejora sería poder abrir un archivo escrito con la librería y reconstruir su grafo, de ese modo la generación de código funcionaría en ambos sentidos.
+También sería útil probar varios diseños a la vez desde distintas pestañas y comprobar la estructura de los proyectos al abrirlos.

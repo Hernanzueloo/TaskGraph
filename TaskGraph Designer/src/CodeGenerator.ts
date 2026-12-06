@@ -51,7 +51,7 @@ export function validarBot(config: BotConfig, nodos: CustomNode[], aristas: Edge
   }
 
   if (!config.apiKeyEnv && !config.apiKey) {
-    throw new Error('Falta la API Key del proveedor del LLM.');
+    throw new Error('Falta la API Key del proveedor del LLM o marcar que está en las variables de entorno.');
   }
 
   // Memoria

@@ -34,7 +34,7 @@ export const configInic: BotConfig = {
   provider: 'openai',
   temperature: 0,
   apiKey: '',
-  apiKeyEnv: false,
+  apiKeyEnv: true,
 
   entryNode: '',
 
