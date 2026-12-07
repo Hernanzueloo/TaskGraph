@@ -1,0 +1,111 @@
+En este apéndice se recoge el código completo de la versión en \textit{Taskyto} del \textit{chatbot} \textit{pizza-shop} utilizado en la evaluación (Sección~\ref{SEC:PRUEBAS:CHATBOTS}).
+
+Se divide en un archivo YAML por módulo y un archivo de configuración.
+
+\begin{lstlisting}[style=numbered,showstringspaces=false,breaklines=true,label=COD:AP:PIZZA:TOPLEVEL,caption={[\texttt{top\_level.yaml} de \textit{pizza-shop} en \textit{Taskyto}]Módulo \texttt{top\_level} de la versión en \textit{Taskyto} del \textit{chatbot} \textit{pizza-shop}.}]
+modules:
+    - name: top-level
+      kind: menu
+      presentation: |
+          You are a chatbot which helps users of a pizza shop to order a pizza.
+      fallback: I'm sorry it's a little loud in my pizza shop, can you say that again?
+
+      items:
+          - title: Hours. To answer questions about the opening hours.
+            kind: answer
+            answer: every day from 1pm to 11:30pm
+          - title: order
+            kind: sequence
+            memory: full
+            goback: true
+            references:
+              - pizza_size
+              - pizza_toppings
+              - drink_order
+          - title: Welcome. To say hello to the customers.
+            kind: answer
+            answer: |
+              Welcome to my pizza shop. I'm the owner and I'm happy to help you.
+              What can I do for you?
+\end{lstlisting}
+
+\begin{lstlisting}[style=numbered,showstringspaces=false,breaklines=true,label=COD:AP:PIZZA:PIZZASIZE,caption={[\texttt{pizza\_size.yaml} de \textit{pizza-shop} en \textit{Taskyto}]Módulo \texttt{pizza\_size} de la versión en \textit{Taskyto} del \textit{chatbot} \textit{pizza-shop}.}]
+name: pizza_size
+kind: data_gathering
+description: Useful for asking the size of a pizza.
+data:
+  - size:
+      type: enum
+      values:
+        - small
+        - medium
+        - big:
+            - large
+            - huge
+
+on-success:
+  execute:
+    language: python
+    code: print(f"Order pizza {size}")
+  response:
+    text: "Thanks for ordering a {{size}} pizza!"
+    rephrase: simple
+\end{lstlisting}
+
+\begin{lstlisting}[style=numbered,showstringspaces=false,breaklines=true,label=COD:AP:PIZZA:PIZZATOPPINGS,caption={[\texttt{pizza\_toppings.yaml} de \textit{pizza-shop} en \textit{Taskyto}]Módulo \texttt{pizza\_toppings} de la versión en \textit{Taskyto} del \textit{chatbot} \textit{pizza-shop}.}]
+name: pizza_toppings
+kind: data_gathering
+description: Useful for asking the toppings of the pizza.
+data:
+  - toppings:
+      type: enum
+      values:
+        - cheese
+        - mushrooms
+        - pepper
+        - ham
+        - bacon
+        - pepperoni
+        - olives
+        - corn
+        - chicken
+
+on-success:
+  execute:
+    language: python
+    code: |
+      print(f"Ordered toppings {toppings}")
+  response:
+    text: "Great, a pizza with {toppings}!"
+    rephrase: in-caller
+\end{lstlisting}
+
+\begin{lstlisting}[style=numbered,showstringspaces=false,breaklines=true,label=COD:AP:PIZZA:DRINKORDER,caption={[\texttt{drink\_order.yaml} de \textit{pizza-shop} en \textit{Taskyto}]Módulo \texttt{drink\_order} de la versión en \textit{Taskyto} del \textit{chatbot} \textit{pizza-shop}.}]
+name: drink_order
+kind: data_gathering
+description: Useful for asking one drink for the pizza order
+data:
+  - drinks:
+      type: enum
+      values:
+        - coke
+        - sprite
+        - water
+
+on-success:
+  execute:
+    language: python
+    code: print("Ordered drink")
+  response:
+    text: "Ok, I have received your order for {drinks}. Enjoy your pizza and drinks!"
+    rephrase: simple
+\end{lstlisting}
+
+\begin{lstlisting}[style=numbered,showstringspaces=false,breaklines=true,label=COD:AP:PIZZA:CONFIG,caption={[\texttt{default.yaml} de \textit{pizza-shop} en \textit{Taskyto}]Configuración de la versión en \textit{Taskyto} del \textit{chatbot} \textit{pizza-shop}.}]
+# We use gpt-3.5-turbo-1106 because it doesn't work, so we can test that the
+# the specification for the modules (below) actually works. gpt-3.5-turbo-0301, gpt-4
+default_llm:
+  id: gpt-4o-mini
+  temperature: 0.0
+languages: English, Spanish
+\end{lstlisting}
