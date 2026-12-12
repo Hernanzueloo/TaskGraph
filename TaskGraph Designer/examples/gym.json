@@ -1,0 +1,190 @@
+{
+  "nodes": [
+    {
+      "id": "intent_1",
+      "type": "intent",
+      "position": {
+        "x": 213.78571192423502,
+        "y": 108.21428571428572
+      },
+      "data": {
+        "name": "menu",
+        "prompt": "Eres el encargado de identificar la intención del usuario.\nClasifica ÚNICAMENTE el último mensaje del usuario en una de las categorías disponibles.\nDebes distinguir si el usuario quiere reservar una clase o tiene una pregunta sobre el gimnasio.",
+        "intents": [
+          {
+            "name": "reservar",
+            "target": "chatbot_1",
+            "sticky": false
+          },
+          {
+            "name": "preguntar",
+            "target": "chatbot_2",
+            "sticky": false
+          }
+        ],
+        "default": "chatbot_2"
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "nodo-entrada"
+    },
+    {
+      "id": "chatbot_1",
+      "type": "chatbot",
+      "position": {
+        "x": 59.02380716233027,
+        "y": 223.51190476190476
+      },
+      "data": {
+        "name": "pedir_datos",
+        "prompt": "Eres parte del chatbot de un gimnasio, que permite hacer reservas de clase. Tu función es pedir al usuario el tipo de clase y el día que desea reservar. Cuando sepas el tipo de clase guárdalo con la herramienta guardar_clase y cuando sepas el día guárdalo con la herramienta guardar_dia.",
+        "tools": [
+          "save_1",
+          "save_2"
+        ],
+        "parallelToolCalls": true,
+        "requiredFields": [
+          "clase",
+          "dia"
+        ],
+        "sets": [],
+        "knowledge": "",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": ""
+    },
+    {
+      "id": "action_1",
+      "type": "action",
+      "position": {
+        "x": 60.57142620994931,
+        "y": 351.9642857142857
+      },
+      "data": {
+        "name": "confirmar",
+        "action": "return f\"Tu clase de {state['clase']} para el {state['dia']} está reservada. ¡Te esperamos!\"",
+        "resets": [
+          {
+            "field": "clase",
+            "value": "None"
+          },
+          {
+            "field": "dia",
+            "value": "None"
+          }
+        ],
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "",
+      "dragging": false
+    },
+    {
+      "id": "chatbot_2",
+      "type": "chatbot",
+      "position": {
+        "x": 421.8186646612618,
+        "y": 225.86282329994262
+      },
+      "data": {
+        "name": "preguntas",
+        "prompt": "Eres parte del chatbot de un gimnasio. Tu función es responder las preguntas del usuario con la información que se recupera de la base de conocimiento. No te inventes información, si no sabes algo, díselo al usuario. Sólo debes responder preguntas relacionadas con el gimnasio.",
+        "tools": [],
+        "parallelToolCalls": true,
+        "requiredFields": [],
+        "sets": [],
+        "knowledge": "knowledge_1",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": ""
+    }
+  ],
+  "edges": [
+    {
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20
+      },
+      "source": "chatbot_1",
+      "target": "action_1",
+      "id": "xy-edge__chatbot_1-action_1"
+    }
+  ],
+  "config": {
+    "name": "gym",
+    "welcomeMessage": "¡Hola! Soy el asistente del gimnasio. ¿En qué puedo ayudarte?",
+    "model": "gpt-4o-mini",
+    "provider": "openai",
+    "temperature": 0,
+    "apiKey": "",
+    "apiKeyEnv": true,
+    "entryNode": "intent_1",
+    "summarizeEnabled": false,
+    "threshold": 6,
+    "keep": 4,
+    "sqliteMemory": false,
+    "dbPath": "chat_memory.sqlite",
+    "stateFields": [
+      "clase",
+      "dia"
+    ]
+  },
+  "herramientas": [
+    {
+      "id": "save_1",
+      "type": "save",
+      "name": "guardar_clase",
+      "description": "Esta herramienta sirve para guardar el valor que pases como argumento en el campo clase del estado. Las únicas opciones posibles son pilates y calistenia.",
+      "field": "clase",
+      "tipo": "str",
+      "options": [
+        "pilates",
+        "calistenia"
+      ],
+      "validator": ""
+    },
+    {
+      "id": "save_2",
+      "type": "save",
+      "name": "guardar_dia",
+      "description": "Esta herramienta sirve para guardar el valor que pases como argumento en el campo dia del estado.",
+      "field": "dia",
+      "tipo": "str",
+      "options": [],
+      "validator": ""
+    }
+  ],
+  "bases": [
+    {
+      "id": "knowledge_1",
+      "name": "info_gimnasio",
+      "source": "list",
+      "path": "",
+      "documents": "El gimnasio abre de lunes a viernes de 7:00 a 22:00 y los sábados de 9:00 a 14:00.\n\nLa cuota mensual cuesta 35 € y la matrícula 20 €.\n\nLos domingos y festivos el gimnasio está cerrado.\n\nLas clases de pilates son los lunes y miércoles a las 18:00, y las de calistenia los martes y jueves a las 19:00.\n\nCada clase dura 50 minutos y tienen 15 plazas.\n\nLas reservas se pueden cancelar gratuitamente con al menos 2 horas de antelación.\n\nEl gimnasio tiene vestuarios, duchas, taquillas y piscina.\n\nLos menores de 16 años sólo pueden entrenar acompañados de un adulto.",
+      "provider": "local",
+      "model": "",
+      "apiKey": "",
+      "apiKeyEnv": false
+    }
+  ]
+}
