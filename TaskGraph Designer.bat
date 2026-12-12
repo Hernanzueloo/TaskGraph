@@ -7,6 +7,5 @@ if not exist venv-windows (
     venv-windows\Scripts\python -m pip install -r requirements.txt
 )
 
-cd TaskGraph
-..\venv-windows\Scripts\python iniciar_server.py
+venv-windows\Scripts\python "TaskGraph Designer\iniciar_server.py"
 pause

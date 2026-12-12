@@ -1,4 +1,4 @@
-// Ventana de chat para probar el bot contra el servidor (TaskGraph/server.py)
+// Ventana de chat para probar el bot usando el servidor (TaskGraph Designer/server.py)
 
 import { useState } from 'react';
 import './ChatPanel.css';

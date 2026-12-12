@@ -1,9 +1,11 @@
+import sys
 from pathlib import Path
 from typing import Optional
 from pydantic import BaseModel
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "TaskGraph"))
 from src import TaskBot
 
 app = FastAPI()
@@ -32,7 +34,7 @@ def new_bot(body: BodyCode) -> dict:
         raise HTTPException(status_code=400, detail=f"Error al construir el chatbot: {e}")
 
     if not isinstance(vars.get("bot"), TaskBot):
-        raise HTTPException(status_code=400, detail=f"Error al construir el chatbot: {e}")
+        raise HTTPException(status_code=400, detail="Error al construir el chatbot: el código no define la variable bot")
 
     bot = vars["bot"]
     return {}
@@ -52,5 +54,5 @@ def new_msg(body: BodyMsg) -> dict:
     return {"reply": respuesta}
 
 # El mismo servidor se usa para la WebApp
-dist_folder = Path(__file__).resolve().parent.parent / "TaskGraph Designer" / "dist"
+dist_folder = Path(__file__).resolve().parent / "dist"
 app.mount("/", StaticFiles(directory=dist_folder, html=True))
