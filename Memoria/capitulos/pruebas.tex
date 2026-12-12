@@ -1,6 +1,7 @@
 En este capítulo, presentamos las pruebas realizadas para evaluar \textit{TaskGraph} y \textit{TaskGraph Designer}, así como sus resultados.
 Comenzaremos describiendo los \textit{chatbots} utilizados (Sección~\ref{SEC:PRUEBAS:CHATBOTS}) y las pruebas funcionales realizadas con ellos (Sección~\ref{SEC:PRUEBAS:FUNCIONALES}).
 Después, compararemos estos \textit{chatbots} con sus versiones en \textit{LangGraph} y en \textit{Taskyto}, analizando la expresividad de la librería (Sección~\ref{SEC:PRUEBAS:EXPRESIVIDAD}), las líneas de código (Sección~\ref{SEC:PRUEBAS:LINEAS}) y los elementos que debe declarar el desarrollador (Sección~\ref{SEC:PRUEBAS:ELEMENTOS}).
+A continuación, presentaremos la prueba de usabilidad realizada para \textit{TaskGraph Designer} (Sección~\ref{SEC:PRUEBAS:USABILIDAD}).
 Por último, resumiremos los resultados obtenidos (Sección~\ref{SEC:PRUEBAS:RESULTADOS}).
 
 \section{\textit{Chatbots} de evaluación}\label{SEC:PRUEBAS:CHATBOTS}
@@ -146,6 +147,29 @@ Además, respecto a \textit{LangGraph}, en general se declaran los mismos nodos 
 Respecto a \textit{Taskyto}, \textit{TaskGraph} declara más nodos y conexiones.
 Esto se debe a que las acciones y la respuesta por defecto tienen su propio nodo, mientras que en \textit{Taskyto} forman parte de la recogida de datos y del menú.
 
+\section{Prueba de usabilidad}\label{SEC:PRUEBAS:USABILIDAD}
+
+Para evaluar la facilidad de uso de \textit{TaskGraph Designer}, hemos realizado una prueba de usabilidad con 18 participantes.
+La mayoría de ellos eran jóvenes (16 de los 18 tenían menos de 30 años) y 15 tenían conocimientos altos de informática.
+Cada participante siguió el guion del Apéndice~\ref{AP:SUS}, que incluye una introducción al editor gráfico y una serie de tareas para construir un \textit{chatbot} para un gimnasio.
+Estas tareas cubren las funcionalidades principales del editor: añadir campos al estado, crear los nodos, las herramientas y la base de conocimiento, revisar el \textit{chatbot}, probarlo desde la ventana de chat y generar su código.
+Durante la prueba se midió el tiempo que tardaba cada participante en completarlas y se registró si la revisión del \textit{chatbot} había encontrado errores.
+Al terminar, los participantes respondieron al cuestionario SUS (\textit{System Usability Scale})~\cite{SUS} y a dos preguntas abiertas sobre lo que más les había gustado y lo que cambiarían.
+
+En el cuestionario SUS, el participante valora diez afirmaciones sobre el sistema del 1 (totalmente en desacuerdo) al 5 (totalmente de acuerdo), y a partir de sus respuestas se aplica una fórmula para obtener una puntuación de 0 a 100.
+La puntuación media fue de 89,86, la mínima de 72,5 y la máxima de 100.
+Como las puntuaciones superiores a 85 se suelen considerar excelentes~\cite{SUS}, el resultado indica que el editor es fácil de usar e intuitivo.
+
+El tiempo empleado osciló entre los 16 minutos y 46 segundos y los 29 minutos y 7 segundos, con una media de 21 minutos y 31 segundos.
+Todos los participantes completaron las tareas, aunque en general los que tenían menos conocimientos informáticos necesitaron más tiempo.
+En dos ocasiones la revisión del \textit{chatbot} encontró errores, que los participantes supieron corregir con ayuda de la información mostrada por el editor.
+
+Basándonos en las preguntas abiertas, lo que más gustó a los participantes fue poder probar el \textit{chatbot} desde el propio editor, ver su estructura como un grafo sin tener que escribir código y la generación automática del código.
+Por otro lado, la dificultad más repetida fue entender en qué sentido se conectan los nodos, y varios participantes sugirieron que la ventana de chat se actualizara al modificar el \textit{chatbot}.
+Otros comentaron que no les quedaba claro qué escribir en los \textit{prompts} o que la interfaz mostraba demasiados elementos a la vez.
+
+Debe tenerse en cuenta que la muestra es pequeña y poco variada, por lo que estos resultados podrían no ser representativos de todos los usuarios.
+
 \section{Resultados}\label{SEC:PRUEBAS:RESULTADOS}
 
 Las pruebas funcionales muestran que los \textit{chatbots} construidos con \textit{TaskGraph} siguen el flujo definido en su grafo, que la librería y el editor detectan los errores de definición más habituales antes de ejecutar el \textit{chatbot}, y que \textit{TaskGraph Designer} permite construir \textit{chatbots} completos.
@@ -154,3 +178,4 @@ Respecto a \textit{LangGraph}, reduce el código a menos de la mitad y simplific
 Respecto a \textit{Taskyto}, permite construir los mismos \textit{chatbots} con un tamaño similar, con la ventaja de que el resultado es código \textit{Python} que puede ampliarse y modificarse libremente, además de ofrecer las funcionalidades adicionales vistas en la Sección~\ref{SEC:PRUEBAS:EXPRESIVIDAD}.
 Por su parte, \textit{Taskyto} ofrece elementos más específicos para describir los datos (como sinónimos o la interpretación de fechas y horas), fijar el texto de una respuesta y decidir si el LLM lo reformula, y definir conversaciones de prueba para hacer comprobaciones automáticas.
 Estas funcionalidades son posibles mejoras para la librería.
+Por último, en la prueba de usabilidad \textit{TaskGraph Designer} obtuvo una puntuación SUS media de 89,86 y todos los participantes completaron las tareas, lo que indica que es fácil de usar e intuitiva.
