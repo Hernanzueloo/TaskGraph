@@ -6,11 +6,11 @@ Por último, resumiremos los resultados obtenidos (Sección~\ref{SEC:PRUEBAS:RES
 
 \section{\textit{Chatbots} de evaluación}\label{SEC:PRUEBAS:CHATBOTS}
 
-Como vimos en la Sección~\ref{SEC:LIBRERIA:PROCESO}, varios \textit{chatbots} de ejemplo de \textit{Taskyto} se recrearon primero con \textit{LangGraph} y después con \textit{TaskGraph}, y hemos utilizado cinco de ellos para la evaluación.
-Para identificarlos hemos utilizado el nombre del proyecto de \textit{Taskyto}: \textbf{\textit{pizza-shop}} responde preguntas sobre el horario de una pizzería y recoge paso a paso los datos para hacer el pedido de una pizza (tamaño, ingrediente y bebida), \textbf{\textit{bike-shop}} responde preguntas frecuentes de una tienda de bicicletas y registra citas (con su fecha, hora y servicio), \textbf{\textit{photography}} responde preguntas frecuentes de una tienda de fotografía, reserva citas y estima el precio de una sesión, \textbf{\textit{EPS-academic-helper}} responde preguntas frecuentes sobre distintos temas de la Escuela Politécnica Superior de la Universidad Autónoma de Madrid, y \textbf{\textit{smart\_calculator}} pide una operación aritmética (suma, resta, multiplicación o división) y sus dos operandos, y devuelve el resultado.
+Además de los dos \textit{chatbots} de \textit{Taskyto} mencionados en la Sección~\ref{SEC:LIBRERIA:PROCESO}, se recrearon otros cuatro con \textit{LangGraph} y con \textit{TaskGraph}, y hemos utilizado los seis para la evaluación.
+Para identificarlos hemos utilizado el nombre del proyecto de \textit{Taskyto}: \textbf{\textit{pizza-shop}} responde preguntas sobre el horario de una pizzería y recoge paso a paso los datos para hacer el pedido de una pizza (tamaño, ingrediente y bebida), \textbf{\textit{bike-shop}} responde preguntas frecuentes de una tienda de bicicletas y registra citas (con su fecha, hora y servicio), \textbf{\textit{photography}} responde preguntas frecuentes de una tienda de fotografía, reserva citas y estima el precio de una sesión, \textbf{\textit{EPS-academic-helper}} responde preguntas frecuentes sobre distintos temas de la Escuela Politécnica Superior de la Universidad Autónoma de Madrid, \textbf{\textit{smart\_calculator}} pide una operación aritmética (suma, resta, multiplicación o división) y sus dos operandos, y devuelve el resultado, y \textbf{\textit{song-recommender}} recomienda canciones según el idioma y el género musical que indique el usuario.
 El código de las tres versiones de \textit{pizza-shop} puede consultarse en los Apéndices~\ref{AP:PIZZA:LANGGRAPH}, \ref{AP:PIZZA:TASKGRAPH} y~\ref{AP:PIZZA:TASKYTO}.
 
-Entre los cinco cubren las funcionalidades más habituales de un agente conversacional orientado a tareas: conversaciones generales, preguntas frecuentes, clasificación de la intención y recogida de datos seguida de una acción.
+Entre los seis cubren las funcionalidades más habituales de un agente conversacional orientado a tareas: conversaciones generales, preguntas frecuentes, clasificación de la intención y recogida de datos seguida de una acción.
 
 \section{Pruebas funcionales}\label{SEC:PRUEBAS:FUNCIONALES}
 
@@ -39,8 +39,8 @@ Otros errores de \textit{TaskGraph} no se pueden dar en el editor gráfico, como
 
 \subsection{Recreación con \textit{TaskGraph Designer}}\label{SEC:PRUEBAS:DESIGNER}
 
-Para comprobar que el editor permite construir \textit{chatbots} completos, \textit{bike-shop} y \textit{EPS-academic-helper} se diseñaron en \textit{TaskGraph Designer}, y posteriormente se generó su código.
-En cambio, \textit{pizza-shop}, \textit{photography} y \textit{smart\_calculator} se escribieron directamente con la librería.
+Para comprobar que el editor permite construir \textit{chatbots} completos, \textit{bike-shop}, \textit{EPS-academic-helper} y \textit{song-recommender} se diseñaron en \textit{TaskGraph Designer}, y posteriormente se generó su código.
+Los otros tres, \textit{pizza-shop}, \textit{photography} y \textit{smart\_calculator}, se escribieron directamente con la librería.
 
 \section{Comparación con \textit{LangGraph} y \textit{Taskyto}}\label{SEC:PRUEBAS:COMPARACION}
 
@@ -61,7 +61,7 @@ Para probar que los \textit{chatbots} de \textit{Taskyto} pueden construirse con
   \item \texttt{begin}: parámetro \texttt{welcome\_message} del método \texttt{chat}.
 \end{itemize}
 
-Todos los elementos de los cinco \textit{chatbots} usados para la comparación tienen un equivalente en \textit{TaskGraph}, por lo que pueden construirse con la librería.
+Todos los elementos de los seis \textit{chatbots} usados para la comparación tienen un equivalente en \textit{TaskGraph}, por lo que pueden construirse con la librería.
 Además, \textit{TaskGraph} ofrece funcionalidades adicionales como los resúmenes de la conversación, las consultas SQL o la búsqueda en internet.
 
 \subsection{Líneas de código}\label{SEC:PRUEBAS:LINEAS}
@@ -69,7 +69,8 @@ Además, \textit{TaskGraph} ofrece funcionalidades adicionales como los resúmen
 Hemos contado las líneas de código de cada definición sin tener en cuenta las líneas en blanco ni los comentarios.
 En \textit{Python} se incluyen los \texttt{import} y se excluye lo que no define el \textit{chatbot}: la consola, la impresión del estado, la generación de la imagen del grafo en \textit{LangGraph}...
 Para los ejemplos de \textit{Taskyto} se cuentan los YAML de los módulos y de configuración.
-En \textit{photography} se han sumado las cinco preguntas frecuentes que su versión de \textit{TaskGraph} lee de un archivo de texto (ya que la de \textit{LangGraph} las incluye en el código) y el archivo \texttt{estimate.py} para su versión de \textit{Taskyto}.
+En \textit{photography} se han sumado las cinco preguntas frecuentes que su versión de \textit{TaskGraph} lee de un archivo de texto (ya que las de \textit{LangGraph} y \textit{Taskyto} las incluyen en el código) y el archivo \texttt{estimate.py} para su versión de \textit{Taskyto}.
+Del mismo modo, en la versión de \textit{Taskyto} de \textit{song-recommender} se ha sumado el archivo \texttt{recommender.py}.
 La Tabla~\ref{TB:PRUEBAS:LINEAS} muestra el resultado.
 
 \begin{table}[Líneas de código de cada \textit{chatbot}]{TB:PRUEBAS:LINEAS}{Líneas de código de cada \textit{chatbot} en \textit{LangGraph}, \textit{TaskGraph} y \textit{Taskyto}, y porcentaje de reducción de \textit{TaskGraph} respecto a \textit{LangGraph}.}
@@ -82,7 +83,8 @@ La Tabla~\ref{TB:PRUEBAS:LINEAS} muestra el resultado.
     \textit{photography} & 297 & 161 & 147 & 46\,\% \\ \hline
     \textit{pizza-shop} & 253 & 101 & 87 & 60\,\% \\ \hline
     \textit{smart\_calculator} & 109 & 64 & 47 & 41\,\% \\ \hline
-    \textbf{Total} & \textbf{970} & \textbf{435} & \textbf{387} & \textbf{55\,\%} \\ \hline
+    \textit{song-recommender} & 103 & 48 & 65 & 53\,\% \\ \hline
+    \textbf{Total} & \textbf{1073} & \textbf{483} & \textbf{452} & \textbf{55\,\%} \\ \hline
   \end{tabular}
 \end{table}
 
@@ -140,7 +142,8 @@ En \textit{Taskyto}, los módulos se han contado como nodos, las referencias ent
     \textit{photography} & 8 & 9 & 18 & 7 & 6 & 3 & 5 & 4 & 3 \\ \hline
     \textit{pizza-shop} & 9 & 10 & 15 & 5 & 4 & 1 & 4 & 3 & 3 \\ \hline
     \textit{smart\_calculator} & 3 & 4 & 7 & 2 & 1 & 1 & 2 & 1 & 1 \\ \hline
-    \textbf{Total} & \textbf{27} & \textbf{32} & \textbf{56} & \textbf{22} & \textbf{17} & \textbf{6} & \textbf{16} & \textbf{11} & \textbf{8} \\ \hline
+    \textit{song-recommender} & 3 & 4 & 6 & 2 & 1 & 1 & 3 & 2 & 2 \\ \hline
+    \textbf{Total} & \textbf{30} & \textbf{36} & \textbf{62} & \textbf{24} & \textbf{18} & \textbf{7} & \textbf{19} & \textbf{13} & \textbf{10} \\ \hline
   \end{tabular}
 \end{table}
 
@@ -149,7 +152,7 @@ En \textit{LangGraph} definir una herramienta, nodo o enrutador requiere escribi
 Además, respecto a \textit{LangGraph}, en general se declaran los mismos nodos o menos, y menos conexiones.
 Respecto a \textit{Taskyto}, \textit{TaskGraph} declara más nodos y conexiones.
 Esto se debe a que las acciones y la respuesta por defecto tienen su propio nodo, mientras que en \textit{Taskyto} forman parte de la recogida de datos y del menú.
-La única excepción es \textit{smart\_calculator}, donde ambos declaran los mismos nodos y conexiones, ya que al tener una sola tarea su versión de \textit{TaskGraph} no necesita un nodo de intención.
+Las excepciones son \textit{smart\_calculator} y \textit{song-recommender}, ya que al tener una sola tarea su versión de \textit{TaskGraph} no necesita un nodo de intención.
 
 \section{Prueba de usabilidad}\label{SEC:PRUEBAS:USABILIDAD}
 
