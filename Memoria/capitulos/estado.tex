@@ -9,20 +9,21 @@ Por último, compararemos estas herramientas con las desarrolladas en este traba
 
 Cuando se interactúa con un agente conversacional orientado a tareas, el usuario conversa con él para lograr un objetivo concreto.
 Esto puede usarse tanto para hacer un pedido \textit{online}, como para hacer una reserva en un restaurante o para consultar un dato concreto de la universidad.
-Su funcionamiento se suele dividir en tres partes.
+Su funcionamiento se suele dividir en cuatro partes.
 En primer lugar, debe comprender el mensaje e identificar tanto la intención del usuario como los datos que proporciona.
 Una vez identificados, decide cómo continuar la conversación a partir de la información previa.
+Cuando tiene todo lo necesario, ejecuta la acción de la tarea, como hacer una consulta, guardar datos en una base de datos o llamar a un servicio web.
 Finalmente, genera el mensaje de respuesta que recibe el usuario.
 
 La mayoría de las tareas necesitan una serie de datos para poder completarse, por ejemplo, para pedir una pizza hay que conocer su tamaño y sus ingredientes.
 Por ello, el agente debe identificar qué datos faltan y preguntar por ellos.
 Después, debe comprobar que los valores recibidos son válidos y, sólo cuando los tenga todos, ejecutar la acción.
-Este patrón de recogida de datos, es muy habitual en este tipo de agentes.
+Este patrón de recogida de datos es muy habitual en este tipo de agentes~\cite{taskOrientedSurvey}.
 Como veremos en el Capítulo~\ref{CAP:Libreria}, es también uno de los que automatiza la librería desarrollada.
 
 \subsection{Grandes modelos de lenguaje}\label{SEC:ESTADO:LLM}
 
-Un LLM es una red neuronal entrenada con grandes cantidades de texto para predecir cómo continúa una secuencia de texto~\cite{speechLang}.
+Un LLM es una red neuronal entrenada con grandes cantidades de texto para predecir cómo continúa una secuencia de texto~\cite{3295222.3295349}.
 El texto que recibe se denomina \textit{prompt} y se divide en unidades llamadas \textit{tokens}.
 El número de \textit{tokens} determina el coste de cada llamada y la cantidad máxima de texto que el modelo puede procesar (ventana de contexto).
 En una conversación, el \textit{prompt} suele estar formado por un mensaje de sistema (con las instrucciones del desarrollador) y por los mensajes intercambiados con el usuario.
@@ -42,6 +43,7 @@ Para mitigar estas limitaciones y ampliar lo que puede hacer el modelo, se utili
   
   \item \textbf{Uso de herramientas}: en el \textit{prompt}, también se suele añadir la descripción de un conjunto de funciones.
   Cuando lo considera necesario, el modelo pide la ejecución de una de ellas con unos argumentos concretos, la aplicación la ejecuta y le devuelve el resultado para que continúe.
+  Este proceso forma un bucle conocido como ReAct (\textit{Reasoning and Acting})~\cite{interConf}, en el que el modelo alterna entre razonar sobre el siguiente paso y actuar llamando a una herramienta, hasta que tiene la información necesaria para responder.
   Estas herramientas permiten que el LLM pueda consultar una base de datos, buscar en internet o guardar un dato.
 \end{itemize}
 
@@ -49,7 +51,7 @@ Un sistema que combina un LLM con herramientas y memoria, y tiene capacidad de d
 Pueden tener total autonomía para resolver problemas complejos o limitarse a intervenir en pasos concretos de un flujo de trabajo.
 Muchas veces se usa la segunda opción, ya que el comportamiento es más predecible y fácil de revisar.
 
-\section{Sistemas basados en intenciones}\label{SEC:ESTADO:INTENCIONES}
+\section{\textit{Chatbots} basados en intenciones}\label{SEC:ESTADO:INTENCIONES}
 
 Antes de la aparición de los LLMs, los agentes conversacionales orientados a tareas se desarrollaban usando sistemas basados en intenciones, desarrollados con herramientas como \textit{Dialogflow}~\cite{dialogflow} o \textit{Rasa}~\cite{rasaPaper}.
 Para entrenar el modelo de clasificación, el desarrollador declaraba las intenciones que el \textit{chatbot} debía reconocer y le proporcionaba frases de ejemplo.
@@ -58,7 +60,7 @@ También había que definir los datos que se debían extraer de los mensajes med
 Esta definición explícita permitía que el \textit{chatbot} tuviera un comportamiento predecible.
 A cambio, el desarrollador tenía que hacer un esfuerzo mayor, porque había que escribir frases de ejemplo para cada intención y redactar las respuestas para cada posible camino de la conversación.
 Además, el \textit{chatbot} no sabía cómo actuar cuando recibía un mensaje que no encajaba en ninguna de las intenciones declaradas.
-Los LLMs eliminan gran parte de este trabajo, pero hacen más complicado controlar el flujo de los agentes orientados a tareas.
+Los LLMs eliminan gran parte de este trabajo, pero hacen más complicado controlar el flujo de los agentes orientados a tareas~\cite{10.1145/3563657.3596138}.
 
 \section{\textit{Frameworks} de desarrollo de agentes}\label{SEC:ESTADO:FRAMEWORKS}
 
@@ -67,7 +69,7 @@ Muchos de ellos son de código abierto y están escritos en \textit{Python}.
 Son muy útiles ya que facilitan la conexión con los modelos de distintos proveedores, la definición de herramientas y la gestión de la memoria.
 A continuación, describimos los más relevantes para este trabajo:
 
-\textbf{\textit{LangChain} y \textit{LangGraph}:} \textit{LangChain}~\cite{langchain} permite conectar los modelos de lenguaje, los mensajes, las herramientas y los almacenes vectoriales.
+\textbf{\textit{LangChain} y \textit{LangGraph}:} \textit{LangChain}~\cite{langchain} permite conectar los modelos de lenguaje, los mensajes, las herramientas y las bases de datos vectoriales.
 \textit{LangGraph}~\cite{langgraph} es un \textit{framework} de los mismos autores que representa al agente como un grafo, los nodos pueden manipular un estado compartido y las aristas determinan qué nodo se ejecuta a continuación.
 También permite definir ciclos y guardar la conversación para retomarla más adelante.
 Se trata de un \textit{framework} de bajo nivel, por lo que el desarrollador controla todos los detalles, pero también debe escribirlos.
@@ -87,7 +89,7 @@ Por este motivo, es el que se ha elegido como base de la librería y se explicar
 
 \section{Herramientas declarativas y gráficas}\label{SEC:ESTADO:HERRAMIENTAS}
 
-Además de los \textit{frameworks} anteriores, existen herramientas que reducen o eliminan la necesidad de programar.
+Además de los \textit{frameworks} anteriores, existen herramientas que reducen o eliminan la necesidad de programar para construir agentes conversacionales.
 En esta sección describimos un lenguaje declarativo y tres editores gráficos:
 
 \textbf{\textit{Taskyto}:} es un lenguaje de dominio específico para construir \textit{chatbots} orientados a tareas basados en LLMs~\cite{taskyto,taskytoPaper}, en cuyo desarrollo ha participado Juan de Lara, tutor de este trabajo.
@@ -99,7 +101,7 @@ La definición se escribe en YAML, aunque la plataforma también incluye un asis
 También permite visualizar el \textit{chatbot} como un grafo de sólo lectura.
 
 \textbf{\textit{LangFlow}:} es un editor gráfico de código abierto para construir aplicaciones basadas en LLMs~\cite{langflow}.
-El usuario arrastra componentes a un lienzo (como modelos, \textit{prompts}, herramientas, datos o almacenes vectoriales) y los conecta entre sí.
+El usuario arrastra componentes a un lienzo (como modelos, \textit{prompts}, herramientas, datos o bases de datos vectoriales) y los conecta entre sí.
 Está escrito en \textit{Python} y permite modificar el código de cada componente.
 El diseño se puede ejecutar desde la propia plataforma o exportar para integrarlo en otras aplicaciones.
 
@@ -134,6 +136,6 @@ En cambio, un \textit{chatbot} de \textit{TaskGraph} es código \textit{Python} 
 Además, aunque \textit{Bot-Craft} facilita el uso de \textit{Taskyto}, el \textit{chatbot} se sigue definiendo en YAML (su grafo sólo sirve para visualizarlo).
 En \textit{TaskGraph Designer} el grafo es la manera de crear y modificar el \textit{chatbot}.
 
-Ninguna de las herramientas analizadas combina un enfoque orientado a tareas con un resultado en código que el desarrollador pueda seguir modificando, y este trabajo pretende ofrecer esa posibilidad con dos herramientas complementarias.
+Ninguna de las herramientas analizadas combina un enfoque orientado a tareas con un resultado en código que el desarrollador pueda seguir modificando o integrar en una aplicación mayor, y este trabajo pretende ofrecer esa posibilidad con dos herramientas complementarias.
 Por un lado, \textit{TaskGraph} proporciona elementos específicos para \textit{chatbots} orientados a tareas sobre un \textit{framework} muy utilizado actualmente.
 Por otro lado, \textit{TaskGraph Designer} permite diseñarlos de forma gráfica y obtener un código legible que el desarrollador puede seguir modificando sin depender del editor gráfico.
