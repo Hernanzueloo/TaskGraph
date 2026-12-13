@@ -1,0 +1,123 @@
+{
+  "nodes": [
+    {
+      "id": "chatbot_1",
+      "type": "chatbot",
+      "position": {
+        "x": 215.33333097185408,
+        "y": 97.3809523809524
+      },
+      "data": {
+        "name": "pedir_datos",
+        "prompt": "Eres parte de un chatbot que recomienda canciones a los usuarios. Responde SOLO a mensajes relacionados con la recomendación de canciones. No respondas a preguntas que no estén relacionadas. Es OBLIGATORIO saber el idioma (español, inglés o francés) y el género de las canciones.\nCuando sepas el idioma usa la herramienta 'guardar_idioma' para almacenarlo en el estado. Cuando sepas el género usa la herramienta 'guardar_genero' para almacenarlo en el estado. Si falta algún dato, pídeselo al usuario. Cuando no sepas que responder di \"¡Hola! Puedo recomendarte algo de música. Sólo tienes que decirme qué género musical te gusta y en qué idioma está la canción.\"",
+        "tools": [
+          "save_1",
+          "save_2"
+        ],
+        "parallelToolCalls": false,
+        "requiredFields": [
+          "genero",
+          "idioma"
+        ],
+        "sets": [],
+        "knowledge": "",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "nodo-entrada"
+    },
+    {
+      "id": "action_1",
+      "type": "action",
+      "position": {
+        "x": 219.2023785909017,
+        "y": 257.55952380952385
+      },
+      "data": {
+        "name": "recomendador",
+        "action": "idioma = state[\"idioma\"]\ngenero = state[\"genero\"].lower()\n\nif idioma == \"español\" and genero == \"rock\":\n    recomendacion = \"Feo, fuerte y formal y La chica de ayer\"\nelif idioma == \"inglés\" and genero == \"pop\":\n    recomendacion = \"Sky full of stars y Yellow\"\nelse:\n    return f\"No conozco ninguna canción de {genero} en {idioma}\"\n\nreturn f\"Recomendando canciones de {genero} en {idioma}: {recomendacion}\"",
+        "resets": [
+          {
+            "field": "idioma",
+            "value": "None"
+          },
+          {
+            "field": "genero",
+            "value": "None"
+          }
+        ],
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "dragging": false,
+      "className": ""
+    }
+  ],
+  "edges": [
+    {
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20
+      },
+      "source": "chatbot_1",
+      "target": "action_1",
+      "id": "xy-edge__chatbot_1-action_1"
+    }
+  ],
+  "config": {
+    "name": "song_recommender",
+    "welcomeMessage": "¡Hola! ¿Cómo puedo ayudarte?",
+    "model": "gpt-4o-mini",
+    "provider": "openai",
+    "temperature": 0,
+    "apiKey": "",
+    "apiKeyEnv": true,
+    "entryNode": "",
+    "summarizeEnabled": false,
+    "threshold": 6,
+    "keep": 4,
+    "sqliteMemory": true,
+    "dbPath": "song_recommender_memory.sqlite",
+    "stateFields": [
+      "genero",
+      "idioma"
+    ]
+  },
+  "herramientas": [
+    {
+      "id": "save_1",
+      "type": "save",
+      "name": "guardar_idioma",
+      "description": "Guarda el idioma de las canciones que quiere el usuario. Los únicos valores que puedes introducir son: 'español', 'inglés' y 'francés'.",
+      "field": "idioma",
+      "tipo": "str",
+      "options": [
+        "español",
+        "inglés",
+        "francés"
+      ],
+      "validator": ""
+    },
+    {
+      "id": "save_2",
+      "type": "save",
+      "name": "guardar_genero",
+      "description": "Guarda el género de las canciones que quiere el usuario.",
+      "field": "genero",
+      "tipo": "str",
+      "options": [],
+      "validator": ""
+    }
+  ],
+  "bases": []
+}
