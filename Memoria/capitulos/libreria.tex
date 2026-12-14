@@ -46,14 +46,17 @@ En la segunda fase se construye el agente llamando al método \texttt{build} que
   \end{tikzpicture}
 \end{figure}
 
+Un \textit{chatbot} está formado por un estado compartido con los campos declarados por el desarrollador (Sección~\ref{SEC:LIBRERIA:ESTADO}), por un conjunto de nodos y por las conexiones entre ellos.
+La librería ofrece cuatro tipos de nodo (\textit{chatbot}, de acción, de intención y subchatbot), que se describen en la Sección~\ref{SEC:LIBRERIA:NODOS}.
+
 El diseño se apoya en los siguientes patrones~\cite{designPat} y decisiones:
 
 \begin{itemize}
   \item \texttt{TaskBotBuilder} sigue el patrón \textit{Builder}, que permite construir un objeto complejo en distintos pasos.
-  Cada método registra una parte de la definición y devuelve el propio constructor, lo que permite encadenar las llamadas.
+  Cada método registra una parte de la definición y devuelve el propio constructor, lo que permite encadenar las llamadas siguiendo el estilo de las interfaces fluidas (\textit{fluent interfaces})~\cite{fowler2010dsl}.
   El método \texttt{build} es el único que produce el objeto final.
   
-  \item Las funciones para la creación de herramientas siguen el patrón \textit{Factory}: reciben una configuración y devuelven un objeto \texttt{BaseTool} listo para asignarse a un nodo.
+  \item Las funciones para la creación de herramientas son funciones fábrica (\textit{Simple Factory}), una versión simplificada del patrón \textit{Factory Method}: reciben una configuración y devuelven un objeto \texttt{BaseTool} listo para asignarse a un nodo (Sección~\ref{SEC:LIBRERIA:HERRAMIENTAS}).
   Del mismo modo, las funciones \texttt{make\_*} generan la función que ejecuta cada nodo y los enrutadores del grafo.
   
   \item \texttt{TaskBot} aplica el patrón \textit{Facade} al ocultar el grafo compilado y exponer una interfaz reducida, compuesta por los métodos \texttt{chat}, \texttt{history}, \texttt{summary}, \texttt{state} y \texttt{draw}.
@@ -86,8 +89,14 @@ Los nodos internos utilizan un nombre que comienza por un guion bajo, un prefijo
 
 \subsection{Modelo de ejecución}\label{SEC:LIBRERIA:EJECUCION}
 
+Las conexiones se declaran en los propios nodos mediante el parámetro \texttt{goto}, que indica el siguiente nodo.
+En un nodo de intención, cada intención y el nodo \texttt{default} indican a qué nodo se dirige el mensaje.
+Además, un nodo \textit{chatbot} puede declarar \texttt{required\_fields}, los campos del estado que deben estar rellenos para avanzar al \texttt{goto}.
+Mientras falte alguno, el nodo sigue conversando con el usuario para obtenerlo, lo que permite definir la recogida de datos sin definir enrutadores.
+Esta técnica es conocida como \textit{slot filling} y consiste en preguntar al usuario hasta que todos los campos necesarios tengan valor~\cite{bobrow1977gus}.
+
 La ejecución se organiza en \textbf{turnos}, que son llamadas del grafo que comienzan con cada mensaje del usuario y terminan cuando la ejecución llega a \texttt{END}.
-Durante un turno pueden recorrerse varios nodos encadenados, como muestra la Figura~\ref{FIG:LIBRERIA:EJECUCION}, y la memoria compartida entre ellos es el \textbf{estado}.
+Durante un turno pueden recorrerse varios nodos encadenados, como muestra la Figura~\ref{FIG:LIBRERIA:EJECUCION}, que leen y modifican el mismo estado.
 El flujo se decide mediante tres tipos de enrutadores que la librería genera automáticamente, y se añaden al grafo como una arista condicional (son funciones que reciben el estado y devuelven el nombre del siguiente nodo):
 
 \begin{description}
@@ -211,6 +220,7 @@ En el Capítulo~\ref{CAP:PRUEBAS} compararemos ambas versiones de forma cuantita
 
 Esta abstracción sacrifica parte de la flexibilidad de \textit{LangGraph}, ya que está pensada específicamente para agentes conversacionales orientados a tareas.
 A cambio, se prioriza la velocidad de desarrollo, la facilidad de uso y la brevedad del código.
+Además, gracias a que se limita la estructura del \textit{chatbot}, la librería puede validar su definición antes de ejecutarlo (Sección~\ref{SEC:LIBRERIA:VALIDACION}).
 
 \section{Desarrollo}\label{SEC:LIBRERIA:DESARROLLO}
 
@@ -234,9 +244,9 @@ Los mensajes que no encajan en ninguna intención llegan a un nodo por defecto, 
 
 \subsection{Estado, resumen y persistencia}\label{SEC:LIBRERIA:ESTADO}
 
-La función \texttt{build\_state\_schema} construye el esquema del estado, un \texttt{TypedDict} generado dinámicamente.
-Además de los campos declarados con \texttt{with\_state}, el estado contiene dos campos: \texttt{messages}, que almacena el historial y acumula los mensajes mediante el reductor \texttt{add\_messages} de \textit{LangGraph}, y \texttt{summary}, que guarda el resumen de la conversación.
-Por último, cada nodo de intención añade sus campos privados: \texttt{\_intencion\_\textless{}nodo\textgreater{}}, que contiene la intención detectada en el último mensaje, y si define intenciones \textit{sticky} \texttt{\_proceso\_\textless{}nodo\textgreater{}}, que almacena el nombre del proceso en curso.
+Al llamar a \texttt{build}, la librería genera internamente el esquema del estado como un \texttt{TypedDict}, sin que el desarrollador tenga que definir ninguna clase.
+Además de los campos declarados con \texttt{with\_state}, el estado contiene \texttt{messages}, que almacena el historial y acumula los mensajes mediante el reductor \texttt{add\_messages} de \textit{LangGraph}, y si se activa el resumen también incluye \texttt{summary}, que guarda el resumen de la conversación.
+Por último, cada nodo de intención añade sus campos privados: \texttt{\_intencion\_\textless{}nodo\textgreater{}}, que contiene la intención detectada en el último mensaje, y si define intenciones \textit{sticky} (que se mantienen durante varios mensajes, Sección~\ref{SEC:LIBRERIA:NODOS}) \texttt{\_proceso\_\textless{}nodo\textgreater{}}, que almacena el nombre del proceso en curso.
 Para evitar conflictos con estos campos, los nombres internos (como \texttt{messages} o \texttt{summary}) y los que comienzan por un guion bajo no pueden declararse con \texttt{with\_state}.
 
 El resumen automático se activa con \texttt{with\_summarization(threshold, keep)}.
@@ -398,7 +408,7 @@ Con este mismo método se invoca al \textit{chatbot} interno de los nodos subcha
 
 Antes de construir el \textit{chatbot}, la librería detecta múltiples errores de definición y lanza una excepción \texttt{ValueError} con un mensaje descriptivo.
 Algunas comprobaciones se realizan al declarar cada elemento, como el uso de nombres reservados o un nodo con \texttt{required\_fields} sin \texttt{goto}.
-Otras requieren conocer la definición completa y se realizan al llamar a \texttt{build}, como que los \texttt{goto} y las intenciones apunten a nodos declarados.
+Otras requieren conocer la definición completa y se realizan al llamar a \texttt{build}, como que los \texttt{goto} y las intenciones apunten a nodos declarados o que todos los nodos sean alcanzables desde el nodo de entrada.
 
 Para facilitar la depuración de los \textit{chatbots}, la librería cuenta con múltiples opciones nativas:
 
