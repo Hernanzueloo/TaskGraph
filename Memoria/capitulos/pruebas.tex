@@ -22,7 +22,7 @@ Además, en cada turno se comprobaba qué nodo respondía (con el parámetro \te
 Las conversaciones comprobaron todos los caminos de cada grafo de los \textit{chatbots}.
 Para probar la solidez, se incluyeron saludos y mensajes sin relación con el negocio, preguntas de las bases de conocimiento formuladas con otras palabras y preguntas que no aparecen en ellas, y en la recogida de datos se daba un dato en cada mensaje o varios a la vez.
 También se probaron valores no válidos (para los que la herramienta devuelve un error y el LLM vuelve a pedir el dato), se interrumpieron procesos con una pregunta para retomarlos después gracias a las intenciones \textit{sticky}, y se probó la recuperación de una conversación tras reiniciar el programa (en los \textit{chatbots} definidos con \texttt{with\_sqlite\_memory}).
-En casi todos los casos, menos en algunas de las pruebas más extremas, el flujo seguido por la conversación coincidió con el definido en el grafo.
+En general, el flujo seguido por la conversación coincidió con el definido en el grafo.
 
 \subsection{Validación}\label{SEC:PRUEBAS:VALIDACION}
 
@@ -46,20 +46,25 @@ Los otros tres, \textit{pizza-shop}, \textit{photography} y \textit{smart\_calcu
 
 \subsection{Expresividad}\label{SEC:PRUEBAS:EXPRESIVIDAD}
 
-Para probar que los \textit{chatbots} de \textit{Taskyto} pueden construirse con \textit{TaskGraph}, a continuación se muestra cada elemento de \textit{Taskyto} junto a su equivalente en la librería.
+Para probar que los \textit{chatbots} de \textit{Taskyto} pueden construirse con \textit{TaskGraph}, la Tabla~\ref{TB:PRUEBAS:EXPRESIVIDAD} muestra cada elemento de \textit{Taskyto} (Sección~\ref{SEC:ESTADO:HERRAMIENTAS}), su función y su equivalente en la librería.
+En el Código~\ref{COD:PRUEBAS:TASKYTO} se puede ver un ejemplo de uno de sus módulos.
 
-\begin{itemize}
-  \item \texttt{menu} y \texttt{open\_ended\_conversation} con sus \texttt{items}: nodo de intención con una intención por opción y un nodo \texttt{default}. El \texttt{title} y la \texttt{description} de cada opción se describen en el \textit{prompt}.
-  \item \texttt{presentation}, \texttt{answer}, \texttt{fallback} y \texttt{languages}: instrucciones en el \textit{prompt} de los nodos (las respuestas no son literales).
-  \item \texttt{question\_answering} y \texttt{rag}: nodo \textit{chatbot} con una \texttt{KnowledgeBase} con las preguntas y respuestas.
-  \item \texttt{data\_gathering}: nodo \textit{chatbot} con un \texttt{tool\_save} por campo, \texttt{required\_fields} y \texttt{goto}. Los campos opcionales simplemente no se incluyen en \texttt{required\_fields}.
-  \item Tipado de datos: \texttt{options} y \texttt{type} de \texttt{tool\_save}. Para comprobadores personalizados se puede usar \texttt{validator}.
-  \item \texttt{sequence} y \texttt{memory}: nodos unidos con \texttt{goto} que comparten el historial.
-  \item \texttt{goback}: añadir al nodo los \texttt{tool\_save} de los pasos anteriores para que el usuario pueda corregir esos datos.
-  \item \texttt{action}, \texttt{on-success} y \texttt{execute}: nodo de acción que devuelve el resultado como texto.
-  \item \texttt{default\_llm} y \texttt{llm\_services}: \texttt{model}, \texttt{temperature} y \texttt{provider} de \texttt{TaskBotBuilder}.
-  \item \texttt{begin}: parámetro \texttt{welcome\_message} del método \texttt{chat}.
-\end{itemize}
+\begin{table}[Equivalencia entre \textit{Taskyto} y \textit{TaskGraph}]{TB:PRUEBAS:EXPRESIVIDAD}{Elementos de \textit{Taskyto}, su función y su equivalente en \textit{TaskGraph}.}
+  \small
+  \begin{tabular}{|p{0.23\linewidth}|p{0.25\linewidth}|p{0.44\linewidth}|}
+    \hline
+    \textbf{\textit{Taskyto}} & \textbf{Función} & \textbf{\textit{TaskGraph}} \\ \hline
+    \texttt{menu} y \texttt{open\_ended\_\allowbreak conversation} con sus \texttt{items} & Módulo principal, dirige al usuario a una de sus opciones. & Nodo de intención con una intención por opción y un nodo \texttt{default}. El \texttt{title} y la \texttt{description} de cada opción se describen en el \textit{prompt}. \\ \hline
+    \texttt{presentation}, \texttt{answer}, \texttt{fallback}, \texttt{languages} y \texttt{begin} & Mensajes predefinidos del \textit{chatbot} e idiomas admitidos. & Instrucciones en el \textit{prompt} de los nodos (las respuestas no son literales) y \texttt{welcome\_message} de \texttt{chat} para \texttt{begin}. \\ \hline
+    \texttt{question\_answering} y \texttt{rag} & Responde preguntas frecuentes o a partir de documentos. & Nodo \textit{chatbot} con una \texttt{KnowledgeBase} con las preguntas y respuestas. \\ \hline
+    \texttt{data\_gathering} & Pide al usuario una serie de datos. & Nodo \textit{chatbot} con un \texttt{tool\_save} por campo, \texttt{required\_fields} y \texttt{goto}. Los campos opcionales simplemente no se incluyen en \texttt{required\_fields}. \\ \hline
+    Tipado de datos & Tipo de un dato y sus valores admitidos. & \texttt{options} y \texttt{type} de \texttt{tool\_save}. Para comprobadores personalizados se puede usar \texttt{validator}. \\ \hline
+    \texttt{sequence} y \texttt{memory} & Ejecuta varios módulos seguidos. & Nodos unidos con \texttt{goto} que comparten el historial. \\ \hline
+    \texttt{goback} & Permite volver a un módulo anterior. & Añadir al nodo los \texttt{tool\_save} de los pasos anteriores para que el usuario pueda corregir esos datos. \\ \hline
+    \texttt{action}, \texttt{on-success} y \texttt{execute} & Ejecuta código y responde con el resultado. & Nodo de acción que devuelve el resultado como texto. \\ \hline
+    \texttt{default\_llm} y \texttt{llm\_services} & Configuración del LLM. & \texttt{model}, \texttt{temperature} y \texttt{provider} de \texttt{TaskBotBuilder}. \\ \hline
+  \end{tabular}
+\end{table}
 
 Todos los elementos de los seis \textit{chatbots} usados para la comparación tienen un equivalente en \textit{TaskGraph}, por lo que pueden construirse con la librería.
 Además, \textit{TaskGraph} ofrece funcionalidades adicionales como los resúmenes de la conversación, las consultas SQL o la búsqueda en internet.
