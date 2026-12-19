@@ -66,18 +66,18 @@ El editor se accede desde `http://127.0.0.1:8000`. Hay distintos ejemplos en `Ta
 ## Estructura del proyecto
 
 ```
-├── TaskGraph/               Librería
-│   ├── src/                 Código de la librería
-│   └── examples/            Chatbots de ejemplo
-├── TaskGraph Designer/      Editor gráfico
-│   ├── src/                 Código del editor
-│   ├── examples/            Diseños de ejemplo
-│   ├── dist/                Editor compilado que sirve server.py
-│   ├── server.py            Servidor del editor y de la ventana de chat
-│   └── iniciar_server.py    Inicia el servidor y abre el editor
-├── LangGraph_examples/      Chatbots escritos con LangGraph
-├── memoria_tfg.pdf          Memoria del TFG
-├── TaskGraph Designer.bat   Inicia el editor en Windows
-├── requirements.txt         Dependencias de Python
-└── .env                     API keys de los proveedores
+├── TaskGraph/                                      Librería
+│   ├── src/                                        Código de la librería
+│   └── examples/                                   Chatbots de ejemplo
+├── TaskGraph Designer/                             Editor gráfico
+│   ├── src/                                        Código del editor
+│   ├── examples/                                   Diseños de ejemplo
+│   ├── dist/                                       Editor compilado que sirve server.py
+│   ├── server.py                                   Servidor del editor y de la ventana de chat
+│   └── iniciar_server.py                           Inicia el servidor y abre el editor
+├── LangGraph_examples/                             Chatbots escritos con LangGraph
+├── TFG_INF_Garcia_Hernando_Alejandro_26-27.pdf     Memoria del TFG
+├── TaskGraph Designer.bat                          Inicia el editor en Windows
+├── requirements.txt                                Dependencias de Python
+└── .env                                            API keys de los proveedores
 ```
