@@ -72,11 +72,12 @@ Además, \textit{TaskGraph} ofrece funcionalidades adicionales como los resúmen
 \subsection{Líneas de código}\label{SEC:PRUEBAS:LINEAS}
 
 Hemos contado las líneas de código de cada definición sin tener en cuenta las líneas en blanco ni los comentarios.
-En \textit{Python} se incluyen los \texttt{import} y se excluye lo que no define el \textit{chatbot}: la consola, la impresión del estado, la generación de la imagen del grafo en \textit{LangGraph}...
+En \textit{Python} se incluyen los \texttt{import} y se excluye lo que no define el \textit{chatbot}: la consola, la impresión del estado y la generación de la imagen del grafo en \textit{LangGraph}.
 Para los ejemplos de \textit{Taskyto} se cuentan los YAML de los módulos y de configuración.
 En \textit{photography} se han sumado las cinco preguntas frecuentes que su versión de \textit{TaskGraph} lee de un archivo de texto (ya que las de \textit{LangGraph} y \textit{Taskyto} las incluyen en el código) y el archivo \texttt{estimate.py} para su versión de \textit{Taskyto}.
 Del mismo modo, en la versión de \textit{Taskyto} de \textit{song-recommender} se ha sumado el archivo \texttt{recommender.py}.
 La Tabla~\ref{TB:PRUEBAS:LINEAS} muestra el resultado.
+Las versiones en \textit{LangGraph} y \textit{TaskGraph} de los seis \textit{chatbots} están en las carpetas \texttt{LangGraph\_examples} y \texttt{TaskGraph/examples} del repositorio del trabajo, y las de \textit{Taskyto} en el repositorio de \textit{Taskyto}~\cite{taskyto}.
 
 \begin{table}[Líneas de código de cada \textit{chatbot}]{TB:PRUEBAS:LINEAS}{Líneas de código de cada \textit{chatbot} en \textit{LangGraph}, \textit{TaskGraph} y \textit{Taskyto}, y porcentaje de reducción de \textit{TaskGraph} respecto a \textit{LangGraph}.}
   \small
