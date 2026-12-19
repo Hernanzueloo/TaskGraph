@@ -1,0 +1,285 @@
+{
+  "nodes": [
+    {
+      "id": "chatbot_1",
+      "type": "chatbot",
+      "position": {
+        "x": 247.75342935381022,
+        "y": -70.86534803670132
+      },
+      "data": {
+        "name": "chatbot",
+        "prompt": "Eres un chatbot de una pizzería y tu función es ayudar a los clientes a pedir pizzas y resolver dudas.\nSi preguntan por las horas de apertura, responde que está abierta todos los días de 13:00 a 23:30.\nSi te saludan, da la bienvenida a la pizzería, indica que eres el dueño y pregunta en qué puedes ayudar.\n\nEn cuanto el cliente exprese que quiere hacer un pedido (por ejemplo 'quiero pedir una pizza'), llama a la herramienta 'iniciar_pedido'.",
+        "tools": [
+          "set_1"
+        ],
+        "parallelToolCalls": false,
+        "requiredFields": [
+          "order"
+        ],
+        "sets": [],
+        "knowledge": "",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "nodo-entrada",
+      "dragging": false
+    },
+    {
+      "id": "chatbot_2",
+      "type": "chatbot",
+      "position": {
+        "x": 247.9604994953454,
+        "y": 7.381870038381631
+      },
+      "data": {
+        "name": "chatbot_pizza_size",
+        "prompt": "Eres el encargado de averiguar el tamaño de pizza que quiere un cliente que ya ha decidido hacer un pedido.\nLos tamaños válidos son: small, medium, big o huge.\nSi en la conversación el cliente ya ha mencionado el tamaño (aunque lo diga con otras palabras, como 'pequeña','mediana', 'grande' o 'familiar'), llama a la herramienta 'guardar_pizza_size' con el tamaño correspondiente en inglés.\nSi todavía no lo ha dicho, pregúntale amablemente qué tamaño de pizza quiere.",
+        "tools": [
+          "save_1"
+        ],
+        "parallelToolCalls": false,
+        "requiredFields": [
+          "pizza_size"
+        ],
+        "sets": [],
+        "knowledge": "",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "",
+      "dragging": false
+    },
+    {
+      "id": "chatbot_3",
+      "type": "chatbot",
+      "position": {
+        "x": 249.02133155751355,
+        "y": 85.08658851915412
+      },
+      "data": {
+        "name": "chatbot_topping",
+        "prompt": "Eres el encargado de averiguar el topping (ingrediente) que quiere el cliente en su pizza. Sólo se admite UNO por pizza.\nLos toppings válidos son: queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo.\nSi en la conversación el cliente ya ha mencionado el topping (aunque lo diga con sinónimos o de forma distinta, como 'setas' para champiñones), llama UNA SOLA VEZ a la herramienta 'guardar_topping' con el topping correspondiente.\nSi el cliente menciona más de un topping a la vez, NO llames a ninguna herramienta: explícale que solo se admite un topping por pizza y pídele que elija uno.\nSi todavía no ha elegido ninguno, pregúntale amablemente que qué topping quiere.",
+        "tools": [
+          "save_2"
+        ],
+        "parallelToolCalls": false,
+        "requiredFields": [
+          "topping"
+        ],
+        "sets": [],
+        "knowledge": "",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "",
+      "dragging": false
+    },
+    {
+      "id": "chatbot_4",
+      "type": "chatbot",
+      "position": {
+        "x": 249.68778223808772,
+        "y": 162.42693822731292
+      },
+      "data": {
+        "name": "chatbot_drink",
+        "prompt": "Eres el encargado de averiguar la bebida que quiere el cliente para acompañar su pedido.\nLas bebidas válidas son: Coca Cola, Sprite o agua.\nSi en la conversación el cliente ya ha mencionado la bebida, llama a la herramienta 'guardar_drink' con la bebida correspondiente.\nSi todavía no lo ha dicho, pregúntale amablemente qué bebida quiere.",
+        "tools": [
+          "save_3"
+        ],
+        "parallelToolCalls": false,
+        "requiredFields": [
+          "drink"
+        ],
+        "sets": [],
+        "knowledge": "",
+        "knowledgeTopK": 3,
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "className": "",
+      "dragging": false
+    },
+    {
+      "id": "action_1",
+      "type": "action",
+      "position": {
+        "x": 250.77968533798105,
+        "y": 250.25842084626112
+      },
+      "data": {
+        "name": "place_order",
+        "action": "return (\n        f\"[PEDIDO] Pizza de tamaño '{state.get('pizza_size')}' con topping '{state.get('topping')}' \"\n        f\"y bebida '{state.get('drink')}'.\"\n    )",
+        "resets": [
+          {
+            "field": "order",
+            "value": "None"
+          },
+          {
+            "field": "pizza_size",
+            "value": "None"
+          },
+          {
+            "field": "topping",
+            "value": "None"
+          },
+          {
+            "field": "drink",
+            "value": "None"
+          }
+        ],
+        "clearIntent": []
+      },
+      "measured": {
+        "width": 150,
+        "height": 49
+      },
+      "selected": false,
+      "dragging": false,
+      "className": ""
+    }
+  ],
+  "edges": [
+    {
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20
+      },
+      "source": "chatbot_1",
+      "target": "chatbot_2",
+      "id": "xy-edge__chatbot_1-chatbot_2"
+    },
+    {
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20
+      },
+      "source": "chatbot_2",
+      "target": "chatbot_3",
+      "id": "xy-edge__chatbot_2-chatbot_3"
+    },
+    {
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20
+      },
+      "source": "chatbot_3",
+      "target": "chatbot_4",
+      "id": "xy-edge__chatbot_3-chatbot_4"
+    },
+    {
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20
+      },
+      "source": "chatbot_4",
+      "target": "action_1",
+      "id": "xy-edge__chatbot_4-action_1"
+    }
+  ],
+  "config": {
+    "name": "pizza_shop",
+    "welcomeMessage": "Bienvenido a la pizzería. Escribe 'salir' o 'exit' para terminar.",
+    "model": "gpt-4o-mini",
+    "provider": "openai",
+    "temperature": 0,
+    "apiKey": "",
+    "apiKeyEnv": true,
+    "entryNode": "chatbot_1",
+    "summarizeEnabled": false,
+    "threshold": 6,
+    "keep": 4,
+    "sqliteMemory": true,
+    "dbPath": "pizza_shop_memory.sqlite",
+    "stateFields": [
+      "order",
+      "pizza_size",
+      "topping",
+      "drink"
+    ]
+  },
+  "herramientas": [
+    {
+      "id": "set_1",
+      "type": "set",
+      "name": "iniciar_pedido",
+      "description": "Marca en el estado que el cliente quiere hacer un pedido de pizza. Llama a esta herramienta en cuanto el cliente exprese que quiere pedir una pizza.",
+      "field": "order",
+      "value": "True"
+    },
+    {
+      "id": "save_1",
+      "type": "save",
+      "name": "guardar_pizza_size",
+      "description": "Guarda el tamaño de la pizza que quiere el cliente para poder completar el pedido. Los tamaños válidos son: small, medium, big o huge.",
+      "field": "pizza_size",
+      "tipo": "str",
+      "options": [
+        "small",
+        "medium",
+        "big",
+        "huge"
+      ],
+      "validator": ""
+    },
+    {
+      "id": "save_2",
+      "type": "save",
+      "name": "guardar_topping",
+      "description": "Guarda el topping (ingrediente) que quiere el cliente en su pizza. Solo se admite UNO por pizza. Los toppings válidos son: queso, champiñones, pimiento, jamón, bacon, pepperoni, aceitunas, maíz o pollo.",
+      "field": "topping",
+      "tipo": "str",
+      "options": [
+        "queso",
+        "champiñones",
+        "pimiento",
+        "jamón",
+        "bacon",
+        "pepperoni",
+        "aceitunas",
+        "maíz",
+        "pollo"
+      ],
+      "validator": ""
+    },
+    {
+      "id": "save_3",
+      "type": "save",
+      "name": "guardar_drink",
+      "description": "Guarda la bebida que quiere pedir el cliente. Las bebidas válidas son: Coca Cola, Sprite o agua.",
+      "field": "drink",
+      "tipo": "str",
+      "options": [
+        "Coca Cola",
+        "Sprite",
+        "agua"
+      ],
+      "validator": ""
+    }
+  ],
+  "bases": []
+}
