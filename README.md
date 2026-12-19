@@ -76,7 +76,7 @@ El editor se accede desde `http://127.0.0.1:8000`. Hay distintos ejemplos en `Ta
 │   ├── server.py            Servidor del editor y de la ventana de chat
 │   └── iniciar_server.py    Inicia el servidor y abre el editor
 ├── LangGraph_examples/      Chatbots escritos con LangGraph
-├── Memoria/                 Memoria del TFG en LaTeX
+├── memoria_tfg.pdf          Memoria del TFG
 ├── TaskGraph Designer.bat   Inicia el editor en Windows
 ├── requirements.txt         Dependencias de Python
 └── .env                     API keys de los proveedores
