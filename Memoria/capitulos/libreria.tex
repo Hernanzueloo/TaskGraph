@@ -144,11 +144,11 @@ El flujo se decide mediante tres tipos de enrutadores que la librería genera au
     \node[draw] (salida_chatbot) at (-3.9,-5.3) {Enrutador\\de salida};
     \node[draw] (salida_accion) at (0,-5.3) {Enrutador\\de salida};
     \node[draw] (salida_intent) at (4.6,-5.3) {Enrutador\\de intención};
-    \node[draw] (resumen) at (-5,-8.5) {\texttt{\_summarize}};
+    \node[draw] (resumen) at (-5,-8.2) {\texttt{\_summarize}};
     \node[above=4mm of resumen] (umbral) {supera el umbral};
-    \node[draw] (fin) at (-1.9,-10) {Fin del turno};
+    \node[draw] (fin) at (-1.9,-9.6) {Fin del turno};
     \node[above=4mm of fin] (otro) {en otro caso};
-    \node[draw] (sig) at (2.2,-10) {Siguiente nodo};
+    \node[draw] (sig) at (2.2,-9.6) {Siguiente nodo};
     \node[above=4mm of sig, xshift=-8mm] (campos_compl) {campos completos\\y \texttt{goto}};
     \draw[-latex] (msg) -- (entrada);
     \draw[-latex] (entrada) -- (chat);
